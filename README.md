@@ -1,4 +1,4 @@
-# 棋盤探險隊
+# 棋盤探險隊公開教學站
 
 依照西洋棋入門課綱 v4 製作的八堂課。第一堂依序練車、主教、皇后，第二堂依序練王、馬、兵。可點棋子再點落點、看提示、重試，最後與同伴共用棋盤對弈和復盤。
 
@@ -6,6 +6,10 @@
 - [直接開第 3A 題](https://yangyang-shengming.github.io/chess-explorers/#3A)
 - [從第 2 堂開始](https://yangyang-shengming.github.io/chess-explorers/#lesson-2)
 - [第 8 堂雙人棋盤、班內 Elo 與對局庫](https://yangyang-shengming.github.io/chess-explorers/#8A)
+- [直接打開班級登記工具](https://yangyang-shengming.github.io/chess-explorers/#class-records)
+- [學生版六題闖關講義](https://yangyang-shengming.github.io/chess-explorers/student-handout.pdf)
+
+教師備課站獨立發佈。兩站共用課次與題號，備課站可連到本專案的對弈與班級登記入口。
 
 ## 編輯題目
 

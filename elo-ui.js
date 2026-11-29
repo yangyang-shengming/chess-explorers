@@ -210,6 +210,7 @@ export function bindElo({ startMatch, startPractice, finishMatch, retrySave, ope
   }
 
   function openManual(entry) {
+    byId('class-tools').open = true;
     if (entry) {
       editing = entry;
       gameForm.elements.white.value = entry.white;
@@ -338,6 +339,7 @@ export function bindElo({ startMatch, startPractice, finishMatch, retrySave, ope
   clearManual();
 
   return {
+    openManual,
     show(match) {
       const opened = match.visible && !current?.visible;
       current = match;

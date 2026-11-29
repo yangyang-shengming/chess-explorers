@@ -1,5 +1,5 @@
-import { exercises, lessons } from './course.js?v=class-elo-1';
-import { bindElo } from './elo-ui.js?v=class-elo-1';
+import { exercises, lessons } from './course.js?v=play-2';
+import { bindElo } from './elo-ui.js?v=play-2';
 import { readGameLog, specialMove } from './game-log.js?v=class-elo-1';
 import { markTargets, matchOutcome, movesTo, startPuzzle, tryMove } from './rules.js?v=class-elo-1';
 
@@ -275,7 +275,7 @@ function renderControls() {
   });
 }
 
-function openExercise(id, { focusTitle = false, reset = false } = {}) {
+function openExercise(id, { focusTitle = false, reset = false, keepHash = false } = {}) {
   const previousLesson = lesson;
   exercise = exerciseById.get(id);
   lesson = lessonByExercise.get(id);
@@ -285,6 +285,9 @@ function openExercise(id, { focusTitle = false, reset = false } = {}) {
   if (previousLesson !== lesson) byId('lesson-notes').open = false;
   lessonPicker.value = lesson.number;
   byId('game').dataset.lesson = lesson.number;
+  const navLinks = ['play-learn', 'play-match'];
+  byId(navLinks[exercise.match ? 0 : 1]).removeAttribute('aria-current');
+  byId(navLinks[exercise.match ? 1 : 0]).setAttribute('aria-current', 'page');
   byId('lesson-topic').textContent = `第 ${lesson.number} 堂　${lesson.topic}`;
   byId('lesson-title').textContent = lesson.title;
   byId('lesson-intro').textContent = lesson.intro;
@@ -309,7 +312,7 @@ function openExercise(id, { focusTitle = false, reset = false } = {}) {
   } else {
     reportTurn();
   }
-  if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+  if (!keepHash && location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
   renderBoard();
   renderProgress();
   renderControls();
@@ -564,6 +567,15 @@ function hashExercise() {
   return lessons.find((item) => item.number === Number(lessonNumber))?.exercises[0] ?? order[0];
 }
 
+function openFromHash() {
+  if (location.hash === '#class-records') {
+    openExercise('8A', { keepHash: true });
+    elo.openManual();
+  } else {
+    openExercise(hashExercise());
+  }
+}
+
 const elo = bindElo({
   startMatch,
   startPractice: () => startMatch(),
@@ -577,7 +589,7 @@ const elo = bindElo({
 
 createNavigation();
 createBoard();
-openExercise(hashExercise());
+openFromHash();
 
 moveAssist.addEventListener('change', () => {
   try {
@@ -628,4 +640,4 @@ byId('resume').addEventListener('click', () => {
     byId('review').focus({ preventScroll: true });
   }
 });
-window.addEventListener('hashchange', () => openExercise(hashExercise()));
+window.addEventListener('hashchange', openFromHash);

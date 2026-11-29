@@ -39,6 +39,23 @@ button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visib
 
 .topbar { justify-content: space-between; gap: 24px; margin-bottom: 27px; }
 .brand { gap: 14px; }
+.brand-label { color: var(--muted); font-size: .875rem; font-weight: 700; }
+.play-nav { display: flex; flex-wrap: wrap; gap: 6px; }
+.play-nav a {
+  display: grid;
+  min-height: 44px;
+  padding: 6px 13px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: #e1edf9;
+  background: #1b3047;
+  font-size: .94rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+.play-nav a:hover { background: #2a435d; }
+.play-nav a[aria-current="page"] { border-color: var(--delivery); background: var(--delivery); color: #17283c; }
 
 .brand-piece {
   display: grid;
@@ -434,6 +451,9 @@ h1 { font-size: clamp(1.35rem, 2.9vw, 2rem); letter-spacing: 0.045em; }
 .elo-header h3 { font-size: 1.35rem; }
 .elo-header p { margin-top: 5px; color: #dbe9f7; line-height: 1.55; text-wrap: pretty; }
 .elo-admin { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; align-items: start; }
+.elo-class-tools { padding: 10px 12px; border: 1px solid #4d6782; border-radius: 11px; }
+.elo-class-tools summary { cursor: pointer; font-weight: 700; }
+.elo-class-tools[open] .elo-admin { margin-top: 12px; }
 .elo-card { min-width: 0; padding: 13px; border: 1px solid #4d6782; border-radius: 13px; background: #172b42; }
 .elo-card h4 { margin: 0 0 10px; font-size: 1.05rem; }
 .elo-history { margin-top: 12px; }
@@ -513,8 +533,10 @@ h1 { font-size: clamp(1.35rem, 2.9vw, 2rem); letter-spacing: 0.045em; }
 
 @media (max-width: 680px) {
   .site { width: min(540px, 100% - 24px); padding-top: 17px; }
-  .topbar { margin-bottom: 17px; gap: 12px; }
+  .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin-bottom: 17px; gap: 12px; }
   .brand { gap: 9px; }
+  .play-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-column: 1 / -1; grid-row: 2; }
+  .play-nav a { padding-inline: 4px; text-align: center; }
   .brand-piece { width: 41px; height: 41px; border-radius: 12px; font-size: 1.62rem; box-shadow: 0 3px 0 #a97249; }
   .progress-copy { font-size: .8rem; margin-bottom: 5px; }
   .lesson-header { padding: 0 1px 12px; }
