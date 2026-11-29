@@ -454,6 +454,24 @@ h1 { font-size: clamp(1.35rem, 2.9vw, 2rem); letter-spacing: 0.045em; }
 .elo-class-tools { padding: 10px 12px; border: 1px solid #4d6782; border-radius: 11px; }
 .elo-class-tools summary { cursor: pointer; font-weight: 700; }
 .elo-class-tools[open] .elo-admin { margin-top: 12px; }
+#elo-backup > .elo-help { margin-top: 8px; }
+.elo-conflicts { margin-top: 10px; }
+.elo-conflicts li { padding: 7px 9px; border-radius: 7px; background: #203850; overflow-wrap: anywhere; }
+.elo-conflicts li p { margin-top: 3px; color: #e1edf9; font-size: .88rem; }
+.elo-player-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 3px; }
+.elo-player-editor { margin-top: 11px; padding-top: 9px; border-top: 1px solid #4d6782; }
+.elo-player-editor h5 { margin: 0 0 7px; font-size: 1rem; overflow-wrap: anywhere; }
+.elo-player-editor .elo-help { margin-top: 7px; }
+.elo-player-editor .elo-help:empty { display: none; }
+.match-recovery {
+  margin-top: 12px;
+  padding: 11px 13px;
+  border: 1px solid #88b4ac;
+  border-radius: 10px;
+  background: #182b42;
+}
+.match-recovery h4 { margin: 0 0 5px; }
+.match-recovery p { color: #e1edf9; overflow-wrap: anywhere; }
 .elo-card { min-width: 0; padding: 13px; border: 1px solid #4d6782; border-radius: 13px; background: #172b42; }
 .elo-card h4 { margin: 0 0 10px; font-size: 1.05rem; }
 .elo-history { margin-top: 12px; }

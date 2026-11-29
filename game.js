@@ -1,7 +1,10 @@
-import { exercises, lessons } from './course.js?v=play-2';
-import { bindElo } from './elo-ui.js?v=play-2';
-import { readGameLog, specialMove } from './game-log.js?v=class-elo-1';
-import { markTargets, matchOutcome, movesTo, startPuzzle, tryMove } from './rules.js?v=class-elo-1';
+import { replacePlayerInPair } from './class-data.js?v=data-safety-1';
+import { exercises, lessons } from './course.js?v=data-safety-1';
+import { bindElo } from './elo-ui.js?v=data-safety-1';
+import { playerKey, playerName } from './elo.js?v=data-safety-1';
+import { readGameLog, specialMove } from './game-log.js?v=data-safety-1';
+import { newestMatchDraft, readMatchDrafts, removeMatchDraft, saveMatchDraft } from './match-draft.js?v=data-safety-1';
+import { markTargets, matchOutcome, movesTo, startPuzzle, tryMove } from './rules.js?v=data-safety-1';
 
 const byId = (id) => document.getElementById(id);
 const board = byId('board');
@@ -30,6 +33,7 @@ let lesson;
 let state;
 let matchSession;
 let listedMoves;
+let recovery;
 
 try {
   moveAssist.checked = localStorage.getItem(moveAssistKey) !== 'off';
@@ -142,15 +146,15 @@ function currentStage() {
   return exercise.line?.[state.step] ?? exercise;
 }
 
-function makeSession(item) {
-  const position = startPuzzle(item);
+function makeSession(item, saved) {
+  const position = saved?.position ?? startPuzzle(item);
   return {
-    position, cursor: 'a1', selected: null, mistake: null, played: null, pending: null,
+    position, cursor: 'a1', selected: null, mistake: null, played: saved?.records.at(-1).move ?? null, pending: null,
     solved: false, hint: false, step: 0, reviewIndex: null, reviewPosition: null,
     targets: item.mark ? markTargets(position, item) : null, marks: new Set(),
-    records: item.match ? [{ fen: position.fen() }] : null,
+    records: item.match ? saved?.records ?? [{ fen: position.fen() }] : null,
     outcome: null, archive: null,
-    match: item.match ? { id: crypto.randomUUID(), pair: null } : null,
+    match: item.match ? { id: saved?.id ?? crypto.randomUUID(), pair: saved?.pair ?? null } : null,
   };
 }
 
@@ -243,10 +247,11 @@ function reportTurn() {
 
 function renderControls() {
   const isReview = state.reviewIndex !== null;
+  const recovering = Boolean(exercise.match && recovery);
   byId('hint').hidden = exercise.match === true;
   byId('hint').disabled = state.solved;
   byId('retry').textContent = exercise.match ? '重開這局' : '重試';
-  byId('retry').hidden = isReview;
+  byId('retry').hidden = isReview || recovering;
   byId('move-assist').hidden = !exercise.match || isReview || Boolean(state.outcome);
   byId('review').hidden = !exercise.match || isReview;
   byId('review').disabled = !exercise.match || state.records.length < 2 || Boolean(state.pending);
@@ -254,6 +259,14 @@ function renderControls() {
   byId('earlier').disabled = !isReview || state.reviewIndex === 0;
   byId('later').disabled = !isReview || state.reviewIndex === reviewRecords().length - 1;
   byId('replay-panel').hidden = !isReview;
+  byId('match-recovery').hidden = !recovering;
+  byId('match-draft-status').hidden = !exercise.match;
+  if (recovering) {
+    const pair = recovery.pair;
+    const matchName = pair ? pair.white + ' 對 ' + pair.black : '雙人練習局';
+    const status = recovery.result ? '等待存入對局庫' : '已走 ' + (recovery.records.length - 1) + ' 手';
+    byId('match-recovery-detail').textContent = matchName + '　' + status;
+  }
   if (isReview) renderReviewList();
 
   const nextId = order[order.indexOf(exercise.id) + 1];
@@ -272,6 +285,7 @@ function renderControls() {
     archived: Boolean(state.archive),
     hasMoves: Boolean(state.records?.length > 1),
     promotionPending: Boolean(state.pending),
+    recovering,
   });
 }
 
@@ -280,7 +294,10 @@ function openExercise(id, { focusTitle = false, reset = false, keepHash = false 
   exercise = exerciseById.get(id);
   lesson = lessonByExercise.get(id);
   state = (exercise.match && matchSession && !reset) ? matchSession : makeSession(exercise);
-  if (exercise.match) matchSession = state;
+  if (exercise.match) {
+    matchSession = state;
+    if (recovery === undefined) findMatchDraft();
+  }
 
   if (previousLesson !== lesson) byId('lesson-notes').open = false;
   lessonPicker.value = lesson.number;
@@ -317,6 +334,7 @@ function openExercise(id, { focusTitle = false, reset = false, keepHash = false 
   renderProgress();
   renderControls();
   if (focusTitle) exerciseTitle.focus({ preventScroll: true });
+  if (previousLesson !== lesson) revealMatchDraft();
 }
 
 function openLesson(number) {
@@ -359,6 +377,7 @@ function findSquare(square) {
 
 function selectSquare(square) {
   state.cursor = square;
+  if (exercise.match && recovery) return;
   if (state.solved || state.pending || state.outcome || state.reviewIndex !== null || exercise.choice) {
     renderBoard();
     return;
@@ -438,29 +457,141 @@ function playMove(from, to, promotion) {
   renderBoard();
 }
 
+function draftStatus(text = '', error = false) {
+  const status = byId('match-draft-status');
+  if (status.textContent !== text) status.textContent = text;
+  status.dataset.kind = error ? 'error' : 'info';
+}
+
+function findMatchDraft() {
+  recovery = null;
+  try {
+    recovery = newestMatchDraft(localStorage);
+  } catch (error) {
+    draftStatus(error instanceof DOMException ? '這個瀏覽器無法讀取對局暫存。' : error.message, true);
+  }
+}
+
+function revealMatchDraft() {
+  if (!exercise?.match || !recovery || location.hash === '#class-records') return;
+  requestAnimationFrame(() => {
+    if (!exercise?.match || !recovery || location.hash === '#class-records') return;
+    byId('game').scrollIntoView({ block: 'start' });
+    byId('match-recovery-title').focus({ preventScroll: true });
+  });
+}
+
+function stashMatch(session, pgn = session.position.pgn({ maxWidth: 74 })) {
+  try {
+    saveMatchDraft(localStorage, {
+      id: session.match.id,
+      pair: session.match.pair,
+      fen: session.records[0].fen,
+      pgn,
+      updatedAt: new Date().toISOString(),
+      result: session.outcome?.result,
+      playedAt: session.match.draft?.playedAt,
+    });
+    draftStatus();
+  } catch {
+    draftStatus('這一步暫存失敗，現在仍可下棋。', true);
+  }
+}
+
+function forgetDraft(id) {
+  try {
+    removeMatchDraft(localStorage, id);
+  } catch {
+    draftStatus('這個瀏覽器無法清除對局暫存。', true);
+  }
+}
+
 function startMatch(pair) {
+  if (recovery) return false;
+  const abandoning = state.records.length > 1 && !state.outcome;
+  if (abandoning && !window.confirm('這局還沒下完。要放棄並開新局嗎？')) return false;
+  if (abandoning) forgetDraft(state.match.id);
   openExercise(exercise.id, { reset: true });
   state.match.pair = pair ?? null;
   elo.clearBoardStatus();
   renderControls();
+  return true;
+}
+
+function continuePreviousMatch() {
+  const saved = recovery;
+  if (!saved) return;
+  recovery = null;
+  matchSession = makeSession(exercise, saved);
+  if (saved.result) {
+    matchSession.outcome = saved.outcome ?? declaredOutcome(saved.result);
+    matchSession.match.draft = savedResult(matchSession, saved.playedAt, saved.pgn);
+  }
+  openExercise(exercise.id, { focusTitle: true });
+  byId('game').scrollIntoView({ block: 'start' });
+  if (state.outcome) saveMatch(state);
+  else draftStatus('已接續上一局。');
+}
+
+function confirmPlayerChange(from, destination) {
+  const to = playerName(destination);
+  const pairs = [recovery?.pair];
+  if (matchSession?.records.length > 1 && !matchSession.match.savedMessage) pairs.push(matchSession.match.pair);
+  try {
+    pairs.push(...readMatchDrafts(localStorage).map(({ pair }) => pair));
+  } catch {
+    // The match open in this tab is still checked when local storage is unavailable.
+  }
+  for (const pair of pairs) {
+    if (!pair) continue;
+    const changed = replacePlayerInPair(pair, from, to);
+    if (playerKey(changed.white) === playerKey(changed.black)) {
+      throw new Error('這兩位選手有一局尚未存檔。請先結束或放棄那局，再合併。');
+    }
+  }
+}
+
+function updatePlayer(from, to) {
+  if (matchSession?.match.pair) {
+    const match = matchSession.match;
+    const pair = replacePlayerInPair(match.pair, from, to);
+    match.pair = playerKey(pair.white) === playerKey(pair.black) ? null : pair;
+    if (match.draft) Object.assign(match.draft, match.pair);
+  }
+  if (recovery?.pair) recovery.pair = replacePlayerInPair(recovery.pair, from, to);
+  try {
+    for (const saved of readMatchDrafts(localStorage)) {
+      const pair = replacePlayerInPair(saved.pair, from, to);
+      if (pair !== saved.pair) saveMatchDraft(localStorage, { ...saved, pair });
+    }
+  } catch {
+    draftStatus('對局暫存裡的代號無法更新。', true);
+  }
+  if (exercise?.match) renderControls();
+}
+
+function savedResult(session, playedAt = new Date().toISOString(), pgn = session.position.pgn({ maxWidth: 74 })) {
+  return {
+    id: session.match.id,
+    ...session.match.pair,
+    rated: Boolean(session.match.pair),
+    result: session.outcome.result,
+    playedAt,
+    source: 'board',
+    pgn,
+  };
 }
 
 async function saveMatch(session) {
-  const { match, outcome, position, records } = session;
+  const { match, outcome } = session;
   if (!match || !outcome || match.savedMessage || match.saving) return;
   match.saving = true;
   match.saveError = '';
-  match.draft ??= {
-    id: match.id,
-    ...match.pair,
-    rated: Boolean(match.pair),
-    result: outcome.result,
-    playedAt: new Date().toISOString(),
-    source: 'board',
-    pgn: records.length > 1 ? position.pgn({ maxWidth: 74 }) : '',
-  };
+  match.draft ??= savedResult(session);
+  stashMatch(session, match.draft.pgn);
   try {
     match.savedMessage = await elo.record(match.draft);
+    forgetDraft(match.id);
   } catch (error) {
     match.saveError = error instanceof DOMException ? '這個瀏覽器暫時無法儲存本局。' : error.message;
   } finally {
@@ -478,11 +609,15 @@ function finalizeMatch(outcome) {
   renderControls();
 }
 
-function declareMatchResult(result) {
-  if (!exercise.match || state.outcome || state.reviewIndex !== null || state.pending || state.records.length < 2) return;
+function declaredOutcome(result) {
   const title = { white: '白方獲勝', draw: '和棋', black: '黑方獲勝' }[result];
   const text = result === 'draw' ? '雙方同意和棋。' : '對手認輸，這局結束。';
-  finalizeMatch({ result, title, text });
+  return { result, title, text };
+}
+
+function declareMatchResult(result) {
+  if (!exercise.match || state.outcome || state.reviewIndex !== null || state.pending || state.records.length < 2) return;
+  finalizeMatch(declaredOutcome(result));
   renderBoard();
 }
 
@@ -502,6 +637,7 @@ function playMatchMove(from, to, promotion) {
   if (outcome) {
     finalizeMatch(outcome);
   } else {
+    stashMatch(state);
     reportTurn();
     renderControls();
   }
@@ -581,6 +717,8 @@ const elo = bindElo({
   startPractice: () => startMatch(),
   finishMatch: declareMatchResult,
   openReview: openSavedGame,
+  checkPlayerChange: confirmPlayerChange,
+  updatePlayer,
   retrySave: () => {
     saveMatch(state);
     renderControls();
@@ -591,6 +729,15 @@ createNavigation();
 createBoard();
 openFromHash();
 
+byId('match-continue').addEventListener('click', continuePreviousMatch);
+byId('match-discard').addEventListener('click', () => {
+  if (!recovery) return;
+  forgetDraft(recovery.id);
+  recovery = null;
+  renderControls();
+  byId('game').scrollIntoView({ block: 'start' });
+  exerciseTitle.focus({ preventScroll: true });
+});
 moveAssist.addEventListener('change', () => {
   try {
     localStorage.setItem(moveAssistKey, moveAssist.checked ? 'on' : 'off');
@@ -641,3 +788,4 @@ byId('resume').addEventListener('click', () => {
   }
 });
 window.addEventListener('hashchange', openFromHash);
+window.addEventListener('pageshow', revealMatchDraft);
