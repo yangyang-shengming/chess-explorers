@@ -1,4 +1,5 @@
-import { createGame, playerKey, playerName } from './elo.js?v=class-elo-1';
+import { createGame, playerKey, playerName } from './elo.js?v=data-safety-1';
+import { changePlayer, mergeBackup, parseBackup } from './class-data.js?v=data-safety-1';
 
 export const DATABASE_NAME = 'chess-explorers:class-games';
 
@@ -35,6 +36,35 @@ export function createGameDatabase() {
     });
   }
 
+  async function updateLedger(plan) {
+    const db = await connect();
+    const tx = db.transaction(['players', 'games'], 'readwrite');
+    const players = tx.objectStore('players');
+    const games = tx.objectStore('games');
+    const currentPlayers = players.getAll();
+    const currentGames = games.getAll();
+    let result;
+    let planningError;
+    currentGames.onsuccess = () => {
+      try {
+        const update = plan({ roster: currentPlayers.result.map(({ name }) => name), games: currentGames.result });
+        for (const player of update.players ?? []) players.put(player);
+        for (const game of update.games ?? []) games.put(game);
+        if (update.removePlayer) players.delete(update.removePlayer);
+        result = update.result;
+      } catch (error) {
+        planningError = error;
+        tx.abort();
+      }
+    };
+    try {
+      await completed(tx);
+    } catch (error) {
+      throw planningError ?? error;
+    }
+    return result;
+  }
+
   return {
     async read() {
       const db = await connect();
@@ -57,6 +87,13 @@ export function createGameDatabase() {
       await completed(tx);
       return previous.result?.name ?? name;
     },
+    async importBackup(text) {
+      const backup = parseBackup(text);
+      return updateLedger((current) => mergeBackup(current, backup));
+    },
+    async managePlayer(operation, input, destination) {
+      return updateLedger((current) => changePlayer(current, operation, input, destination));
+    },
     async save(input, { edit = false } = {}) {
       const game = createGame(input);
       const db = await connect();
@@ -68,6 +105,7 @@ export function createGameDatabase() {
       };
       await completed(tx);
       if (edit && !previous.result) throw new Error('找不到這筆對局，請重新開啟紀錄。');
+      return edit || !previous.result;
     },
     async remove(id) {
       const db = await connect();

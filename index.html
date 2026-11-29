@@ -6,8 +6,8 @@
   <meta name="description" content="棋盤探險隊的公開教學站。小朋友和班級可以用八堂闖關練走棋，也可以兩人同用一盤棋。">
   <meta name="theme-color" content="#101e31">
   <title>棋盤探險隊｜公開教學站</title>
-  <link rel="stylesheet" href="./styles.css?v=play-2">
-  <script type="module" src="./game.js?v=play-2"></script>
+  <link rel="stylesheet" href="./styles.css?v=data-safety-1">
+  <script type="module" src="./game.js?v=data-safety-1"></script>
 </head>
 <body>
   <main class="site">
@@ -59,6 +59,15 @@
             <div class="puzzles" id="puzzles" role="group" aria-label="選擇題號"></div>
             <h3 id="puzzle-title" tabindex="-1"></h3>
             <p id="objective" class="objective"></p>
+            <section id="match-recovery" class="match-recovery" aria-labelledby="match-recovery-title" hidden>
+              <h4 id="match-recovery-title" tabindex="-1">要接續上一局嗎？</h4>
+              <p id="match-recovery-detail"></p>
+              <div class="actions">
+                <button class="action action-next" id="match-continue" type="button">接續上一局</button>
+                <button class="action" id="match-discard" type="button">放棄這局</button>
+              </div>
+            </section>
+            <p id="match-draft-status" class="elo-status" role="status" hidden></p>
             <div id="elo-play" class="elo-play" hidden>
               <div id="elo-pair" class="elo-pair" hidden>
                 <div class="elo-side">
@@ -162,7 +171,7 @@
             <summary>班級登記工具</summary>
             <div class="elo-admin">
             <section class="elo-card" aria-labelledby="elo-roster-title">
-              <h4 id="elo-roster-title">選手名單</h4>
+              <h4 id="elo-roster-title" tabindex="-1">選手名單</h4>
               <form id="elo-player-form" class="elo-form">
                 <div class="elo-fields">
                   <label>選手代號<input name="player" maxlength="36" autocomplete="off" required></label>
@@ -171,6 +180,24 @@
               </form>
               <p class="elo-status" id="elo-player-status" role="status"></p>
               <ul id="elo-roster" class="elo-list"></ul>
+              <form id="elo-player-manager" class="elo-form elo-player-editor" hidden>
+                <h5 id="elo-managed-name" tabindex="-1"></h5>
+                <label>操作
+                  <select name="operation">
+                    <option value="rename">改名</option>
+                    <option value="merge">合併</option>
+                    <option value="delete">刪除</option>
+                  </select>
+                </label>
+                <label id="elo-rename-player">新代號<input name="newName" maxlength="36" autocomplete="off" required></label>
+                <label id="elo-merge-player" hidden>合併到<select name="target" required disabled></select></label>
+                <p id="elo-manage-help" class="elo-help"></p>
+                <div class="actions">
+                  <button class="action action-next" id="elo-manage-save" type="submit">儲存新代號</button>
+                  <button class="action" id="elo-manage-cancel" type="button">取消</button>
+                </div>
+                <p id="elo-manage-status" class="elo-status" role="status"></p>
+              </form>
             </section>
 
             <section class="elo-card" aria-labelledby="elo-manual-title">
@@ -199,6 +226,22 @@
               <p class="elo-status" id="elo-game-status" role="status"></p>
             </section>
             </div>
+          </details>
+
+          <details id="elo-backup" class="elo-class-tools elo-history">
+            <summary>備份與成績</summary>
+            <p class="elo-help">把 JSON 備份匯入另一台裝置，就能合併名單和對局。</p>
+            <div class="actions">
+              <button class="action" id="elo-export" type="button">匯出備份</button>
+              <button class="action" id="elo-import" type="button">匯入備份</button>
+              <button class="action" id="elo-export-csv" type="button">匯出成績 CSV</button>
+              <input id="elo-backup-file" type="file" accept=".json,application/json" aria-label="選擇備份檔案" hidden>
+            </div>
+            <p class="elo-status" id="elo-backup-status" role="status"></p>
+            <details id="elo-backup-conflicts" class="elo-conflicts" hidden>
+              <summary>查看衝突</summary>
+              <ul id="elo-conflict-list" class="elo-list"></ul>
+            </details>
           </details>
 
           <section class="elo-card elo-history" aria-labelledby="elo-history-title">

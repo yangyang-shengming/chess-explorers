@@ -1,9 +1,14 @@
-import { createGameDatabase, DATABASE_NAME } from './game-db.js?v=class-elo-1';
-import { MILESTONES } from './game-log.js?v=class-elo-1';
-import { playerKey, rateGames, RESULT_LABELS, validatePair } from './elo.js?v=class-elo-1';
+import { createBackup, standingsCsv } from './class-data.js?v=data-safety-1';
+import { createGameDatabase, DATABASE_NAME } from './game-db.js?v=data-safety-1';
+import { MILESTONES } from './game-log.js?v=data-safety-1';
+import { playerKey, rateGames, RESULT_LABELS, validatePair } from './elo.js?v=data-safety-1';
 
 const byId = (id) => document.getElementById(id);
 const dateFormat = new Intl.DateTimeFormat('zh-TW', { dateStyle: 'short', timeStyle: 'short' });
+const fieldLabels = {
+  white: '白方', black: '黑方', rated: '是否計分', result: '賽果', playedAt: '對局時間',
+  createdAt: '登記時間', source: '來源', note: '備註', pgn: '棋譜',
+};
 
 function localDateValue(value = new Date()) {
   const date = new Date(value);
@@ -44,7 +49,16 @@ function errorMessage(error) {
   return error.message;
 }
 
-export function bindElo({ startMatch, startPractice, finishMatch, retrySave, openReview }) {
+function download(contents, type, name) {
+  const url = URL.createObjectURL(new Blob([contents], { type }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function bindElo({ startMatch, startPractice, finishMatch, retrySave, openReview, checkPlayerChange, updatePlayer }) {
   const ledger = createGameDatabase();
   const updates = typeof BroadcastChannel === 'function' ? new BroadcastChannel(DATABASE_NAME) : null;
   const gameForm = byId('elo-game-form');
@@ -53,12 +67,17 @@ export function bindElo({ startMatch, startPractice, finishMatch, retrySave, ope
   const startForm = byId('elo-start-form');
   const finishForm = byId('elo-finish-form');
   const playerForm = byId('elo-player-form');
+  const manageForm = byId('elo-player-manager');
+  const backupInput = byId('elo-backup-file');
   const search = byId('elo-game-search');
   const milestonePlayer = byId('elo-milestone-player');
   let snapshot = rateGames([], []);
   let editing = null;
+  let managing = null;
+  let managingBusy = false;
   let current = null;
   let refreshVersion = 0;
+  let persistenceRequested = false;
 
   async function refresh() {
     const version = ++refreshVersion;
@@ -75,8 +94,25 @@ export function bindElo({ startMatch, startPractice, finishMatch, retrySave, ope
     renderMatch();
   }
 
-  async function changesSaved() {
-    updates?.postMessage('changed');
+  function applyPlayerChange({ from, to }) {
+    updatePlayer(from, to);
+    const fromKey = playerKey(from);
+    for (const form of [startForm, gameForm]) {
+      for (const side of ['white', 'black']) {
+        const field = form.elements[side];
+        const inputKey = field.value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('zh-TW');
+        if (inputKey === fromKey) field.value = to;
+      }
+    }
+  }
+
+  async function changesSaved(change) {
+    if (change?.to) {
+      applyPlayerChange(change);
+      updates?.postMessage({ type: 'player', from: change.from, to: change.to });
+    } else {
+      updates?.postMessage('changed');
+    }
     await refresh();
   }
 
@@ -98,7 +134,11 @@ export function bindElo({ startMatch, startPractice, finishMatch, retrySave, ope
       row.dataset.player = playerKey(player.name);
       const detail = node('div', 'elo-player-detail');
       detail.append(node('strong', '', player.name), node('small', '', `${player.games} 局`));
-      row.append(detail, node('span', 'elo-score', scoreText(player)));
+      const controls = node('div', 'elo-player-actions');
+      const manage = action('管理', () => openManager(player));
+      manage.setAttribute('aria-label', '管理 ' + player.name);
+      controls.append(node('span', 'elo-score', scoreText(player)), manage);
+      row.append(detail, controls);
       return row;
     });
     byId('elo-roster').replaceChildren(...(rows.length ? rows : [node('li', 'elo-help', '可先新增選手，或在登記對局時輸入代號。')]));
@@ -111,6 +151,60 @@ export function bindElo({ startMatch, startPractice, finishMatch, retrySave, ope
     if (snapshot.players.has(previousPlayer)) milestonePlayer.value = previousPlayer;
     milestonePlayer.disabled = !players.length;
     renderMilestones();
+    renderManager(players);
+  }
+
+  function openManager(player) {
+    managing = playerKey(player.name);
+    manageForm.reset();
+    manageForm.elements.newName.value = player.name;
+    message('elo-manage-status');
+    renderManager();
+    focusSection('elo-managed-name');
+  }
+
+  function renderManager(players = [...snapshot.players.values()]) {
+    const currentPlayer = snapshot.players.get(managing);
+    manageForm.hidden = !currentPlayer;
+    if (!currentPlayer) return;
+    byId('elo-managed-name').textContent = '管理 ' + currentPlayer.name;
+    const operation = manageForm.elements.operation.value;
+    const target = manageForm.elements.target;
+    const selected = target.value;
+    const otherPlayers = players.filter(({ name }) => playerKey(name) !== managing);
+    target.replaceChildren(new Option('選一位選手', ''), ...otherPlayers.map(({ name }) => new Option(name, name)));
+    if (otherPlayers.some(({ name }) => name === selected)) target.value = selected;
+    const renaming = operation === 'rename';
+    const merging = operation === 'merge';
+    byId('elo-rename-player').hidden = !renaming;
+    manageForm.elements.newName.disabled = !renaming;
+    byId('elo-merge-player').hidden = !merging;
+    target.disabled = !merging;
+    const cannotDelete = operation === 'delete' && currentPlayer.games > 0;
+    const noMergeTarget = merging && !otherPlayers.length;
+    const button = byId('elo-manage-save');
+    button.textContent = { rename: '儲存新代號', merge: '合併選手', delete: '刪除選手' }[operation];
+    button.disabled = managingBusy || cannotDelete || noMergeTarget;
+    const help = cannotDelete ? '這位選手有對局。請先合併，或先刪除這位選手的對局。'
+      : noMergeTarget ? '名單需要另一位選手才能合併。'
+      : merging ? '這位選手的對局會改到選定的代號，分數也會重算。' : '';
+    byId('elo-manage-help').textContent = help;
+  }
+
+  function renderConflicts(conflicts) {
+    const details = byId('elo-backup-conflicts');
+    details.hidden = !conflicts.length;
+    details.open = false;
+    byId('elo-conflict-list').replaceChildren(...conflicts.map(({ existing, incoming, fields }) => {
+      const item = node('li', '');
+      const label = (game) => game.white + '・' + game.black + '　' + RESULT_LABELS[game.result] +
+        '　' + dateFormat.format(new Date(game.playedAt));
+      item.append(node('strong', '', existing.id),
+        node('p', '', '現有　' + label(existing)),
+        node('p', '', '備份　' + label(incoming)),
+        node('p', '', '差異　' + fields.map((field) => fieldLabels[field]).join('、')));
+      return item;
+    }));
   }
 
   function renderHistory() {
@@ -175,10 +269,10 @@ export function bindElo({ startMatch, startPractice, finishMatch, retrySave, ope
 
   function renderMatch() {
     if (!current?.visible) return;
-    const { match, ended, reviewing, archived, promotionPending, hasMoves } = current;
+    const { match, ended, reviewing, archived, promotionPending, hasMoves, recovering } = current;
     const pair = match.pair;
     const finishDetails = byId('elo-finish');
-    byId('elo-setup').hidden = reviewing;
+    byId('elo-setup').hidden = reviewing || recovering;
     byId('elo-practice').hidden = !pair;
     byId('elo-pair').hidden = !pair || archived;
     byId('elo-board-status').hidden = archived;
@@ -252,7 +346,7 @@ export function bindElo({ startMatch, startPractice, finishMatch, retrySave, ope
     try {
       const data = new FormData(startForm);
       const pair = canonicalPair(data.get('white'), data.get('black'));
-      startMatch(pair);
+      if (!startMatch(pair)) return;
       byId('elo-setup').open = false;
       message('elo-board-status', '計分局已開始。');
       byId('puzzle-title').focus({ preventScroll: true });
@@ -261,7 +355,7 @@ export function bindElo({ startMatch, startPractice, finishMatch, retrySave, ope
     }
   });
   byId('elo-practice').addEventListener('click', () => {
-    startPractice();
+    if (!startPractice()) return;
     byId('elo-setup').open = false;
     message('elo-board-status', '已開啟練習局。');
     byId('puzzle-title').focus({ preventScroll: true });
@@ -281,6 +375,83 @@ export function bindElo({ startMatch, startPractice, finishMatch, retrySave, ope
     byId('review').focus({ preventScroll: true });
   });
   byId('elo-retry-save').addEventListener('click', retrySave);
+
+  manageForm.elements.operation.addEventListener('change', () => {
+    message('elo-manage-status');
+    renderManager();
+  });
+  byId('elo-manage-cancel').addEventListener('click', () => {
+    managing = null;
+    renderManager();
+    byId('elo-roster-title').focus({ preventScroll: true });
+  });
+  manageForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (managingBusy || !managing || byId('elo-manage-save').disabled) return;
+    const { name } = snapshot.players.get(managing);
+    const { operation, newName, target } = manageForm.elements;
+    const mode = operation.value;
+    const destination = mode === 'merge' ? target.value : newName.value;
+    try {
+      if (mode !== 'delete') checkPlayerChange(name, destination);
+      if (mode === 'merge' && !window.confirm('把「' + name + '」的對局合併到「' + destination + '」嗎？')) return;
+      managingBusy = true;
+      renderManager();
+      const change = await ledger.managePlayer(mode, name, destination);
+      managing = null;
+      await changesSaved(change);
+      const status = mode === 'delete' ? '已刪除 ' + change.from + '。'
+        : (mode === 'merge' ? '已合併到 ' : '已改名為 ') + change.to + '，更新 ' + change.gameCount + ' 局。';
+      message('elo-player-status', status);
+      focusSection('elo-roster-title');
+    } catch (error) {
+      message('elo-manage-status', errorMessage(error), true);
+    } finally {
+      managingBusy = false;
+      renderManager();
+    }
+  });
+
+  byId('elo-export').addEventListener('click', async () => {
+    try {
+      const data = createBackup(await ledger.read());
+      download(JSON.stringify(data, null, 2), 'application/json', 'chess-backup-' + data.exportedAt.slice(0, 10) + '.json');
+      message('elo-backup-status', '已匯出備份。');
+    } catch (error) {
+      message('elo-backup-status', errorMessage(error), true);
+    }
+  });
+  byId('elo-export-csv').addEventListener('click', async () => {
+    try {
+      const { roster, games } = await ledger.read();
+      const table = standingsCsv(rateGames(roster, games).players.values());
+      download('\uFEFF' + table, 'text/csv;charset=utf-8', 'chess-elo.csv');
+      message('elo-backup-status', '已匯出成績。');
+    } catch (error) {
+      message('elo-backup-status', errorMessage(error), true);
+    }
+  });
+  byId('elo-import').addEventListener('click', () => backupInput.click());
+  backupInput.addEventListener('change', async () => {
+    const [file] = backupInput.files;
+    if (!file) return;
+    const button = byId('elo-import');
+    button.disabled = true;
+    renderConflicts([]);
+    message('elo-backup-status', '驗證備份中…');
+    try {
+      const { added, skipped, conflicts } = await ledger.importBackup(await file.text());
+      await changesSaved();
+      renderConflicts(conflicts);
+      const summary = `新增 ${added} 局、略過 ${skipped} 局、衝突 ${conflicts.length} 局。`;
+      message('elo-backup-status', summary + (conflicts.length ? '已保留先存的對局。' : ''));
+    } catch (error) {
+      message('elo-backup-status', errorMessage(error), true);
+    } finally {
+      backupInput.value = '';
+      button.disabled = false;
+    }
+  });
 
   playerForm.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -332,7 +503,8 @@ export function bindElo({ startMatch, startPractice, finishMatch, retrySave, ope
     clearManual();
     message('elo-game-status');
   });
-  updates?.addEventListener('message', () => {
+  updates?.addEventListener('message', ({ data }) => {
+    if (data?.type === 'player') applyPlayerChange(data);
     if (current?.visible) refresh();
   });
 
@@ -349,14 +521,19 @@ export function bindElo({ startMatch, startPractice, finishMatch, retrySave, ope
         byId('elo-finish').hidden = true;
         byId('elo-retry-save').hidden = true;
       } else if (opened) {
+        if (!persistenceRequested) {
+          persistenceRequested = true;
+          navigator.storage?.persist?.()?.catch(() => {});
+        }
         refresh();
       } else {
         renderMatch();
       }
     },
     async record(game) {
-      await ledger.save(game);
+      const created = await ledger.save(game);
       await changesSaved();
+      if (!created) return '這局已在對局庫。';
       if (!game.rated) return '練習局已存入對局庫。';
       const unlocked = [];
       for (const name of [game.white, game.black]) {

@@ -1,5 +1,5 @@
 import { Chess } from './vendor/chess.js';
-import { matchOutcome } from './rules.js?v=class-elo-1';
+import { matchOutcome } from './rules.js?v=data-safety-1';
 
 const PGN_RESULTS = { '1-0': 'white', '1/2-1/2': 'draw', '0-1': 'black' };
 
@@ -18,7 +18,7 @@ export function specialMove(move) {
   return null;
 }
 
-export function readGameLog(pgn, result) {
+export function readPositionLog(pgn) {
   const position = new Chess();
   try {
     position.loadPgn(pgn);
@@ -31,20 +31,26 @@ export function readGameLog(pgn, result) {
   const records = [{ fen: moves[0].before }, ...moves.map((move) => ({ fen: move.after, move }))];
   const outcome = matchOutcome(position, records);
   const declared = PGN_RESULTS[position.getHeaders().Result];
+  return { position, records, outcome, declared };
+}
+
+export function readGameLog(pgn, result) {
+  const { position, records, outcome, declared } = readPositionLog(pgn);
   if ((declared && declared !== result) || (outcome && outcome.result !== result)) {
     throw new Error('棋譜的結果和表單選擇不同，請核對白勝、和棋或黑勝。');
   }
 
   const events = { white: {}, black: {} };
-  for (const [index, move] of moves.entries()) {
+  for (let ply = 1; ply < records.length; ply++) {
+    const { move } = records[ply];
     const id = specialMove(move);
     const side = move.color === 'w' ? 'white' : 'black';
-    if (id) events[side][id] ??= index + 1;
+    if (id) events[side][id] ??= ply;
   }
   if (position.isStalemate()) {
-    events.white.stalemate = moves.length;
-    events.black.stalemate = moves.length;
+    events.white.stalemate = records.length - 1;
+    events.black.stalemate = records.length - 1;
   }
-  if (position.isCheckmate()) events[result].mate = moves.length;
+  if (position.isCheckmate()) events[result].mate = records.length - 1;
   return { records, events, outcome };
 }

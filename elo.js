@@ -1,4 +1,4 @@
-import { readGameLog } from './game-log.js?v=class-elo-1';
+import { readGameLog } from './game-log.js?v=data-safety-1';
 
 export const INITIAL_ELO = 200;
 export const ELO_K = 24;
