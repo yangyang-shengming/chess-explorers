@@ -7,7 +7,9 @@
   <meta name="theme-color" content="#101e31">
   <title>棋盤探險隊｜公開教學站</title>
   <link rel="stylesheet" href="./styles.css?v=data-safety-1">
-  <script type="module" src="./game.js?v=data-safety-1"></script>
+  <link rel="stylesheet" href="./story-library.css?v=history-1">
+  <link rel="stylesheet" href="./story-visuals.css?v=history-1">
+  <script type="module" src="./game.js?v=history-1"></script>
 </head>
 <body>
   <main class="site">
@@ -22,9 +24,10 @@
       <nav class="play-nav" aria-label="選擇玩法">
         <a href="#lesson-1" id="play-learn">課程闖關</a>
         <a href="#8A" id="play-match">雙人對弈</a>
+        <a href="#history" id="play-history">棋盤故事</a>
         <a href="./student-handout.pdf" target="_blank" rel="noopener">學生講義</a>
       </nav>
-      <div class="progress">
+      <div class="progress" id="course-progress">
         <div class="progress-copy">
           <span>通關進度</span>
           <strong id="progress-text">0</strong>
@@ -34,7 +37,7 @@
       </div>
     </header>
 
-    <div class="course-layout">
+    <div class="course-layout" id="course-layout">
       <aside class="course-picker">
         <nav id="lessons" class="lessons" aria-label="八堂西洋棋課"></nav>
         <div class="mobile-picker">
@@ -266,6 +269,39 @@
         </section>
       </section>
     </div>
+
+    <section id="story-library" class="story-library" aria-labelledby="history-title" hidden>
+      <header class="history-heading">
+        <div>
+          <h2 id="history-title" tabindex="-1">棋盤外的故事</h2>
+          <p>先猜猜看，再翻開答案。</p>
+        </div>
+        <label class="history-filter" hidden>主題<select aria-label="故事主題"><option value="">全部主題</option></select></label>
+      </header>
+      <p id="history-status" role="status">載入故事中</p>
+      <article class="history-card" aria-labelledby="history-question" hidden>
+        <p class="history-topic"></p>
+        <h3 id="history-question" tabindex="-1"></h3>
+        <div class="actions">
+          <button class="action action-next history-reveal" type="button" aria-expanded="false" aria-controls="history-answer">看答案</button>
+          <button class="action history-surprise" type="button">換一題</button>
+        </div>
+        <div id="history-answer" class="history-answer" hidden>
+          <p class="history-answer-text"></p>
+          <section class="history-activity">
+            <h4>動手試試</h4>
+            <p></p>
+          </section>
+          <div class="history-extras"></div>
+        </div>
+      </article>
+      <details class="history-chooser" hidden>
+        <summary>找特定題目</summary>
+        <label>搜尋題目<input type="search" placeholder="輸入關鍵字或題號"></label>
+        <p class="history-no-results" role="status" hidden>找不到符合的題目。</p>
+        <ul class="history-index"></ul>
+      </details>
+    </section>
 
     <footer class="footer">
       <a href="https://github.com/yangyang-shengming/chess-explorers">GitHub 原始碼</a>
