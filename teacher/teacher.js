@@ -1,13 +1,14 @@
 import { course } from './course-data.js';
-import { plans, prepLabels } from './plans.js';
-import { gradeBands, lessonTiming, timingNotes } from './timing.js?v=2';
+import { plans, prepLabels } from './plans.js?v=interactive-opening-1';
+import { gradeBands, lessonTiming, timingNotes } from './timing.js?v=interactive-opening-1';
 import { buildTimeline, classSizes, defaultOptions } from './planner.js?v=2';
-import { activityGuides, teachingResearch } from './activity-guide.js?v=2';
+import { activityGuides, teachingResearch } from './activity-guide.js?v=interactive-opening-1';
 import { stories } from './stories.js?v=2';
-import { demoMotion } from './demo-motion.js?v=3';
+import { demoMotion } from './demo-motion.js?v=interactive-opening-1';
 import { renderGuide, startGuide } from './guide.js?v=4';
 import { renderHistoryLibrary, startHistoryLibrary } from './history-library.js?v=unified-1';
 import { renderStoryVisual, activateStoryVisual } from '../story-visuals.js?v=history-1';
+import { renderOpening, activateOpening } from './opening.js?v=interactive-opening-1';
 
 const publicSite = new URL('../', import.meta.url).href;
 const prepKey = 'chess-explorers:teacher-prep:v1';
@@ -116,30 +117,32 @@ function choice(label, key, entries) {
 
 
 const phaseLabels = { warmup: '暖身', teach: '示範', practice: '練習', break: '休息', finish: '檢核' };
-const demoRounds = { 1: 3, 2: 2, 5: 3 };
+const openingPhaseLabels = { warmup: '引起動機', practice: '發展活動', finish: '總結活動' };
+const demoRounds = { 2: 2, 5: 3 };
 
 function timingResult(number) {
   const entry = lessonTiming[number];
+  const labels = number === 1 ? openingPhaseLabels : phaseLabels;
   const audience = gradeBands.find(({ id }) => id === timingOptions.audience);
   const group = classSizes.find(({ id }) => id === timingOptions.size);
   const timeline = buildTimeline(entry, timingOptions).map((row, index, rows) => {
     let phase = 'practice';
     if (index === 0) phase = 'warmup';
     else if (index === rows.length - 1) phase = 'finish';
-    else if (row.title.startsWith('休息')) phase = 'break';
-    else if (index <= (demoRounds[number] ?? 1)) phase = 'teach';
+    else if (number !== 1 && row.title.startsWith('休息')) phase = 'break';
+    else if (number !== 1 && index <= (demoRounds[number] ?? 1)) phase = 'teach';
     return { ...row, phase };
   });
   return `
     <div class="timeline-overview">
       <div class="timeline-strip" role="group" aria-label="課堂時間比例圖">
         ${timeline.map(({ from, end, minutes, phase, title }, index) => {
-          const label = `${from}–${end} 分　${phaseLabels[phase]}　${title}`;
+          const label = `${from}–${end} 分　${labels[phase]}　${title}`;
           return `<button type="button" class="segment" data-phase="${phase}" data-timeline-row="${index}" style="--minutes:${minutes}" aria-controls="timeline-${index}" aria-label="${text(label)}" title="${text(label)}"></button>`;
         }).join('')}
       </div>
       <div class="timeline-legend">
-        ${Object.entries(phaseLabels).filter(([phase]) => timeline.some((row) => row.phase === phase))
+        ${Object.entries(labels).filter(([phase]) => timeline.some((row) => row.phase === phase))
           .map(([phase, label]) => `<span data-phase="${phase}">${label}</span>`).join('')}
       </div>
     </div>
@@ -163,6 +166,7 @@ function timingResult(number) {
             <div class="timeline-detail">
               <p>${text(action)}</p>
               <p><strong>換段時機</strong>　${text(advance)}</p>
+              ${number === 1 && phase === 'warmup' ? '<button type="button" class="button button-outline" data-section="bilingual-opening">看雙語破冰</button>' : ''}
             </div>
           </details>
         </li>`).join('')}
@@ -326,6 +330,7 @@ function renderLesson(lesson) {
         </div>
         <figure>${diagram(exercises.get(plan.demo))}</figure>
       </header>
+      ${number === 1 ? renderOpening(diagram) : ''}
       ${planner(number)}
       <details class="panel page-section prep-disclosure" id="demo-visual" tabindex="-1">
         <summary>動畫棋盤</summary>
@@ -422,6 +427,8 @@ function route(focus) {
   const historyStory = /^[0-9]{1,2}$/.test(destination ?? '') ? Number(destination) : null;
   const pages = { materials, classroom, stories: () => renderHistoryLibrary({ storyId: historyStory, lesson: historyLesson }), guide: renderGuide, overview };
   app.innerHTML = item ? renderLesson(item) : pages[page]();
+  const opening = app.querySelector('#bilingual-opening');
+  if (opening) activateOpening(opening, diagram);
   document.title = (item ? '第 ' + item.number + ' 堂 ' + item.title + '｜' : page === 'guide' ? '使用導覽｜' : '') + '棋盤探險隊教師備課站';
   for (const link of document.querySelectorAll('[data-route]')) {
     if (link.dataset.route === page) link.setAttribute('aria-current', 'page');
@@ -429,7 +436,7 @@ function route(focus) {
   }
   if (page === 'guide') stopGuide = startGuide(app.querySelector('[data-guide]'));
   if (page === 'stories') stopHistory = startHistoryLibrary(app.querySelector('[data-history-library]'), { renderVisual: renderStoryVisual, activateVisual: activateStoryVisual });
-  if (item && ['flow', 'demo-visual'].includes(destination)) {
+  if (item && (['flow', 'demo-visual'].includes(destination) || (opening && destination === 'bilingual-opening'))) {
     const section = document.getElementById(destination);
     if (section.tagName === 'DETAILS') section.open = true;
     section.scrollIntoView({ block: 'start' });
