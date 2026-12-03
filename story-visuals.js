@@ -1,4 +1,4 @@
-import { pieceArt } from './piece-art.js?v=pieces-1';
+import { pieceArt } from './piece-art.js?v=pieces-2';
 
 const files = 'abcdefgh';
 const pieces = { queen: 'Q', blackKing: 'k', whiteKing: 'K', pawn: 'P', bishop: 'B', elephant: '🐘' };

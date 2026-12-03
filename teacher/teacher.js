@@ -5,11 +5,11 @@ import { buildTimeline, classSizes, defaultOptions } from './planner.js?v=2';
 import { activityGuides, teachingResearch } from './activity-guide.js?v=interactive-opening-1';
 import { stories } from './stories.js?v=2';
 import { demoMotion } from './demo-motion.js?v=interactive-opening-1';
-import { renderGuide, startGuide } from './guide.js?v=pieces-1';
+import { renderGuide, startGuide } from './guide.js?v=pieces-2';
 import { renderHistoryLibrary, startHistoryLibrary } from './history-library.js?v=unified-1';
-import { renderStoryVisual, activateStoryVisual } from '../story-visuals.js?v=pieces-1';
+import { renderStoryVisual, activateStoryVisual } from '../story-visuals.js?v=pieces-2';
 import { renderOpening, activateOpening } from './opening.js?v=interactive-opening-1';
-import { pieceArt } from '../piece-art.js?v=pieces-1';
+import { pieceArt } from '../piece-art.js?v=pieces-2';
 
 const publicSite = new URL('../', import.meta.url).href;
 const prepKey = 'chess-explorers:teacher-prep:v1';
