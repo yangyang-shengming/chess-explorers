@@ -141,12 +141,12 @@ export async function reviewGame(records, { signal, onMove } = {}) {
     const moves = [];
     const results = [null];
     for (const [index, position] of positions.entries()) {
-      assertActive(signal);
       moves.push(position.notation);
       const after = position.terminal ?? await evaluate(worker, setup + ' moves ' + moves.join(' '), signal);
       const result = gradeMove(position, before, after);
       results.push(result);
       onMove?.(result, index + 1, positions.length);
+      assertActive(signal);
       before = after;
     }
     return results;
