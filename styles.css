@@ -6,7 +6,6 @@
   --muted: #bdcde1;
   --border: #38506a;
   --panel: #1b3048;
-  --piece-font: "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", serif;
   --delivery: #90d6fa;
   --rescue: #ffc286;
   --fork: #a1edd3;
@@ -63,11 +62,10 @@ button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visib
   width: 53px;
   height: 53px;
   border-radius: 16px;
-  color: #172640;
   background: #ffd38f;
-  font: 2.08rem / 1 var(--piece-font);
   box-shadow: 0 5px 0 #a97249;
 }
+.brand-piece img { width: 76%; height: 76%; object-fit: contain; }
 
 h1, h2, h3, p { margin: 0; }
 h1 { font-size: clamp(1.35rem, 2.9vw, 2rem); letter-spacing: 0.045em; }
@@ -261,17 +259,13 @@ h1 { font-size: clamp(1.35rem, 2.9vw, 2rem); letter-spacing: 0.045em; }
   pointer-events: none;
 }
 .piece {
-  display: block;
-  font: clamp(24px, 9.8cqw, 51px) / 1 var(--piece-font);
-  font-variant-emoji: text;
-  color: #192b43;
+  position: absolute;
+  inset: 3%;
+  width: 94%;
+  height: 94%;
+  object-fit: contain;
   user-select: none;
   pointer-events: none;
-}
-.piece[data-color="w"] {
-  color: #fffaf0;
-  -webkit-text-stroke: 1px #192b43;
-  text-shadow: 0 1px 1px #1f334d75;
 }
 .cargo {
   position: absolute;
@@ -303,6 +297,15 @@ h1 { font-size: clamp(1.35rem, 2.9vw, 2rem); letter-spacing: 0.045em; }
 .actions { margin-top: 12px; }
 .choices { margin-bottom: 12px; }
 #promotions { margin: 11px 0 0; }
+.promotion-option { gap: 6px; }
+.promotion-piece {
+  width: 27px;
+  height: 27px;
+  object-fit: contain;
+  background: #a8bdd0;
+  border-radius: 6px;
+  pointer-events: none;
+}
 .action {
   display: inline-flex;
   align-items: center;
@@ -598,7 +601,7 @@ h1 { font-size: clamp(1.35rem, 2.9vw, 2rem); letter-spacing: 0.045em; }
   .brand { gap: 9px; }
   .play-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-column: 1 / -1; grid-row: 2; }
   .play-nav a { padding-inline: 4px; text-align: center; }
-  .brand-piece { width: 41px; height: 41px; border-radius: 12px; font-size: 1.62rem; box-shadow: 0 3px 0 #a97249; }
+  .brand-piece { width: 41px; height: 41px; border-radius: 12px; box-shadow: 0 3px 0 #a97249; }
   .progress-copy { font-size: .8rem; margin-bottom: 5px; }
   .lesson-header { padding: 0 1px 12px; }
   .lesson-header h2 { font-size: 1.56rem; }

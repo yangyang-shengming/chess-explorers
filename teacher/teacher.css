@@ -9,7 +9,6 @@
   --green: #164c3e;
   --mint: #e7f2e9;
   --gold: #f6eaba;
-  --piece-font: "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", serif;
 }
 
 * { box-sizing: border-box; }
@@ -34,8 +33,9 @@ h1, h2 { text-wrap: balance; }
 .wordmark small { display: block; color: var(--muted); font-size: .875rem; }
 .brand-icon {
   display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px;
-  background: var(--green); color: #fff1bb; font: 1.72rem/1 var(--piece-font);
+  background: var(--green);
 }
+.brand-icon img { display: block; width: 34px; height: 34px; }
 .top nav, .button-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .top nav a { padding: 10px 12px; border-radius: 8px; color: var(--ink); font-weight: 700; text-decoration: none; white-space: nowrap; }
 .top nav a:hover, .top nav a[aria-current="page"] { background: var(--mint); color: var(--green); }
@@ -92,10 +92,10 @@ progress { height: 8px; accent-color: var(--green); }
   width: 100%; aspect-ratio: 1; overflow: hidden; border: 1px solid #7b9889; border-radius: 5px;
   container-type: inline-size;
 }
-.diagram > span { display: grid; place-items: center; color: #173e32; background: #f3f5e9; font: 9.4cqw/.95 var(--piece-font); }
+.diagram > span { display: grid; place-items: center; background: #f3f5e9; }
+.diagram-piece { display: block; width: 88%; height: 88%; object-fit: contain; pointer-events: none; }
 .diagram .dark { background: #95b6a7; }
 .diagram .focus { background: #f4d68b; }
-.diagram .white { color: #fffdf1; -webkit-text-stroke: .6px #234d3b; }
 
 .lesson-page, .resources { padding-top: 24px; }
 .breadcrumb { margin-bottom: 13px; display: inline-block; font-weight: 700; }
@@ -288,7 +288,6 @@ progress { height: 8px; accent-color: var(--green); }
 .demo-board-wrap .diagram .move-to { background-color: #f4d68b; box-shadow: inset 0 0 0 2px #9a6521; }
 .demo-board-wrap .diagram .move-to { position: relative; z-index: 1; }
 .demo-board-wrap .diagram .move-mark { box-shadow: inset 0 0 0 2px #35738a; }
-.demo-glyph { display: inline-block; }
 .demo-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .demo-controls button { min-height: 44px; }
 .demo-controls button:disabled { opacity: .55; cursor: default; }

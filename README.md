@@ -19,6 +19,7 @@
 - `game.js` 控制點棋、切換題目、雙人對弈和復盤。通關紀錄儲存在目前的瀏覽器。
 - `rules.js` 用 chess.js 檢查走法是否合法，接著檢查是否完成題目的指定動作。
 - `index.html` 和 `styles.css` 控制畫面。棋盤使用原生按鈕，可用方向鍵移動焦點，按 Enter 或空白鍵選格。
+- `assets/pieces/` 是學生棋盤與教師棋圖共用的 12 張原創棋子。輪廓、配色與 Canvas 繪圖來源在 `scripts/piece-design.js`。
 
 修改棋局時，`solution` 記下通關的一步，`hint.squares` 決定按提示時要亮起的格子。特定錯法的回饋可填在 `feedback`，以起點和終點組成鍵值，例如 `e2e1`。
 

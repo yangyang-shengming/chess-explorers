@@ -2,6 +2,7 @@ import { course } from './course-data.js';
 import { demoMotion } from './demo-motion.js?v=3';
 import { buildTimeline, classSizes } from './planner.js?v=2';
 import { gradeBands, lessonTiming } from './timing.js?v=2';
+import { pieceArt } from '../piece-art.js?v=pieces-1';
 
 const demoLesson = 2;
 const options = { duration: 90, audience: 'mixed', size: 'medium' };
@@ -29,7 +30,6 @@ const fields = [
 
 const [start, jump] = demoMotion[demoLesson].frames;
 const files = 'abcdefgh';
-const pieces = { K: '♔', N: '♘', P: '♙', k: '♚' };
 const positions = start.fen.split(' ')[0].replaceAll('/', '').replace(/[1-8]/g, (count) => '.'.repeat(Number(count)));
 const squares = [...positions].map((piece, index) => {
   const col = index % 8;
@@ -43,12 +43,12 @@ const squares = [...positions].map((piece, index) => {
 }).join('');
 
 const chessPieces = [...positions].map((piece, index) => {
-  if (!pieces[piece]) return '';
+  if (piece === '.') return '';
   const col = index % 8;
   const row = Math.floor(index / 8);
-  const pieceClasses = ['guide-mock-piece', piece === piece.toUpperCase() ? 'is-white' : 'is-black'];
-  if (piece === 'N') pieceClasses.push('is-knight');
-  return `<span class="${pieceClasses.join(' ')}" style="--col:${col};--row:${row}">${pieces[piece]}</span>`;
+  const type = piece.toLowerCase();
+  const image = pieceArt(piece === type ? 'b' : 'w', type);
+  return `<span class="guide-mock-piece${piece === 'N' ? ' is-knight' : ''}" style="--col:${col};--row:${row}"><img src="${image}" alt="" aria-hidden="true"></span>`;
 }).join('');
 
 export const guideScenes = [
