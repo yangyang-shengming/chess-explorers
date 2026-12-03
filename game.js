@@ -11,6 +11,7 @@ const board = byId('board');
 const puzzleList = byId('puzzles');
 const lessonPicker = byId('lesson-select');
 const exerciseTitle = byId('puzzle-title');
+const storyPage = byId('story-library');
 const lessonButtons = new Map();
 const puzzleButtons = new Map();
 const squares = new Map();
@@ -34,6 +35,7 @@ let state;
 let matchSession;
 let listedMoves;
 let recovery;
+let storyLibrary;
 
 try {
   moveAssist.checked = localStorage.getItem(moveAssistKey) !== 'off';
@@ -289,6 +291,13 @@ function renderControls() {
   });
 }
 
+function setPlayNavigation(active) {
+  for (const id of ['play-learn', 'play-match', 'play-history']) {
+    if (id === active) byId(id).setAttribute('aria-current', 'page');
+    else byId(id).removeAttribute('aria-current');
+  }
+}
+
 function openExercise(id, { focusTitle = false, reset = false, keepHash = false } = {}) {
   const previousLesson = lesson;
   exercise = exerciseById.get(id);
@@ -302,9 +311,7 @@ function openExercise(id, { focusTitle = false, reset = false, keepHash = false 
   if (previousLesson !== lesson) byId('lesson-notes').open = false;
   lessonPicker.value = lesson.number;
   byId('game').dataset.lesson = lesson.number;
-  const navLinks = ['play-learn', 'play-match'];
-  byId(navLinks[exercise.match ? 0 : 1]).removeAttribute('aria-current');
-  byId(navLinks[exercise.match ? 1 : 0]).setAttribute('aria-current', 'page');
+  setPlayNavigation(exercise.match ? 'play-match' : 'play-learn');
   byId('lesson-topic').textContent = `第 ${lesson.number} 堂　${lesson.topic}`;
   byId('lesson-title').textContent = lesson.title;
   byId('lesson-intro').textContent = lesson.intro;
@@ -473,9 +480,9 @@ function findMatchDraft() {
 }
 
 function revealMatchDraft() {
-  if (!exercise?.match || !recovery || location.hash === '#class-records') return;
+  if (!exercise?.match || !recovery || !storyPage.hidden || location.hash === '#class-records') return;
   requestAnimationFrame(() => {
-    if (!exercise?.match || !recovery || location.hash === '#class-records') return;
+    if (!exercise?.match || !recovery || !storyPage.hidden || location.hash === '#class-records') return;
     byId('game').scrollIntoView({ block: 'start' });
     byId('match-recovery-title').focus({ preventScroll: true });
   });
@@ -703,12 +710,56 @@ function hashExercise() {
   return lessons.find((item) => item.number === Number(lessonNumber))?.exercises[0] ?? order[0];
 }
 
-function openFromHash() {
+async function openStoryPage(id, focus) {
+  const route = location.hash;
+  if (!storyLibrary) {
+    try {
+      const { bindStoryLibrary } = await import('./story-library.js?v=history-1');
+      if (location.hash !== route) return;
+      storyLibrary ??= bindStoryLibrary(storyPage);
+      byId('history-status').hidden = true;
+      for (const element of storyPage.querySelectorAll('.history-card, .history-filter, .history-chooser')) {
+        element.hidden = false;
+      }
+    } catch (error) {
+      if (location.hash === route) byId('history-status').textContent = '故事暫時無法載入，請重新整理後再試。';
+      console.error(error);
+      return;
+    }
+  }
+  storyLibrary.open(id, { focus });
+}
+
+function openFromHash(event) {
+  const storyRoute = /^#history(?:-([1-9]\d*))?$/.exec(location.hash);
+  const wasStoryPage = !storyPage.hidden;
+  storyPage.hidden = !storyRoute;
+  byId('course-layout').hidden = Boolean(storyRoute);
+  byId('course-progress').hidden = Boolean(storyRoute);
+
+  if (storyRoute) {
+    setPlayNavigation('play-history');
+    document.title = '棋盤外的故事｜棋盤探險隊';
+    if (!wasStoryPage) {
+      window.scrollTo(0, 0);
+      if (event) byId('history-title').focus({ preventScroll: true });
+    }
+    void openStoryPage(storyRoute[1], Boolean(event && wasStoryPage));
+    return;
+  }
+
+  if (wasStoryPage) storyLibrary?.leave();
+  document.title = '棋盤探險隊｜公開教學站';
   if (location.hash === '#class-records') {
     openExercise('8A', { keepHash: true });
     elo.openManual();
   } else {
-    openExercise(hashExercise());
+    const id = hashExercise();
+    if (wasStoryPage && exercise?.id === id) {
+      setPlayNavigation(exercise.match ? 'play-match' : 'play-learn');
+      return;
+    }
+    openExercise(id);
   }
 }
 
