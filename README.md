@@ -1,15 +1,16 @@
-# 棋盤探險隊公開教學站
+# 棋盤探險隊
 
 依照西洋棋入門課綱 v4 製作的八堂課。第一堂依序練車、主教、皇后，第二堂依序練王、馬、兵。可點棋子再點落點、看提示、重試，最後與同伴共用棋盤對弈和復盤。
 
-- [開啟試玩網站](https://yangyang-shengming.github.io/chess-explorers/)
+- [學生闖關](https://yangyang-shengming.github.io/chess-explorers/)
+- [教師備課](https://yangyang-shengming.github.io/chess-explorers/teacher/)
 - [直接開第 3A 題](https://yangyang-shengming.github.io/chess-explorers/#3A)
 - [從第 2 堂開始](https://yangyang-shengming.github.io/chess-explorers/#lesson-2)
 - [第 8 堂雙人棋盤、班內 Elo 與對局庫](https://yangyang-shengming.github.io/chess-explorers/#8A)
 - [直接打開班級登記工具](https://yangyang-shengming.github.io/chess-explorers/#class-records)
 - [學生版六題闖關講義](https://yangyang-shengming.github.io/chess-explorers/student-handout.pdf)
 
-教師備課站獨立發佈。兩站共用課次與題號，備課站可連到本專案的對弈與班級登記入口。
+`teacher/` 是同一個網站的備課區，提供 60／90 分鐘排課、動畫、提示和解答，並連到教學區的闖關與班級登記。兩區共用根目錄的故事資料和圖解。
 
 ## 編輯題目
 
@@ -44,6 +45,8 @@
 在專案根目錄啟動任一靜態 HTTP 伺服器。例如有 Python 時執行 `python -m http.server 8000`，再開 `http://localhost:8000`。
 
 執行 `node --test` 驗證題目、合法走法、棋譜復盤及 Elo。chess.js 1.4.0 隨網站附上，授權檔位於 `vendor/chess-LICENSE.txt`。
+
+更新題目後執行 `node scripts/sync-course.mjs` 同步教師版棋圖與解答。`node scripts/sync-course.mjs --check` 可核對是否一致。
 
 ## 用 Claude Code 編輯和部署
 
