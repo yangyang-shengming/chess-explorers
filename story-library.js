@@ -1,5 +1,5 @@
 import { chessStories, storyTopics } from './chess-stories.js?v=history-1';
-import { activateStoryVisual, renderStoryVisual } from './story-visuals.js?v=pieces-1';
+import { activateStoryVisual, renderStoryVisual } from './story-visuals.js?v=pieces-2';
 
 const storiesById = new Map(chessStories.map((story) => [story.id, story]));
 const topicLabels = new Map(storyTopics.map(({ id, label }) => [id, label]));

@@ -1,7 +1,7 @@
 // Original shapes for the Chess Explorers pieces. All coordinates use a 96-unit canvas.
 const colors = {
-  w: { fill: '#fff8e5', edge: '#88744f', accent: '#e9d5ab', detail: '#a88754' },
-  b: { fill: '#202a40', edge: '#111a2c', accent: '#34425c', detail: '#576582' },
+  w: { fill: '#fff8e5', edge: '#88744f', accent: '#e9d5ab', detail: '#a88754', emblem: '#987447' },
+  b: { fill: '#202a40', edge: '#111a2c', accent: '#34425c', detail: '#576582', emblem: '#70809b' },
 };
 
 const silhouettes = {
@@ -9,17 +9,17 @@ const silhouettes = {
      'C64 36 74 41 74 51C74 57 70 62 65 65L68 75H73Q80 75 80 82V89' +
      'H16V82Q16 75 23 75H28L31 65C26 62 22 57 22 51C22 41 32 36 41 40V33' +
      'H33Q30 33 30 30V22Q30 19 33 19H41V11Q41 8 44 8Z',
-  q: 'M19 34Q15 32 17 28Q19 23 24 25L34 42Q36 45 39 41L44 21' +
-     'Q45 17 48 17Q51 17 52 21L57 41Q60 45 62 42L72 25Q77 23 79 28' +
-     'Q81 32 77 34L67 55Q64 63 64 68L68 75H73Q80 75 80 82V89H16V82' +
-     'Q16 75 23 75H28L32 68Q32 63 29 55Z',
+  q: 'M16 29Q15 26 17 25Q19 24 21 27L28 40L31 22Q32 19 34 19Q36 19 37 22' +
+     'L42 37L46 14Q48 10 50 14L54 37L59 22Q60 19 62 19Q64 19 65 22L68 40' +
+     'L75 27Q77 24 79 25Q81 26 80 29L68 54Q64 61 64 68L68 75H73' +
+     'Q80 75 80 82V89H16V82Q16 75 23 75H28L32 68Q32 61 28 54Z',
   r: 'M24 23H34Q37 23 37 26V33H42V26Q42 23 45 23H51Q54 23 54 26' +
      'V33H59V26Q59 23 62 23H72Q75 23 75 26V44Q75 48 71 51L66 55' +
      'V70L70 75H73Q80 75 80 82V89H16V82Q16 75 23 75H26L30 70V55' +
      'L25 51Q21 48 21 44V26Q21 23 24 23Z',
-  b: 'M46 16Q48 14 50 16C60 24 70 34 70 46C70 56 64 63 57 66' +
-     'L63 75H70Q77 75 77 82V89H19V82Q19 75 26 75H33L39 66' +
-     'C32 63 26 56 26 46C26 34 36 24 46 16Z',
+  b: 'M44 14Q48 9 52 14C61 21 66 31 70 42Q73 48 69 52L67 57' +
+     'Q66 61 61 62H58L62 72L66 75H70Q77 75 77 82V89H19V82Q19 75 26 75H30' +
+     'L34 72L38 62H35Q30 61 29 57L27 52Q23 48 26 42C30 31 35 21 44 14Z',
   n: 'M36 27L42 13Q44 10 47 13L56 20C68 20 76 31 76 44' +
      'C76 55 72 65 66 75H73Q80 75 80 82V89H16V82Q16 75 23 75H27' +
      'C28 62 37 54 47 48L38 50L30 57Q26 61 21 58L15 54Q11 51 14 46' +
@@ -35,16 +35,11 @@ function stroke(context, path, color, width) {
   context.stroke(new Path2D(path));
 }
 
-function dot(context, x, y, radius, color, edge) {
+function dot(context, x, y, radius, color) {
   context.beginPath();
   context.arc(x, y, radius, 0, Math.PI * 2);
   context.fillStyle = color;
   context.fill();
-  if (edge) {
-    context.strokeStyle = edge;
-    context.lineWidth = 1.9;
-    context.stroke();
-  }
 }
 
 export function drawPiece(canvas, color, type) {
@@ -70,17 +65,15 @@ export function drawPiece(canvas, color, type) {
       stroke(context, 'M34 55Q48 61 62 55', palette.accent, 4);
       break;
     case 'q':
-      dot(context, 23, 29, 5.4, palette.fill, palette.edge);
-      dot(context, 48, 17, 5.4, palette.fill, palette.edge);
-      dot(context, 73, 29, 5.4, palette.fill, palette.edge);
-      stroke(context, 'M34 55H62', palette.accent, 4);
+      stroke(context, 'M34 52H62', palette.accent, 4.8);
       break;
     case 'r':
       stroke(context, 'M29 44H67', palette.accent, 4);
       break;
     case 'b':
-      stroke(context, 'M58 30L46 43', palette.detail, 3.7);
-      stroke(context, 'M35 55Q48 62 61 55', palette.accent, 4);
+      context.fillStyle = palette.accent;
+      context.fill(new Path2D('M29 48Q48 53 67 48L64 57Q48 62 32 57Z'));
+      stroke(context, 'M48 24V42M41 31H55', palette.emblem, 5.2);
       break;
     case 'n':
       stroke(context, 'M59 27C72 38 68 58 59 70', palette.accent, 5);
