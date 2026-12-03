@@ -6,10 +6,10 @@
   <meta name="description" content="棋盤探險隊的西洋棋教學網站，提供八堂課程闖關、雙人對弈、棋盤故事及教師備課。">
   <meta name="theme-color" content="#101e31">
   <title>棋盤探險隊｜公開教學站</title>
-  <link rel="stylesheet" href="./styles.css?v=data-safety-1">
+  <link rel="stylesheet" href="./styles.css?v=review-1">
   <link rel="stylesheet" href="./story-library.css?v=history-1">
   <link rel="stylesheet" href="./story-visuals.css?v=history-1">
-  <script type="module" src="./game.js?v=history-1"></script>
+  <script type="module" src="./game.js?v=review-1"></script>
 </head>
 <body>
   <main class="site">
@@ -142,6 +142,35 @@
             <section id="replay-panel" class="replay-panel" aria-labelledby="review-context" hidden>
               <h4 id="review-context"></h4>
               <div id="review-moves" class="review-moves" role="group" aria-label="跳到指定走法"></div>
+              <section id="move-analysis" class="move-analysis" aria-label="賽後走法評語" hidden>
+                <div class="review-analysis-actions">
+                  <button class="action" id="analyze-game" type="button">分析本局</button>
+                  <label for="review-annotation">標記這一步
+                    <select id="review-annotation">
+                      <option value="">使用引擎結果</option>
+                    </select>
+                  </label>
+                </div>
+                <p id="review-analysis-status" class="review-analysis-status" role="status"></p>
+                <p id="review-current-mark" class="review-current-mark" hidden></p>
+                <details id="review-alternative" hidden>
+                  <summary>看另一個走法</summary>
+                  <p id="review-alternative-text"></p>
+                </details>
+                <details id="review-summary-details" hidden>
+                  <summary>走法標記一覽</summary>
+                  <table id="review-summary" class="review-summary">
+                    <thead><tr><th scope="col">評語</th><th scope="col">白方</th><th scope="col">黑方</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </details>
+                <details class="review-engine-links">
+                  <summary>引擎與授權</summary>
+                  <a href="./vendor/stockfish/Copying.txt">GPLv3 授權</a> ·
+                  <a href="./vendor/stockfish/stockfish.js-v19.0.1-source.tar.gz">Stockfish 原始碼</a> ·
+                  <a href="./vendor/stockfish/nn-61e7af4bb97d.nnue">模型資料</a>
+                </details>
+              </section>
             </section>
             <details id="elo-finish" class="elo-details" hidden>
               <summary>登記本局結果</summary>

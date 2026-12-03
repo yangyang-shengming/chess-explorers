@@ -4,6 +4,7 @@ import { bindElo } from './elo-ui.js?v=data-safety-1';
 import { playerKey, playerName } from './elo.js?v=data-safety-1';
 import { readGameLog, specialMove } from './game-log.js?v=data-safety-1';
 import { newestMatchDraft, readMatchDrafts, removeMatchDraft, saveMatchDraft } from './match-draft.js?v=data-safety-1';
+import { bindMoveAnalysis } from './review-ui.js?v=review-1';
 import { markTargets, matchOutcome, movesTo, startPuzzle, tryMove } from './rules.js?v=data-safety-1';
 
 const byId = (id) => document.getElementById(id);
@@ -268,6 +269,11 @@ function renderControls() {
     const matchName = pair ? pair.white + ' 對 ' + pair.black : '雙人練習局';
     const status = recovery.result ? '等待存入對局庫' : '已走 ' + (recovery.records.length - 1) + ' 手';
     byId('match-recovery-detail').textContent = matchName + '　' + status;
+  }
+  if (isReview && (state.archive || state.outcome)) {
+    moveAnalysis.show(reviewRecords(), state.reviewIndex, state.archive?.game.id ?? state.match.id);
+  } else {
+    moveAnalysis.hide();
   }
   if (isReview) renderReviewList();
 
@@ -683,12 +689,24 @@ function renderReviewList() {
   if (records !== listedMoves || list.children.length !== records.length) {
     list.replaceChildren(...records.map(({ move }, index) => {
       const label = move ? move.before.split(' ')[5] + (move.color === 'w' ? '. ' : '… ') + move.san : '起始局面';
-      return button('review-move', label, () => showReview(index));
+      const choice = button('review-move', label, () => showReview(index));
+      const badge = node('span', 'review-tag');
+      badge.hidden = true;
+      badge.setAttribute('aria-hidden', 'true');
+      choice.dataset.moveLabel = label;
+      choice.append(badge);
+      return choice;
     }));
     listedMoves = records;
   }
   for (const [index, choice] of [...list.children].entries()) {
     choice.setAttribute('aria-current', index === state.reviewIndex ? 'step' : 'false');
+    const mark = moveAnalysis.markAt(index);
+    const badge = choice.lastElementChild;
+    badge.hidden = !mark;
+    badge.textContent = mark?.symbol ?? '';
+    badge.dataset.kind = mark?.kind ?? '';
+    choice.setAttribute('aria-label', choice.dataset.moveLabel + (mark ? '，' + mark.label : ''));
   }
 }
 
@@ -738,6 +756,7 @@ function openFromHash(event) {
   byId('course-progress').hidden = Boolean(storyRoute);
 
   if (storyRoute) {
+    moveAnalysis.hide();
     setPlayNavigation('play-history');
     document.title = '棋盤外的故事｜棋盤探險隊';
     if (!wasStoryPage) {
@@ -757,11 +776,14 @@ function openFromHash(event) {
     const id = hashExercise();
     if (wasStoryPage && exercise?.id === id) {
       setPlayNavigation(exercise.match ? 'play-match' : 'play-learn');
+      renderControls();
       return;
     }
     openExercise(id);
   }
 }
+
+const moveAnalysis = bindMoveAnalysis(renderReviewList);
 
 const elo = bindElo({
   startMatch,
@@ -818,7 +840,7 @@ byId('next-activity').addEventListener('click', () => openExercise(lesson.nextAc
 
 byId('review').addEventListener('click', () => {
   completeExercise();
-  showReview(state.records.length - 2);
+  showReview(state.records.length - 1);
   byId('resume').focus({ preventScroll: true });
 });
 byId('earlier').addEventListener('click', () => showReview(state.reviewIndex - 1));

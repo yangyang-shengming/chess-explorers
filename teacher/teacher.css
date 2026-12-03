@@ -327,3 +327,26 @@ progress.demo-progress { width: min(250px, 100%); }
 .prep-disclosure[open] > summary::before { transform: rotate(45deg) translateY(-2px); }
 .prep-disclosure summary h2 { margin: 0; font-size: 1.13rem; }
 .prep-disclosure[open] > summary { margin-bottom: 9px; }
+
+/* Lesson 1 projection and spoken alternative */
+.lesson-opening > p { margin-bottom: 10px; }
+.opening-script, .opening-goals { padding-inline-start: 1.5em; }
+.opening-script li + li, .opening-goals li + li { margin-top: 8px; }
+.opening-setup { margin-top: 10px; }
+.lesson-opening .sources { display: flex; flex-wrap: wrap; gap: 4px 15px; margin-top: 8px; }
+.opening-dialog {
+  width: min(880px, calc(100% - 28px)); max-height: calc(100% - 28px);
+  margin: auto; padding: clamp(15px, 3.4vw, 32px); overflow: auto;
+  border: 1px solid #aac9b8; border-radius: 18px; background: #f8fbf8; color: var(--ink);
+}
+.opening-dialog::backdrop { background: #17352dea; }
+.opening-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px; }
+.opening-dialog h3 { font-size: clamp(1.35rem, 3.7vw, 2.35rem); line-height: 1.2; }
+.opening-question { color: var(--green); font-size: clamp(1.14rem, 3vw, 1.9rem); font-weight: 800; margin-block: 4px; }
+.opening-dialog [data-opening-prompt] > p:not(.opening-question) { font-size: clamp(1rem, 2.25vw, 1.25rem); }
+.opening-boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 570px); gap: clamp(8px, 2vw, 18px); margin-top: 12px; }
+.opening-boards figcaption { text-align: center; font-weight: 750; margin-top: 4px; }
+.opening-answer { margin-top: 14px; padding: 12px 15px; border-radius: 10px; background: var(--mint); font-size: clamp(1rem, 2.25vw, 1.25rem); }
+.opening-answer p + p { margin-top: 6px; }
+.opening-controls { margin-top: 15px; }
+.opening-controls button:disabled { opacity: .48; cursor: default; }

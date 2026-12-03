@@ -1,11 +1,11 @@
 // Demonstrations replay legal moves from the course positions. Lesson 4 compares two independent boards.
 export const demoMotion = {
   "1": {
-    "title": "車沿直線送貨",
+    "title": "車沿直線找落點",
     "frames": [
       {
         "fen": "7k/8/8/8/8/8/3R4/K7 w - - 0 1",
-        "caption": "白車在 d2，貨要送到同一欄的 d6。",
+        "caption": "白車在 d2。同一欄的 d6 能到嗎？先沿著路看一遍。",
         "marks": [
           "d2",
           "d6"
