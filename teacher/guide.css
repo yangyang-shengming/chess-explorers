@@ -196,13 +196,8 @@
   top: calc(var(--row) * 12.5%);
   width: 12.5%;
   height: 12.5%;
-  color: #174332;
-  font: 9.5cqw/1 var(--piece-font);
 }
-.guide-mock-piece.is-white {
-  color: #fffef2;
-  -webkit-text-stroke: .6px #174332;
-}
+.guide-mock-piece img { display: block; width: 88%; height: 88%; object-fit: contain; pointer-events: none; }
 .guide-mock-piece.is-knight { transform: translate(200%, -100%); }
 
 .guide-mock-note {

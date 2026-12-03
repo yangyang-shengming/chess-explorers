@@ -5,6 +5,7 @@ import { playerKey, playerName } from './elo.js?v=data-safety-1';
 import { readGameLog, specialMove } from './game-log.js?v=data-safety-1';
 import { newestMatchDraft, readMatchDrafts, removeMatchDraft, saveMatchDraft } from './match-draft.js?v=data-safety-1';
 import { bindMoveAnalysis } from './review-ui.js?v=review-1';
+import { pieceArt } from './piece-art.js?v=pieces-1';
 import { markTargets, matchOutcome, movesTo, startPuzzle, tryMove } from './rules.js?v=data-safety-1';
 
 const byId = (id) => document.getElementById(id);
@@ -23,7 +24,6 @@ const order = lessons.flatMap((lesson) => lesson.exercises);
 const files = 'abcdefgh';
 const ranks = '87654321';
 const pieceNames = { k: '王', q: '皇后', r: '車', b: '主教', n: '馬', p: '兵' };
-const pieceSymbols = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟︎' };
 const progressKey = 'chess-explorers:completed:v1';
 const moveAssistKey = 'chess-explorers:show-legal-moves';
 const moveLabels = { castle: '王車易位', 'en-passant': '吃過路兵', promotion: '兵升變' };
@@ -116,7 +116,9 @@ function createBoard() {
       const choice = button('square', '', () => selectSquare(square));
       choice.dataset.square = square;
       choice.dataset.tone = (row + column) % 2 === 0 ? 'light' : 'dark';
-      const pieceNode = node('span', 'piece');
+      const pieceNode = node('img', 'piece');
+      pieceNode.alt = '';
+      pieceNode.draggable = false;
       const targetNode = node('span', 'cargo');
       const markNode = node('span', 'square-mark', '✓');
       for (const item of [pieceNode, targetNode, markNode]) item.setAttribute('aria-hidden', 'true');
@@ -200,8 +202,13 @@ function renderBoard() {
     choice.classList.toggle('is-marked', marked);
     choice.classList.toggle('is-legal', legal.has(square));
     choice.classList.toggle('is-legal-capture', legal.get(square) === true);
-    pieceNode.dataset.color = piece?.color ?? '';
-    pieceNode.textContent = piece ? pieceSymbols[piece.type] : '';
+    pieceNode.hidden = !piece;
+    if (piece) {
+      const source = pieceArt(piece.color, piece.type);
+      if (pieceNode.src !== source) pieceNode.src = source;
+    } else {
+      pieceNode.removeAttribute('src');
+    }
     targetNode.hidden = !target;
     markNode.hidden = !marked;
   }
@@ -423,13 +430,21 @@ function chooseMove(from, to) {
   }
   state.pending = { from, to };
   const menu = byId('promotions');
-  const buttons = ['q', 'r', 'b', 'n'].map((piece) => button('action', pieceNames[piece], () => {
-    const pending = state.pending;
-    state.pending = null;
-    menu.hidden = true;
-    playMove(pending.from, pending.to, piece);
-    squares.get(pending.to).choice.focus({ preventScroll: true });
-  }));
+  const buttons = ['q', 'r', 'b', 'n'].map((type) => {
+    const option = button('action promotion-option', pieceNames[type], () => {
+      const pending = state.pending;
+      state.pending = null;
+      menu.hidden = true;
+      playMove(pending.from, pending.to, type);
+      squares.get(pending.to).choice.focus({ preventScroll: true });
+    });
+    const picture = node('img', 'promotion-piece');
+    picture.src = pieceArt(state.position.turn(), type);
+    picture.alt = '';
+    picture.draggable = false;
+    option.prepend(picture);
+    return option;
+  });
   buttons.push(button('action', '取消', () => {
     state.pending = null;
     menu.hidden = true;
@@ -732,7 +747,7 @@ async function openStoryPage(id, focus) {
   const route = location.hash;
   if (!storyLibrary) {
     try {
-      const { bindStoryLibrary } = await import('./story-library.js?v=history-1');
+      const { bindStoryLibrary } = await import('./story-library.js?v=pieces-1');
       if (location.hash !== route) return;
       storyLibrary ??= bindStoryLibrary(storyPage);
       byId('history-status').hidden = true;

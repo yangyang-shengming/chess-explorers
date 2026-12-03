@@ -5,15 +5,15 @@ import { buildTimeline, classSizes, defaultOptions } from './planner.js?v=2';
 import { activityGuides, teachingResearch } from './activity-guide.js?v=interactive-opening-1';
 import { stories } from './stories.js?v=2';
 import { demoMotion } from './demo-motion.js?v=interactive-opening-1';
-import { renderGuide, startGuide } from './guide.js?v=4';
+import { renderGuide, startGuide } from './guide.js?v=pieces-1';
 import { renderHistoryLibrary, startHistoryLibrary } from './history-library.js?v=unified-1';
-import { renderStoryVisual, activateStoryVisual } from '../story-visuals.js?v=history-1';
+import { renderStoryVisual, activateStoryVisual } from '../story-visuals.js?v=pieces-1';
 import { renderOpening, activateOpening } from './opening.js?v=interactive-opening-1';
+import { pieceArt } from '../piece-art.js?v=pieces-1';
 
 const publicSite = new URL('../', import.meta.url).href;
 const prepKey = 'chess-explorers:teacher-prep:v1';
 const exercises = new Map(course.exercises.map((exercise) => [exercise.id, exercise]));
-const characters = { p: '♟︎', r: '♜', n: '♞', b: '♝', q: '♛', k: '♚' };
 const files = 'abcdefgh';
 const app = document.getElementById('app');
 let prep = {};
@@ -45,16 +45,16 @@ function diagram({ fen, focus, from, to, marks = [] }, isDemo = false) {
     const row = Math.floor(index / 8);
     const column = index % 8;
     const square = files[column] + (8 - row);
-    const glyph = characters[piece.toLowerCase()] ?? '';
+    const type = piece.toLowerCase();
+    const image = piece === '.' ? '' : `<img class="diagram-piece${isDemo ? ' demo-glyph' : ''}" src="${pieceArt(piece === type ? 'b' : 'w', type)}" alt="" aria-hidden="true">`;
     const classes = [
       from === square ? 'move-from' : '',
       to === square ? 'move-to' : '',
       marks.includes(square) ? 'move-mark' : '',
       (row + column) % 2 ? 'dark' : '',
-      focus === files[column] + (8 - row) ? 'focus' : '',
-      piece === piece.toUpperCase() && piece !== '.' ? 'white' : '',
+      focus === square ? 'focus' : '',
     ].join(' ');
-    return `<span class="${classes}"${isDemo ? ` data-square="${square}"` : ''}>${isDemo && glyph ? `<b class="demo-glyph">${glyph}</b>` : glyph}</span>`;
+    return `<span class="${classes}"${isDemo ? ` data-square="${square}"` : ''}>${image}</span>`;
   }).join('')}</div>`;
 }
 

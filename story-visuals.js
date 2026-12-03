@@ -1,5 +1,14 @@
+import { pieceArt } from './piece-art.js?v=pieces-1';
+
 const files = 'abcdefgh';
-const pieces = { queen: '♕', king: '♚', pawn: '♙', bishop: '♗' };
+const pieces = { queen: 'Q', blackKing: 'k', whiteKing: 'K', pawn: 'P', bishop: 'B', elephant: '🐘' };
+
+function storyPiece(piece) {
+  if (!piece) return '';
+  if (piece === pieces.elephant) return '<span class="sv-elephant">🐘</span>';
+  const type = piece.toLowerCase();
+  return `<img class="sv-piece" src="${pieceArt(piece === type ? 'b' : 'w', type)}" alt="" aria-hidden="true">`;
+}
 
 function board(position, highlighted) {
   return `<div class="sv-board" aria-hidden="true">
@@ -9,7 +18,7 @@ function board(position, highlighted) {
       const square = files[file] + rank;
       const piece = position[square] ?? '';
       return `<span data-square="${square}" class="sv-square ${(file + rank) % 2 === 1 ? 'sv-dark' : ''}${highlighted.includes(square) ? ' sv-mark' : ''}">
-        ${piece ? `<b class="${piece === pieces.king ? 'sv-king' : ''}">${piece}</b>` : ''}
+        ${storyPiece(piece)}
         ${file === 0 ? `<small class="sv-rank">${rank}</small>` : ''}
         ${rank === 1 ? `<small class="sv-file">${files[file]}</small>` : ''}
       </span>`;
@@ -40,7 +49,7 @@ const boardScenes = {
     title: '古象與主教',
     labels: ['古象', '現代主教'],
     views: [
-      { position: { c1: '🐘', d2: pieces.pawn }, highlights: ['e3'], caption: '古象可斜跳兩格。中間 d2 有兵，仍可落在 e3。' },
+      { position: { c1: pieces.elephant, d2: pieces.pawn }, highlights: ['e3'], caption: '古象可斜跳兩格。中間 d2 有兵，仍可落在 e3。' },
       { position: { c1: pieces.bishop, d2: pieces.pawn }, highlights: ['d2'], caption: '現代主教沿斜線走。d2 的同色兵擋在路上，走不到 e3。' },
     ],
   },
@@ -48,8 +57,8 @@ const boardScenes = {
     title: '皇后只換一格',
     labels: ['皇后在 b6', '皇后在 b7'],
     views: [
-      { position: { a8: pieces.king, c7: '♔', b6: pieces.queen }, highlights: ['a7', 'b7', 'b8'], caption: '輪到黑方。黑王沒有受將，三個鄰格都走不了，結果是逼和。' },
-      { position: { a8: pieces.king, c7: '♔', b7: pieces.queen }, highlights: ['a8', 'b7'], caption: '輪到黑方。皇后攻擊 a8，白王保護 b7，黑王走不了也吃不到皇后，結果是將死。' },
+      { position: { a8: pieces.blackKing, c7: pieces.whiteKing, b6: pieces.queen }, highlights: ['a7', 'b7', 'b8'], caption: '輪到黑方。黑王沒有受將，三個鄰格都走不了，結果是逼和。' },
+      { position: { a8: pieces.blackKing, c7: pieces.whiteKing, b7: pieces.queen }, highlights: ['a8', 'b7'], caption: '輪到黑方。皇后攻擊 a8，白王保護 b7，黑王走不了也吃不到皇后，結果是將死。' },
     ],
   },
 };
