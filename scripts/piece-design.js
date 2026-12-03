@@ -1,88 +1,73 @@
-// Original shapes for the Chess Explorers pieces. All coordinates use a 96-unit canvas.
+// Original Staunton-inspired outlines on a 96-unit canvas.
 const colors = {
-  w: { fill: '#fff8e5', edge: '#88744f', accent: '#e9d5ab', detail: '#a88754', emblem: '#987447' },
-  b: { fill: '#202a40', edge: '#111a2c', accent: '#34425c', detail: '#576582', emblem: '#70809b' },
+  w: { fill: '#fff9ed', edge: '#756551', detail: '#856747' },
+  b: { fill: '#20293a', edge: '#111928', detail: '#718099' },
 };
 
 const silhouettes = {
-  k: 'M44 8H52Q55 8 55 11V19H63Q66 19 66 22V30Q66 33 63 33H55V40' +
-     'C64 36 74 41 74 51C74 57 70 62 65 65L68 75H73Q80 75 80 82V89' +
-     'H16V82Q16 75 23 75H28L31 65C26 62 22 57 22 51C22 41 32 36 41 40V33' +
-     'H33Q30 33 30 30V22Q30 19 33 19H41V11Q41 8 44 8Z',
-  q: 'M16 29Q15 26 17 25Q19 24 21 27L28 40L31 22Q32 19 34 19Q36 19 37 22' +
-     'L42 37L46 14Q48 10 50 14L54 37L59 22Q60 19 62 19Q64 19 65 22L68 40' +
-     'L75 27Q77 24 79 25Q81 26 80 29L68 54Q64 61 64 68L68 75H73' +
-     'Q80 75 80 82V89H16V82Q16 75 23 75H28L32 68Q32 61 28 54Z',
-  r: 'M24 23H34Q37 23 37 26V33H42V26Q42 23 45 23H51Q54 23 54 26' +
-     'V33H59V26Q59 23 62 23H72Q75 23 75 26V44Q75 48 71 51L66 55' +
-     'V70L70 75H73Q80 75 80 82V89H16V82Q16 75 23 75H26L30 70V55' +
-     'L25 51Q21 48 21 44V26Q21 23 24 23Z',
-  b: 'M44 14Q48 9 52 14C61 21 66 31 70 42Q73 48 69 52L67 57' +
-     'Q66 61 61 62H58L62 72L66 75H70Q77 75 77 82V89H19V82Q19 75 26 75H30' +
-     'L34 72L38 62H35Q30 61 29 57L27 52Q23 48 26 42C30 31 35 21 44 14Z',
-  n: 'M36 27L42 13Q44 10 47 13L56 20C68 20 76 31 76 44' +
-     'C76 55 72 65 66 75H73Q80 75 80 82V89H16V82Q16 75 23 75H27' +
-     'C28 62 37 54 47 48L38 50L30 57Q26 61 21 58L15 54Q11 51 14 46' +
-     'L26 32Q30 28 36 27Z',
-  p: 'M48 27C59 27 67 35 67 46C67 53 63 59 57 63' +
-     'L62 74H65Q73 74 73 82V89H23V82Q23 74 31 74H34L39 63' +
-     'C33 59 29 53 29 46C29 35 37 27 48 27Z',
+  k: 'M46 8H50Q53 8 53 11V15H58Q61 15 61 18V20Q61 23 58 23H53V28' +
+     'C61 24 71 25 74 32C79 42 69 50 61 54V58Q65 59 65 63Q65 66 61 67' +
+     'H58C60 72 65 75 70 76Q76 77 76 82V87Q76 89 73 89H23Q20 89 20 87V82' +
+     'Q20 77 26 76C31 75 36 72 38 67H35Q31 66 31 63Q31 59 35 58V54' +
+     'C27 50 17 42 22 32C25 25 35 24 43 28V23H38Q35 23 35 20V18' +
+     'Q35 15 38 15H43V11Q43 8 46 8Z',
+  q: 'M18 29Q16 26 18 24Q21 22 23 25L31 37L33 21Q33 17 36 17Q39 17 40 21' +
+     'L44 34L45 17Q45 13 48 13Q51 13 51 17L52 34L56 21Q57 17 60 17Q63 17 63 21' +
+     'L65 37L73 25Q75 22 78 24Q80 26 78 29L68 48Q66 55 59 58' +
+     'Q62 59 62 63Q62 66 58 67H55C56 72 61 75 67 76Q73 77 73 82V87' +
+     'Q73 89 71 89H25Q23 89 23 87V82Q23 77 29 76C35 75 40 72 41 67H38' +
+     'Q34 66 34 63Q34 59 37 58Q30 55 28 48Z',
+  r: 'M23 36Q23 33 26 33H34V40H43V33H53V40H62V33H70Q73 33 73 36V48' +
+     'Q73 53 68 55L65 57C65 67 66 71 69 76Q75 77 75 82V87Q75 89 72 89' +
+     'H24Q21 89 21 87V82Q21 77 27 76C30 71 31 67 31 57L28 55Q23 53 23 48Z',
+  b: 'M44 22Q48 19 52 22C57 26 61 29 64 33L54 39Q51 41 53 44' +
+     'Q55 47 58 45L68 39C74 47 70 55 61 58C59 59 57 59 55 60V62' +
+     'H58Q61 62 61 65Q61 68 58 68H55Q57 73 64 77H67Q72 78 72 83V87' +
+     'Q72 89 70 89H26Q24 89 24 87V83Q24 78 29 77H32Q39 73 41 68H38' +
+     'Q35 68 35 65Q35 62 38 62H41V60C30 59 24 54 25 46C26 38 35 29 44 22Z',
+  n: 'M34 36L39 26Q41 23 44 26L51 30C61 29 72 36 75 46' +
+     'C79 58 72 68 66 76H69Q75 77 75 82V87Q75 89 72 89H24Q21 89 21 87V82' +
+     'Q21 77 27 76H32C34 67 42 62 51 53L39 55L32 61Q29 64 25 62L18 58' +
+     'Q14 56 17 52L27 41Q30 38 34 36Z',
+  p: 'M44 54H52L54 62H57Q61 62 61 66Q61 69 58 70H55Q57 75 63 77H65' +
+     'Q71 78 71 83V87Q71 89 69 89H27Q25 89 25 87V83Q25 78 31 77H33' +
+     'Q39 75 41 70H38Q35 69 35 66Q35 62 39 62H42Z',
 };
 
-function stroke(context, path, color, width) {
-  context.strokeStyle = color;
-  context.lineWidth = width;
-  context.stroke(new Path2D(path));
+function fillOutline(context, shape, palette) {
+  const outline = new Path2D(shape);
+  context.fillStyle = palette.fill;
+  context.fill(outline);
+  context.strokeStyle = palette.edge;
+  context.lineWidth = 2.7;
+  context.stroke(outline);
 }
 
-function dot(context, x, y, radius, color) {
-  context.beginPath();
-  context.arc(x, y, radius, 0, Math.PI * 2);
-  context.fillStyle = color;
-  context.fill();
+function drawMark(context, shape, color, width) {
+  context.strokeStyle = color;
+  context.lineWidth = width;
+  context.stroke(new Path2D(shape));
 }
 
 export function drawPiece(canvas, color, type) {
   const context = canvas.getContext('2d');
   const palette = colors[color];
-  const body = new Path2D(silhouettes[type]);
   context.save();
   context.setTransform(canvas.width / 96, 0, 0, canvas.height / 96, 0, 0);
   context.clearRect(0, 0, 96, 96);
   context.lineCap = 'round';
   context.lineJoin = 'round';
-  context.fillStyle = palette.fill;
-  context.fill(body);
-  context.lineWidth = 2.7;
-  context.strokeStyle = palette.edge;
-  context.stroke(body);
+  fillOutline(context, silhouettes[type], palette);
 
-  const baseLeft = type === 'p' ? 30 : 25;
-  stroke(context, 'M' + baseLeft + ' 82.5H' + (96 - baseLeft), palette.accent, 4);
-
-  switch (type) {
-    case 'k':
-      stroke(context, 'M34 55Q48 61 62 55', palette.accent, 4);
-      break;
-    case 'q':
-      stroke(context, 'M34 52H62', palette.accent, 4.8);
-      break;
-    case 'r':
-      stroke(context, 'M29 44H67', palette.accent, 4);
-      break;
-    case 'b':
-      context.fillStyle = palette.accent;
-      context.fill(new Path2D('M29 48Q48 53 67 48L64 57Q48 62 32 57Z'));
-      stroke(context, 'M48 24V42M41 31H55', palette.emblem, 5.2);
-      break;
-    case 'n':
-      stroke(context, 'M59 27C72 38 68 58 59 70', palette.accent, 5);
-      dot(context, 43, 36, 3, palette.detail);
-      dot(context, 22, 49, 1.9, palette.detail);
-      break;
-    case 'p':
-      stroke(context, 'M41 64H55', palette.accent, 3.8);
-      break;
+  if (type === 'p') {
+    fillOutline(context, 'M48 34A12.5 12.5 0 1 1 48 59A12.5 12.5 0 1 1 48 34Z', palette);
+  } else if (type === 'b') {
+    drawMark(context, 'M42 35V48M37 40.5H47', palette.detail, 3.6);
+  } else if (type === 'n') {
+    context.beginPath();
+    context.arc(40, 42, 2.3, 0, 2 * Math.PI);
+    context.fillStyle = palette.detail;
+    context.fill();
   }
   context.restore();
 }

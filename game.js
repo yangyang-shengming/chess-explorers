@@ -5,7 +5,7 @@ import { playerKey, playerName } from './elo.js?v=data-safety-1';
 import { readGameLog, specialMove } from './game-log.js?v=data-safety-1';
 import { newestMatchDraft, readMatchDrafts, removeMatchDraft, saveMatchDraft } from './match-draft.js?v=data-safety-1';
 import { bindMoveAnalysis } from './review-ui.js?v=review-1';
-import { pieceArt } from './piece-art.js?v=pieces-2';
+import { pieceArt } from './piece-art.js?v=pieces-3';
 import { markTargets, matchOutcome, movesTo, startPuzzle, tryMove } from './rules.js?v=data-safety-1';
 
 const byId = (id) => document.getElementById(id);
@@ -747,7 +747,7 @@ async function openStoryPage(id, focus) {
   const route = location.hash;
   if (!storyLibrary) {
     try {
-      const { bindStoryLibrary } = await import('./story-library.js?v=pieces-2');
+      const { bindStoryLibrary } = await import('./story-library.js?v=pieces-3');
       if (location.hash !== route) return;
       storyLibrary ??= bindStoryLibrary(storyPage);
       byId('history-status').hidden = true;
