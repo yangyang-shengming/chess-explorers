@@ -2,7 +2,7 @@ import { course } from './course-data.js';
 import { demoMotion } from './demo-motion.js?v=3';
 import { buildTimeline, classSizes } from './planner.js?v=2';
 import { gradeBands, lessonTiming } from './timing.js?v=2';
-import { pieceArt } from '../piece-art.js?v=pieces-2';
+import { pieceArt } from '../piece-art.js?v=pieces-3';
 
 const demoLesson = 2;
 const options = { duration: 90, audience: 'mixed', size: 'medium' };
