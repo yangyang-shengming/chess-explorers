@@ -158,6 +158,9 @@
 @media (max-width: 480px) {
   .pl-options { grid-template-columns: minmax(0, 1fr); }
   .pl-cards { grid-template-columns: minmax(0, 1fr); }
+  .pl-sheet { padding: 12px; overflow-x: auto; }
+  .pl-table th { white-space: normal; }
+  .pl-table th, .pl-table td { padding: 6px; }
   .top-inner { flex-wrap: wrap; padding-block: 10px; }
 }
 
