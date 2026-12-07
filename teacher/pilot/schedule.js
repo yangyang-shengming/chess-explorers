@@ -1,7 +1,8 @@
 // 依班況排出一堂課的時間軸。規則都是試教起點，見 route.js 的 hypotheses。
-import { lessons, sizes, ages, plans, gates, promises } from './route.js';
+import { lessons, sizes, ages, plans, gates, promises, numberIn } from './route.js';
 
-export const defaults = { plan: 'camp', duration: 60, size: 'small', age: 'mixed', gear: 'projector' };
+// 預設開在八堂班：開班最多的版本。
+export const defaults = { plan: 'eight', duration: 60, size: 'small', age: 'mixed', gear: 'projector' };
 
 // 基準：60 分 = 6 開場＋23＋23 核心＋8 收課；90 分再加 5 休息＋25 第三段。
 const BASE = { open: 6, core1: 23, core2: 23, rest: 5, play: 25, close: 8 };
@@ -81,7 +82,8 @@ export function walkthrough(options) {
     lessons: plan.lessons.map((number) => {
       const schedule = buildSchedule(number, options);
       return {
-        n: number, title: schedule.lesson.title, gate: schedule.lesson.gate, trim: schedule.trim,
+        n: number, no: numberIn(plan.id, number), title: schedule.lesson.title, gate: schedule.lesson.gate, trim: schedule.trim,
+        checkpoint: plan.checkpoints.find(([lessonId]) => lessonId === number)?.[1] ?? '',
         rows: schedule.rows.map(({ key, phase, title, minutes, from, end }) => ({ key, phase, title, minutes, from, end })),
         gates: gates.filter(({ seenIn }) => seenIn.some(([n]) => n === number))
           .map(({ name, seenIn }) => name + '：' + seenIn.find(([n]) => n === number)[1]),
@@ -92,6 +94,19 @@ export function walkthrough(options) {
 
 // 交接指定要實際排出來的兩個班。
 export const worked = [
+  {
+    id: 'eight-medium', title: '八堂 × 60 分鐘 × 中班',
+    options: { plan: 'eight', duration: 60, size: 'medium', age: 'mixed', gear: 'projector' },
+    setting: '先假設 12 人、二到五年級混齡、一位老師、6 副棋、每週一堂 60 分鐘、有投影。實際的課長和人數確認後再換，時間會跟著重排。',
+    how: [
+      ['分組', '六桌固定桌號，每桌一位小隊長領棋和收棋。練習段小的先走、大的當檢查員；對局段用升降桌換對手。'],
+      ['每週一堂', '開場固定做「上堂一題」：擺上週的出口卡再走一次，同時看得出誰忘了。請假回來的孩子，開場時由棋伴用補課卡帶五分鐘。'],
+      ['三個節點', '第 3 堂收課驗解將，沒過的名字記下來。第 5 堂三關正式驗收，整堂只對局和驗收。第 8 堂友誼賽，每人重擺一個關鍵局面。'],
+      ['何時改活動', '每段到分鐘就換。三桌以上卡同一個錯：Hands up!，全班重看一次示範再回原桌。八成的桌做完 ★ 就進下一輪，其餘在下一堂開場補一題。'],
+      ['時間', '每堂開場 7 分、兩段核心各 22 分、收課 9 分；第一堂開場 11 分，核心各 20 分。'],
+      ['怎麼確認', '每桌擺出口卡，老師繞一圈看盤面，只記還沒過的名字，下一堂開場補驗。第 5 堂三關正式驗收後，第 6–8 堂改記每堂的今日關卡。'],
+    ],
+  },
   {
     id: 'camp-large-mixed', title: '五天 × 60 分鐘 × 大班混齡',
     options: { plan: 'camp', duration: 60, size: 'large', age: 'mixed', gear: 'board' },

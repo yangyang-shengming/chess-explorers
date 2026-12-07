@@ -1,4 +1,4 @@
-import { lessons, plans, durations, sizes, ages, gear, gates, version } from './route.js';
+import { lessons, plans, durations, sizes, ages, gear, gates, version, numberIn } from './route.js';
 import { buildSchedule, defaults, promiseFor } from './schedule.js';
 import * as pack from './pack-1.js';
 import { pieceArt } from '../../piece-art.js?v=pieces-4';
@@ -103,9 +103,17 @@ function crew() {
   </details>`;
 }
 
+function currentPlan() {
+  return plans.find(({ id }) => id === options.plan);
+}
+
 function planLessons() {
-  const plan = plans.find(({ id }) => id === options.plan);
-  return plan.lessons.map((number) => lessons.find(({ n }) => n === number));
+  return currentPlan().lessons.map((number) => lessons.find(({ n }) => n === number));
+}
+
+// 這一課在目前的班型裡是第幾堂。八堂班自己編號，所以路線上的第 9 課會顯示成第 7 堂。
+function num(lesson) {
+  return numberIn(options.plan, lesson.n) ?? lesson.n;
 }
 
 function classSummary(schedule, layout = 'stack') {
@@ -133,26 +141,28 @@ function gateCard(gate) {
 
 function routeView() {
   const list = planLessons();
-  const plan = plans.find(({ id }) => id === options.plan);
+  const plan = currentPlan();
   const sample = buildSchedule(list[0].n, options);
+  const nodes = new Map(plan.checkpoints.map(([n, name]) => [n, name]));
   const stop = (lesson) => `<li><a class="stop" href="#L${lesson.n}"${lesson.pack ? ' data-pack' : ''}>
-      ${tile(lesson.n)}
+      ${tile(num(lesson))}
       <span class="stop-body"><strong>${text(lesson.title)}</strong><em lang="en">${text(lesson.en)}</em><small>${text(lesson.pieces)}</small></span>
       <span class="stop-tag">${lesson.pack ? '完整試教包' : '流程草案'}</span>
+      ${nodes.has(lesson.n) ? `<span class="node-tag">節點　${text(nodes.get(lesson.n))}</span>` : ''}
     </a></li>`;
   const leg = (id) => {
     const items = list.filter((lesson) => lesson.stage === id);
     const { code, name, sub } = stages[id];
     return items.length ? `<section class="leg">
       <header><span class="leg-code">${code}</span><h3>${name}</h3><p>${sub}</p></header>
-      <ol class="stops">${items.map(stop).join('')}</ol>
+      <ol class="stops" style="--count:${items.length}">${items.map(stop).join('')}</ol>
     </section>` : '';
   };
   return `<div class="page">
     <section class="open">
       <div class="open-text">
         <h1>先選班況，再點一堂</h1>
-        <p class="lede">五天營和十堂班走同一條路線。課長、人數和年齡只改練習量、分組和驗收方式。</p>
+        <p class="lede">八堂班、五天營和十堂班走同一條路線。課長、人數和年齡只改練習量、分組和驗收方式。</p>
         <div class="promise">
           <span class="promise-label">${text(plan.label)}・${options.duration} 分鐘　預計成果</span>
           <p>${text(promiseFor(options))}</p>
@@ -169,6 +179,18 @@ function routeView() {
       <div class="block-head"><h2 id="route-title">${text(plan.label)}路線</h2><p>${text(plan.note)}</p></div>
       <div class="legs">${leg('A')}${leg('B')}</div>
       <p class="legend"><span class="legend-flag" aria-hidden="true"></span>插旗的那一堂已有完整試教包，其餘是流程草案。</p>
+    </section>
+    <section class="block" aria-labelledby="nodes-title">
+      <div class="block-head"><h2 id="nodes-title">進度與節點</h2><p>節點是停下來逐人確認的那幾堂。</p></div>
+      <ol class="nodes">${plan.checkpoints.map(([n, name, what]) => `<li>
+        <a href="#L${n}"><b>第 ${numberIn(plan.id, n)} 堂</b><strong>${text(name)}</strong></a><p>${text(what)}</p></li>`).join('')}</ol>
+      <details class="more" open>
+        <summary>${text(plan.label)}進度表：每堂的今日關卡</summary>
+        <ol class="progress">${list.map((lesson) => `<li>
+          <a href="#L${lesson.n}"><span class="progress-no">${num(lesson)}</span><strong>${text(lesson.title)}</strong></a>
+          <p>${text(lesson.gate)}</p>
+          ${nodes.has(lesson.n) ? `<span class="node-tag">節點　${text(nodes.get(lesson.n))}</span>` : ''}</li>`).join('')}</ol>
+      </details>
     </section>
     <section class="block" aria-labelledby="gates-title">
       <div class="block-head"><h2 id="gates-title">三個要逐人確認的關卡</h2><p>格子塗滿的堂次會看到這一關，紅色那一格是正式驗收。</p></div>
@@ -263,23 +285,25 @@ function drawer(title, body) {
 function lessonView(lesson) {
   const inPlan = planLessons();
   const position = inPlan.findIndex(({ n }) => n === lesson.n);
-  const previous = inPlan[position - 1];
-  const next = inPlan[position + 1];
   const outside = position < 0;
+  const previous = outside ? null : inPlan[position - 1];
+  const next = outside ? null : inPlan[position + 1];
   const stage = stages[lesson.stage];
-  const step = (target, direction, className) => `<a class="${className}" href="#L${target.n}"><small>${direction}</small><strong>第 ${target.n} 堂　${text(target.title)}</strong></a>`;
+  const plan = currentPlan();
+  const node = plan.checkpoints.find(([n]) => n === lesson.n);
+  const step = (target, direction, className) => `<a class="${className}" href="#L${target.n}"><small>${direction}</small><strong>第 ${num(target)} 堂　${text(target.title)}</strong></a>`;
   return `<article class="page" data-lesson="${lesson.n}">
     <header class="lesson-head">
       <a class="crumb" href="#route">路線</a>
-      ${tile(lesson.n)}
+      ${tile(num(lesson))}
       <div class="lesson-title">
-        <p class="lesson-meta"><span>第 ${lesson.n} 堂</span><span>${stage.code}　${stage.name}</span><span${lesson.pack ? ' class="has-pack"' : ''}>${lesson.pack ? '完整試教包' : '流程草案'}</span></p>
+        <p class="lesson-meta"><span>${outside ? `路線第 ${lesson.n} 課` : `${text(plan.label)}　第 ${num(lesson)} 堂`}</span><span>${stage.code}　${stage.name}</span><span${lesson.pack ? ' class="has-pack"' : ''}>${lesson.pack ? '完整試教包' : '流程草案'}</span>${node ? `<span class="node-tag">節點　${text(node[1])}</span>` : ''}</p>
         <h1>${text(lesson.title)}<em lang="en">${text(lesson.en)}</em></h1>
       </div>
       <p class="hook"><span lang="en">${text(lesson.hook.en)}</span>${text(lesson.hook.zh)}</p>
       <div class="gate-today"><b>今日關卡</b><p>${text(lesson.gate)}</p></div>
     </header>
-    ${outside ? '<p class="notice"><b>不在目前的班型裡</b>換班型，或直接當單堂參考。</p>' : ''}
+    ${outside ? `<p class="notice"><b>${text(plan.label)}沒有這一堂</b>換班型，或直接當單堂參考。</p>` : ''}
     <section class="block" aria-labelledby="flow-title">
       <h2 id="flow-title">今天的流程</h2>
       ${crew()}
@@ -299,7 +323,7 @@ function lessonView(lesson) {
             <div><dt>請假回來的孩子</dt><dd>${text(lesson.catchUp)}</dd></div>
           </dl>`)}
         ${lesson.pack ? drawer('卡片答案', cardAnswers()) : ''}
-        ${drawer('附屬工具', `<p>實體棋盤是主線。下面是原本八堂站的線上題和雙人棋盤，可以投影示範或課後練習。</p>
+        ${drawer('附屬工具', `<p>實體棋盤是主線。下面是現行備課站的線上題和雙人棋盤，可以投影示範或課後練習。</p>
           <div class="button-row">${lesson.tools.map(([name, hash]) => `<a class="button button-outline" href="${publicSite}${hash}" target="_blank" rel="noopener">${text(name)}</a>`).join('')}
             ${lesson.n === 1 ? `<a class="button button-outline" href="../#lesson-1/bilingual-opening" target="_blank" rel="noopener">雙語破冰投影</a>` : ''}</div>`)}
       </div>
@@ -398,7 +422,8 @@ function route(focus) {
   const lesson = lessons.find(({ n }) => key === 'L' + n);
   const page = lesson ? 'lesson' : key === 'pack' ? 'pack' : 'route';
   app.innerHTML = lesson ? lessonView(lesson) : page === 'pack' ? packView() : routeView();
-  document.title = (lesson ? '第 ' + lesson.n + ' 堂 ' + lesson.title + '｜' : page === 'pack' ? '第 1 堂試教包｜' : '') + '棋盤探險隊五・十堂試教版';
+  const inPlan = lesson && numberIn(options.plan, lesson.n);
+  document.title = (lesson ? (inPlan ? '第 ' + inPlan + ' 堂 ' : '') + lesson.title + '｜' : page === 'pack' ? '第 1 堂試教包｜' : '') + '棋盤探險隊試教版';
   for (const link of document.querySelectorAll('[data-route]')) {
     if (link.dataset.route === (page === 'lesson' ? 'route' : page)) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Chess } from '../vendor/chess.js';
-import { lessons, plans, sizes, ages, durations, gates, promises, hypotheses } from '../teacher/pilot/route.js';
-import { buildSchedule, minutesFor, walkthrough, worked, needsTrim } from '../teacher/pilot/schedule.js';
+import { lessons, plans, sizes, ages, durations, gates, promises, hypotheses, numberIn } from '../teacher/pilot/route.js';
+import { buildSchedule, minutesFor, walkthrough, worked, needsTrim, defaults } from '../teacher/pilot/schedule.js';
 import { cards, exitCards, gemGrab, lines } from '../teacher/pilot/pack-1.js';
 
 const files = 'abcdefgh';
@@ -121,8 +121,43 @@ test('基準時間與大班、首堂的調整', () => {
   assert.equal(needsTrim({ duration: 90, size: 'large', age: 'mixed' }), false);
 });
 
-test('兩個實排班型排得出每一堂', () => {
-  const [camp, course] = worked.map(({ options }) => walkthrough(options));
+test('八堂班自己編號 1 到 8，不提沒教過的內容', () => {
+  const eight = plans.find(({ id }) => id === 'eight');
+  assert.equal(plans[0], eight);
+  assert.equal(defaults.plan, 'eight');
+  assert.deepEqual(eight.lessons, [1, 2, 3, 4, 5, 6, 9, 10]);
+  assert.deepEqual(eight.lessons.map((n) => numberIn('eight', n)), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.equal(numberIn('eight', 7), null);
+  assert.equal(numberIn('course', 9), 9);
+  assert.equal(numberIn('stageB', 6), 6);
+  assert.deepEqual(eight.lessons.map((n) => lesson(n).stage).join(''), 'AAAAABBB');
+  // 八堂班的課文不能提到沒排進來的兩堂，也不能用八堂班裡對不上的堂次。
+  for (const n of eight.lessons) {
+    const words = JSON.stringify(lesson(n));
+    assert.doesNotMatch(words, /開局三件事|馬叉|雙重攻擊|四步殺/, '第 ' + n + ' 課');
+    assert.doesNotMatch(words, /第\s?(7|8|9|10|七|八|九|十)\s?堂/, '第 ' + n + ' 課');
+  }
+  for (const gate of gates) for (const [n] of gate.seenIn) assert.ok(eight.lessons.includes(n));
+});
+
+test('每個班型的節點都落在自己的課裡，最後一堂是結業', () => {
+  for (const plan of plans) {
+    assert.ok(plan.checkpoints.length >= 1, plan.label);
+    for (const [n, name, what] of plan.checkpoints) assert.ok(plan.lessons.includes(n) && name && what, plan.label);
+    assert.equal(plan.checkpoints.at(-1)[0], plan.lessons.at(-1));
+    assert.equal(plan.checkpoints.at(-1)[1], '結業');
+  }
+});
+
+test('三個實排班型排得出每一堂', () => {
+  const [eight, camp, course] = worked.map(({ options }) => walkthrough(options));
+  assert.deepEqual(eight.lessons.map((item) => item.n), [1, 2, 3, 4, 5, 6, 9, 10]);
+  assert.deepEqual(eight.lessons.map((item) => item.no), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(eight.lessons.filter((item) => item.checkpoint).map((item) => item.no), [3, 5, 8]);
+  assert.ok(eight.lessons.every((item) => !item.trim && item.rows.at(-1).end === 60));
+  assert.deepEqual(minutesFor(2, worked[0].options), { open: 7, core1: 22, core2: 22, close: 9 });
+  assert.deepEqual(minutesFor(1, worked[0].options), { open: 11, core1: 20, core2: 20, close: 9 });
+  assert.ok(eight.promise);
   assert.deepEqual(camp.lessons.map((item) => item.n), [1, 2, 3, 4, 5]);
   assert.ok(camp.lessons.every((item) => item.trim && item.rows.at(-1).end === 60));
   assert.equal(course.lessons.length, 10);
