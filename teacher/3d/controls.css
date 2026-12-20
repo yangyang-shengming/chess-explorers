@@ -2,6 +2,51 @@
 #help { background:#102345e8; border-color:#e8c17f; color:#ffe3ac }
 #turnTools { gap:7px }
 #turn { padding-right:10px; margin-right:2px; gap:7px }
+#headline {display:flex;align-items:center;gap:clamp(8px,1.15vw,24px);margin:1.5vh 0 2.4vh}
+#brief #headline h1 {margin:0}
+#standard {
+  display:grid;place-items:center;flex:none;width:clamp(40px,4.95vw,97px);aspect-ratio:.86;
+  background:linear-gradient(154deg,#ffefba 5%,#cf9855 55%,#ffecb1);
+  clip-path:polygon(50% 0%,98% 14%,94% 69%,76% 87%,50% 100%,24% 87%,6% 69%,2% 14%);
+}
+#standard::before,#standard img {grid-area:1/1}
+#standard::before {content:'';width:92%;height:92%;clip-path:inherit;background:linear-gradient(145deg,#408ccc,#114477 60%,#16244f)}
+#standard img {position:relative;z-index:1;width:77%;margin-bottom:10%}
+#standard:not([hidden]) + h1 {font-size:min(5.04vw,100px);background-image:linear-gradient(white 25%,#f5f9ff 56%,#85d3ff)}
+[data-turn="b"] #standard::before {background:linear-gradient(140deg,#ffedce,#ffa460 70%,#ef714e)}
+[data-turn="b"] #standard:not([hidden]) + h1 {background-image:linear-gradient(#fff6de 22%,#ffdcaf 53%,#ff865e)}
+.under-attack #standard:not([hidden]) + h1 {font-size:min(4.05vw,85px);background-image:linear-gradient(#fff5e4,#ff9587)}
+#turnTools #turn {
+  border-radius:9px;border:1px solid #a7ddff;color:#0c2853;background:linear-gradient(115deg,#f8fdff,#c1e6ff);
+  padding:8px 11px;min-height:43px;margin-right:5px;font-weight:850;box-shadow:0 0 20px #72bdff38;
+}
+#turnTools #turn::before {background:#fff;border:2px solid #264b79;box-shadow:none}
+#turnTools #turn.black {color:#ffcc99;background:#131426;border-color:#ffa362;box-shadow:inset 0 0 16px #f4793822,0 0 18px #ff80401f}
+#turnTools #turn.black::before {background:#060713;border-color:#ffb475}
+.under-attack #turnTools #turn {background:#94162b;color:#fff;border-color:#ffb2a4}
+.under-attack #turnTools #turn::before,#turnTools #turn.done::before {display:none}
+@media (prefers-reduced-motion:no-preference) {
+  [data-turn="w"] #headline:has(#standard:not([hidden])),[data-turn="w"] #turn {animation:white-to-play .48s ease-out}
+  [data-turn="b"] #headline:has(#standard:not([hidden])),[data-turn="b"] #turn {animation:black-to-play .48s ease-out}
+}
+@keyframes white-to-play {from {transform:translateX(-12px);filter:drop-shadow(0 0 16px #63bcff)}}
+@keyframes black-to-play {from {transform:translateX(-12px);filter:drop-shadow(0 0 16px #ff8b4b)}}
+#feedback {color:#87f2d6;font-size:clamp(14px,1.24vw,21px);font-weight:800;letter-spacing:.05em;margin:.6em 0 .38em}
+#feedback.illegal {color:#ffb094}
+#feedback::before {content:"✓";margin-right:.55em}
+#feedback.illegal::before {content:"×"}
+#flat .illegal {box-shadow:inset 0 0 0 .29em #cc2d3d}
+#flat .illegal::after {
+  content:"×";position:absolute;top:4%;right:4%;display:grid;place-items:center;color:#fff;
+  font:bold 1.46em/1 Arial;background:#c72536;border:2px solid #fff7df;border-radius:50%;width:1em;height:1em;z-index:4;
+}
+#flat .passed::after {content:"";position:absolute;width:44%;height:44%;border:.24em solid #008eb2;transform:rotate(45deg)}
+#practice {display:flex;gap:4px;flex-wrap:wrap;margin:0 0 2vh}
+#practice button {
+  padding:0 min(.8vw,14px);min-height:38px;border:1px solid #b0bad570;border-radius:8px;
+  font-size:clamp(14px,1.12vw,19px);font-weight:700;background:#091435a3;
+}
+#practice button[aria-pressed="true"] {background:#fff0ce;color:#142341;border-color:#ffe6b7}
 .step {
   min-height:45px; padding:0 14px; gap:4px;
   background:#ffda96; border:1px solid #ffecc8; border-radius:11px; color:#231a13;
@@ -28,6 +73,22 @@ body.inspecting #lens h1 {font-size:clamp(32px,5vw,92px)}
 #filter {display:inline-flex;gap:2px;padding:4px}
 #filter button {border-radius:36px;padding:0 16px; font-weight:700;gap:8px}
 #filter button[aria-pressed=true] {background:#fff0ce;color:#0c1938}
+#map button.focused {outline:2px solid #ffdb8c;outline-offset:-1px;background:#b57222}
+#walkCoverage {width:100%;gap:4px;min-height:36px;padding:0 4px;margin-bottom:6px;background:#ffdf9d;color:#1d2140;font-weight:800;font-size:13px;border-radius:7px}
+#walkCoverage svg {width:16px}
+body[data-view="walk"] #lens {
+  position:absolute;top:12px;left:var(--gutter);width:min(335px,94vw);padding:12px;
+  background:#08142dec;border-radius:14px;border:1px solid #ffe2b073;backdrop-filter:blur(10px);
+}
+body[data-view="walk"] #lens :is(.chapter,#lensHelp) {display:none}
+body[data-view="walk"] #lens h1 {font-size:21px;margin:0;line-height:36px}
+body[data-view="walk"] #leaveLens {position:absolute;right:12px;top:11px;font-size:13px;gap:4px;min-height:34px;padding:0 10px}
+body[data-view="walk"] #filter {display:flex;margin-top:8px;padding:2px}
+body[data-view="walk"] #filter button {flex:1;min-height:32px;font-size:14px;padding:0 6px}
+body[data-view="walk"] #inspector {font-size:14px;line-height:1.5;margin:8px 0 0;min-height:0}
+body.inspecting[data-view="walk"] #walkPrompt {display:none}
+body[data-view="walk"] #turnTools {display:flex}
+body[data-view="walk"] #turnTools button {display:none}
 #filter [data-side=w]::before,#filter [data-side=b]::before {
   content:""; width:12px;height:12px;border-radius:50%;background:#0571bc;box-shadow:0 0 0 1.5px white
 }
@@ -48,6 +109,9 @@ body.inspecting #lens h1 {font-size:clamp(32px,5vw,92px)}
 #filmTitle {text-shadow:0 2px 10px #03081c}
 #filmTitle small {display:block;color:#ffdc94;font-size:clamp(13px,1.15vw,22px);font-weight:800;letter-spacing:.18em}
 #filmTitle strong {font:900 clamp(25px,3.1vw,64px)/1.5 var(--serif);letter-spacing:.09em}
+#filmLesson {position:absolute;bottom:4.7vh;left:50%;transform:translateX(-50%);max-width:94vw;width:max-content;
+  padding:.4em 1.15em;background:#081632df;color:#fff5d9;font-size:clamp(15px,1.55vw,28px);font-weight:700;
+  border-radius:36px;border:1px solid #ffe7ac8a;text-align:center;text-wrap:balance}
 #filmBar {display:flex;gap:8px}
 #filmBar button {min-width:75px; padding:0 16px;gap:2px;font-weight:700}
 #filmBar svg {width:16px}
@@ -65,7 +129,7 @@ body.inspecting #lens h1 {font-size:clamp(32px,5vw,92px)}
 }
 @media(max-width:1080px) and (min-aspect-ratio: 9/10) {
   #turnTools {display:grid;grid-template-columns:auto auto auto;gap:4px 7px}
-  #turnTools #turn {grid-column:1 / -1;justify-self:start;border:0;line-height:1.25;padding:1px 8px}
+  #turnTools #turn {grid-column:1 / -1;justify-self:start;line-height:1.25;padding:2px 8px;min-height:24px}
   #turnTools .step {min-height:34px;padding-inline:10px}
   #turnTools .icon {min-height:34px}
   #filter button {padding:0 7px;font-size:14px}
@@ -73,6 +137,16 @@ body.inspecting #lens h1 {font-size:clamp(32px,5vw,92px)}
   #lens {padding-left:var(--gutter)}
 }
 @media(max-height:560px) and (orientation:landscape) {
+  body[data-view="walk"] #lens {left:auto;right:var(--gutter);top:0;width:270px}
+  #walkPanel {width:134px;padding:5px}
+  #walkCoverage {min-height:29px;font-size:12px;margin-bottom:2px}
+  #headline {margin:0 0 6px}
+  #standard {width:34px}
+  #practice {margin-bottom:6px}
+  #practice button {min-height:30px;font-size:12px}
+  #feedback {margin:2px 0}
+  #brief:has(#demoChoices:not([hidden])) h1 {font-size:26px}
+  #brief .chapter {display:none}
   #demoChoices {gap:4px}
   #demoChoices button,#coverage:not(.gold) {font-size:13px;min-height:30px;padding:0 8px}
   #actions {row-gap:6px}
@@ -96,6 +170,17 @@ body.inspecting #lens h1 {font-size:clamp(32px,5vw,92px)}
   #demoChoices button {padding:0 6px}
 }
 @media(max-width:760px) and (orientation:portrait), (max-aspect-ratio: 9/10) {
+  #headline {margin:6px 0 8px}
+  #standard {width:clamp(34px,8vw,50px)}
+  #standard:not([hidden]) + h1,.under-attack #standard:not([hidden]) + h1 {font-size:clamp(30px,8vw,46px)}
+  #brief #question {max-width:100%}
+  #turnTools #turn {min-height:38px;margin-right:0;padding:4px 9px}
+  body[data-view="walk"] #guide {bottom:0;font-size:12px}
+  #practice {margin-bottom:6px}
+  #practice button {min-height:33px;font-size:14px;padding-inline:12px}
+  #feedback {margin:0 0 4px}
+  #brief #headline:has(#standard:not([hidden])) {margin:0 0 8px}
+  body:not(.lesson) #brief .chapter {display:none}
   #lens {padding:0 var(--gutter);position:relative}
   #lens .chapter,#lensHelp {display:none}
   body.inspecting #lens h1 {margin:0 0 10px;font-size:clamp(24px,6vw,38px)}

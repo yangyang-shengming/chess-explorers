@@ -361,56 +361,56 @@ export function createSpells(T) {
     }
   }
 
-  // Samples of the sentinel's right wrist joint at the tip of its blade,
-  // every .02 of the duel from .28 through .70. Sampling the path keeps
-  // trail length independent of which frames the device actually displays.
-  const edge=[
-    [-.051,.875],[-.085,.883],[-.130,.887],[-.179,.887],[-.222,.884],[-.252,.882],
-    [-.260,.883],[-.246,.889],[-.210,.897],[-.123,.902],[.007,.892],[.172,.868],
-    [.351,.807],[.515,.697],[.637,.585],[.715,.501],[.754,.442],[.766,.418],
-    [.761,.428],[.749,.455],[.727,.494],[.697,.541],
-  ];
-  function pawn(t,build,shot) {
-    const tip=f=>{
-      const k=clamp((f-.28)/.42)*(edge.length-1), i=Math.min(edge.length-2,Math.floor(k));
-      const [x,y]=edge[i],[endX,endY]=edge[i+1];
-      return [(distance-.65)*ease(.45,.62,f)+x+(endX-x)*(k-i), y+(endY-y)*(k-i),
-        -.245+.056*ease(.43,.62,f)*(1-ease(.62,1,f))];
-    };
+  let route;
+  const blade=new T.Vector3();
+  function pawn(t,build,shot,player) {
+    // The shield covers the lane ahead. The open arrow on the board
+    // leads to the diagonal landing square, including en passant.
+    if (t<.53) {
+      const glow=ease(.28,.32,t)*(1-ease(.45,.53,t));
+      const routePoint=(x,z)=>group.worldToLocal(blade.set(group.position.x+x,.025,group.position.z+z)).toArray();
+      const {dx,dz}=route;
+      trace(u=>routePoint((u-.5)*.54,dz*(.48+.10*sin(PI*u))),14,gold,.071,glow);
+      const end=routePoint(dx*.79,dz*.79);
+      line(routePoint(dx*.23,dz*.23),end,hue,.085,glow);
+      line(routePoint(dx*.73,dz*.56),end,hue,.078,glow);
+      line(routePoint(dx*.56,dz*.73),end,hue,.078,glow);
+    }
+    // Sample the rig, not a fixed slash arc. The light stays on the
+    // point as the pawn turns either way, aims and then lunges.
+    const point=tip=>group.worldToLocal(player.userData.bladePoint(blade,tip)).toArray();
+    const tip=point(true), guard=point(false);
     const power=build*(1-ease(.642,.70,t));
-    star(tip(t),.226,sun,power);
-    charge(tip(t),.36,t,power*(1-shot));
+    star(tip,.19,sun,power);
+    charge(tip,.26,t,power*(1-shot));
     if (!shot) return;
-    for (let k=0; k<3; k++) {
-      trace(u=>{
-        const p=tip(t-u*Math.min(.108,t-.45));
-        p[0]-=k*.046;
-        p[1]-=k*.057;
-        return p;
-      },20,k===0 ? sun : flame,.109-k*.02,power*(1-.18*k),true);
+    line(guard,tip,hue,.095,power,.058);
+    const streak=tip.map((v,i)=>v+1.44*(guard[i]-v));
+    for (const offset of [-.064,.064]) {
+      line([streak[0],streak[1]+offset,streak[2]],tip,sun,.005,power*shot,.041);
     }
     if (t>=.62) {
-      trace(u=>[distance+.12*cos(u*PI),.86-.77*u,-.52+1.07*u],14,gold,.109,power,true);
-      star([distance,.44,-.12],.34,flame,power);
+      star([distance,.44,0],.49,flame,power);
     }
   }
 
   const spells={p:pawn,r:rook,n:knight,b:bishop,q:queen,k:king};
-  function start(piece,color,from,to) {
+  function start(piece,color,from,to,landing=to) {
     clear();
     type=piece;
     const dx=to.x-from.x, dz=to.z-from.z;
+    route={dx:landing.x-from.x,dz:landing.z-from.z};
     distance=Math.hypot(dx,dz);
     group.position.set(from.x,0,from.z);
     group.rotation.y=Math.atan2(-dz,dx);
     hue=color==='w' ? 0x37eaff : 0xff487d;
     accent=color==='w' ? 0x6374ff : 0xc957ff;
   }
-  function tick(t) {
+  function tick(t,player) {
     group.visible=!!type && t>.28 && t<.715;
     if (!group.visible) return;
     const build=ease(.28,.45,t), shot=clamp((t-.45)/.17);
-    spells[type](t,build,shot);
+    spells[type](t,build,shot,player);
     brush.finish();
   }
   function clear() {

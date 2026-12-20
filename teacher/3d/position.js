@@ -1,4 +1,5 @@
 import { markTargets, matchOutcome, startPuzzle, tryMove } from '../../rules.js?v=realm-1';
+import { explainMistake, explainMove, passedSquare, selectionTip } from './coach.js?v=realm-5.1';
 
 export const checkExample = {
   match: true,
@@ -7,6 +8,8 @@ export const checkExample = {
 
 export class Position {
   selected = null;
+  attempt = null;
+  confirmedMove = false;
   targets = [];
   marks = [];
   complete = false;
@@ -41,6 +44,7 @@ export class Position {
   }
 
   #select(square) {
+    this.attempt = null;
     this.selected = square;
     this.#moves = square ? this.chess.moves({ square, verbose: true }) : [];
     this.targets = [...new Set(this.#moves.map(({ to }) => to))];
@@ -56,6 +60,10 @@ export class Position {
 
   get lastMove() {
     return this.#records.at(-1).move;
+  }
+
+  get passedSquare() {
+    return this.complete ? null : passedSquare(this.#records.at(-1).fen);
   }
 
   get escapedCheck() {
@@ -90,10 +98,12 @@ export class Position {
     if (this.#exercise.match) {
       const outcome = matchOutcome(this.chess, this.#records);
       this.complete = Boolean(outcome);
-      this.message = outcome ? outcome.title + '。' + (outcome.result === 'draw' ? outcome.text : '') : '';
+      if (outcome) this.message = outcome.title + '。' + (outcome.result === 'draw' ? outcome.text : '');
     }
     record.message = this.message;
     record.complete = this.complete;
+    record.confirmedMove = Boolean(this.#exercise.match && move && !record.complete && !record.checked);
+    this.confirmedMove = record.confirmedMove;
   }
 
   #restore() {
@@ -101,6 +111,7 @@ export class Position {
     const record = this.#records.at(-1);
     this.message = record.message;
     this.complete = record.complete;
+    this.confirmedMove = record.confirmedMove;
   }
 
   undo() {
@@ -149,28 +160,40 @@ export class Position {
 
     const from = this.selected;
     const stage = this.#stage;
+    this.attempt = null;
+    this.confirmedMove = false;
     const own = this.chess.get(square)?.color === this.chess.turn();
     // 2E has specific feedback for trying to land on a friendly pawn.
     if (own && !stage.feedback?.[from + square]) {
       this.#select(from === square ? null : square);
-      this.message = '';
+      this.message = this.selected && this.#exercise.match ? selectionTip(this.chess, square, this.#moves) : '';
       return;
     }
     if (!from) {
-      this.message = this.chess.turn() === 'w' ? '請先點一枚白棋。' : '請先點一枚黑棋。';
+      const side = this.chess.turn() === 'w' ? '白' : '黑';
+      this.message = '現在輪到' + side + '方，請先點一枚' + side + '棋。';
       return;
     }
     if (!promotion && this.#moves.some((move) => move.to === square && move.promotion)) {
+      this.message = '';
       return 'promote';
     }
 
     const goal = this.#exercise.match ? { anyLegal: true } : stage;
     const result = tryMove(this.chess, goal, from, square, promotion);
     if (result.state !== 'success') {
-      this.message = result.text;
+      if (result.state === 'illegal') {
+        this.attempt = square;
+        this.message = stage.feedback?.[from + square] ?? explainMistake(this.chess, from, square, this.#moves);
+      } else this.message = result.text;
       return;
     }
     if (this.#exercise.match) {
+      // Let the check panel take priority. Save the rest along with the
+      // successful move so stepping back/forward never revives a mistake.
+      const move = this.#moves.find(move => move.to === square && move.promotion === promotion);
+      const escaped = this.#records.at(-1).checked;
+      this.message = this.chess.inCheck() ? '' : explainMove(move, escaped);
       this.#record({ from, to: square }, 1);
       return;
     }

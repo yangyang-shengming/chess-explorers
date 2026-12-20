@@ -1,26 +1,25 @@
 import {exercises, lessons} from '../../course.js?v=realm-1';
 import {flatArt as pieceArt} from './flat-pieces.js?v=realm-4';
-import {Position, checkExample} from './position.js?v=realm-4';
+import {Position, checkExample} from './position.js?v=realm-5.1';
 import {icon} from './icons.js?v=realm-4';
-import {mountTour} from './tour.js?v=realm-4';
+import {mountTour} from './tour.js?v=realm-5.1';
 import {lookouts} from './lookouts.js?v=realm-1';
 
-import {coverage} from './coverage.js?v=realm-4';
-import {demonstrations,titles} from './demonstrations.js?v=realm-4';
+import {coverage,pawnReach} from './coverage.js?v=realm-5';
+import {demonstrations,titles} from './demonstrations.js?v=realm-5';
+import {pawnLessons,pawnMistake,captions} from './field.js?v=realm-5.1';
 
 const $ = selector => document.querySelector(selector);
 const all = selector => document.querySelectorAll(selector);
 const names = {k:'國王',q:'皇后',n:'馬',p:'兵',r:'車',b:'主教'};
 const side = color => color==='w'?'白':'黑';
-const startTitle = $('h1').textContent;
-const startIntro = $('#question').innerHTML;
 const sessions = new Map();
 const buttons = all('[data-mode]');
 const params=new URLSearchParams(location.search);
 const startView=['flat','walk'].includes(params.get('view'))?params.get('view'):'orbit';
 let demoKey=Object.hasOwn(demonstrations,params.get('piece'))?params.get('piece'):'n';
 let demoExercise=demonstrations[demoKey];
-let lens=false, returnView, inspected, filter='both';
+let lens=false, inspected, filter='both', practice;
 const checkSession=-3;
 let model, exercise, index, lesson, world, loading, hint=false, mode=startView, fallback=false;
 let magic=params.get('fx')==='1', demo=false, previous='#start', returnState;
@@ -36,22 +35,27 @@ function route() {
   if (!demo && model && location.hash==='#demo') returnState={mode,magic};
   demo=location.hash==='#demo';
   checkingExample=location.hash==='#check';
+  practice=pawnLessons.find(item=>location.hash==='#'+item.id);
   showThreat=false;
   index=checkingExample?checkSession:demo?-2:exercises.findIndex(p=>p.id===location.hash.slice(1));
   exercise=exercises[index];
+  if (practice) index=practice.id;
   lesson=lessons.find(l=>l.exercises.includes(exercise?.id));
   if (demo) {
     model=new Position(demoExercise);
     magic=!fallback;
     $('#leaveDemo').href=previous;
   } else {
-    previous=exercise?'#'+exercise.id:checkingExample?'#check':'#start';
-    if (!sessions.has(index)) sessions.set(index,new Position(checkingExample?checkExample:exercise));
+    previous=practice?'#'+practice.id:exercise?'#'+exercise.id:checkingExample?'#check':'#start';
+    if (!sessions.has(index)) sessions.set(index,new Position(practice ?? (checkingExample?checkExample:exercise)));
     model=sessions.get(index);
   }
   hint=false;
   $('#library').close();
   document.body.classList.toggle('lesson',!!lesson);
+  document.body.classList.toggle('practice',!!practice);
+  $('#practice').hidden=!practice;
+  for (const b of all('[data-drill]')) b.setAttribute('aria-pressed',String(b.dataset.drill===practice?.id));
   $('#home').classList.toggle('active',!lesson && !demo);
   $('#courses').classList.toggle('active',!!lesson);
   $('#classic').href=lesson?'../#lesson-'+lesson.number:'../#overview';
@@ -75,6 +79,7 @@ function route() {
 }
 function playDemo() {
   if (!demo) return;
+  lens=false;
   magic=!fallback;
   model=new Position(demoExercise);
   refresh();
@@ -107,9 +112,22 @@ function headings(danger=model.visibleDanger) {
   $('#magic').setAttribute('aria-pressed',String(magic && !flat));
   document.body.classList.toggle('enchanted',magic && !flat);
   $('.chapter span').textContent=lesson?'第 '+lesson.number+' 堂　·　'+exercise.id:
-    demo?(demoKey==='n'?'吃子示範　·　6B':'魔法示範'):checkingExample?'將軍示範':flat?'2D 互動教室':magic?'3D 魔法動畫':'3D 互動教室';
-  $('h1').textContent=exercise?.title || (demo?titles[demoKey]:danger?warning(danger):flat?'俯視棋盤':magic?'魔法對戰':startTitle);
-  document.title=$('h1').textContent+'｜棋盤探險隊';
+    demo?(demoKey==='n'?'吃子示範　·　6B':'魔法示範'):checkingExample?'將軍示範':practice?'小兵練習':flat?'2D 互動教室':magic?'3D 魔法對戰':'3D 互動教室';
+  const color=model.chess.turn(), turn=side(color)+'方走棋';
+  document.body.dataset.turn=color;
+  $('#standard').hidden=!free || model.complete;
+  const crest=$('#standard img');
+  if (crest.src!==pieceArt(color,'k')) crest.src=pieceArt(color,'k');
+  $('h1').textContent=exercise?.title || (demo?titles[demoKey]:danger?warning(danger):model.complete?'對局結束':turn);
+  document.title=(lens?'全場攻擊線':$('h1').textContent)+'｜棋盤探險隊';
+  const failed=!!model.attempt;
+  const report=failed || (free && model.confirmedMove);
+  $('#feedback').hidden=!report;
+  $('#feedback').classList.toggle('illegal',failed);
+  if (report) {
+    const {from,to}=failed?{from:model.selected,to:model.attempt}:model.lastMove;
+    $('#feedback').textContent=(failed?'這步走不了':'這步合法')+'　'+from+' → '+to;
+  }
   if (demo) $('#question').textContent=model.complete?
     (demoKey==='n'?'白馬吃掉 g5 的黑兵。現在牠同時攻擊哪兩枚棋？':demoExercise.success):
     '點 '+demoExercise.solution.from+'，再點 '+demoExercise.solution.to+'，也可以按「再看一次」。';
@@ -119,23 +137,26 @@ function headings(danger=model.visibleDanger) {
     if (danger && (danger.mate || !model.message)) {
       question.textContent=describeAttack(danger);
     } else if (model.message) question.textContent=model.message;
-    else if (model.selected && !model.targets.length) question.textContent='這枚棋目前不能走，試試別的棋子。';
+    else if (model.selected && !model.targets.length) question.textContent='這枚棋沒有合法落點。點一下想去的格子，看看原因。';
+    else if (practice && !model.lastMove) question.textContent=practice.prompt;
     else if (model.escapedCheck) question.textContent='成功解將！\n'+instruction;
-    else question.innerHTML=flat?instruction+'<br>也可以從課程地圖選題。':
-      magic?instruction+'<br>試試看，吃子時會發生什麼事？':startIntro;
+    else question.textContent=model.selected?'點綠色落點走棋。\n也可以試試別格，看看能不能走。':
+      instruction+'\n'+(magic?'試試小兵的衝刺和斜刺。':'點「全場攻擊線」看誰在保護誰。');
   }
   $('#demoChoices').hidden=!demo;
   for (const option of all('[data-sample]')) option.setAttribute('aria-pressed',String(option.dataset.sample===demoKey));
   $('#coverage').hidden=!!exercise?.choice && !model.complete;
-  $('#coverage').classList.toggle('gold',flat && free && !danger);
-  $('#example').hidden=!free || !flat || checkingExample || !!danger;
-  $('#leaveExample').hidden=!checkingExample;
+  $('#walkCoverage').hidden=$('#coverage').hidden || lens;
+  $('#coverage').classList.toggle('gold',free && !danger && (flat || !!practice));
+  $('#example').hidden=!free || !flat || checkingExample || !!practice || !!danger;
+  $('#pawnLesson').hidden=!free || !!practice || checkingExample || !!danger;
+  $('#leaveExample').hidden=!checkingExample && !practice;
   $('#threat').hidden=!drawThreat;
   $('#threat').setAttribute('aria-pressed',String(showThreat));
   $('#threat span').textContent=showThreat?'隱藏將軍線':'顯示將軍線';
-  $('#preview').hidden=demo || !!lesson || !magic || flat;
+  $('#preview').hidden=demo || !!lesson || !magic || flat || !!practice;
   $('#leaveDemo').hidden=$('#replay').hidden=!demo;
-  $('#enter').hidden=demo || !$('#next').hidden || fallback || drawThreat || flat && free;
+  $('#enter').hidden=demo || !$('#next').hidden || fallback || drawThreat || flat && free || !!practice;
   $('#enter').classList.toggle('gold', $('#preview').hidden);
 }
 // Draw from the edge of each attacker to the king, leaving both silhouettes clear.
@@ -168,7 +189,15 @@ function lights() {
     for (const s of model.targets) result.set(s,'legal');
   }
   if (model.selected) result.set(model.selected,'selected');
+  if (model.attempt) result.set(model.attempt,'illegal');
   return result;
+}
+function updateGuide() {
+  const walk=mode==='walk';
+  $('#guide').innerHTML=icon('drag')+(lens?
+    (walk?'拖曳看向地面，點小地圖查攻防':'往下拖拉高視角　·　點格看攻防'):
+    (walk?'拖曳環顧　·　點棋格或按方向鍵移動':'拖曳旋轉　·　點棋走一步'));
+  $('#map').setAttribute('aria-label',lens?'點格子查攻防':'點格子換位置');
 }
 function refresh(animate=false) {
   const danger=model.visibleDanger;
@@ -176,10 +205,11 @@ function refresh(animate=false) {
   $('#brief').hidden=lens;
   $('#lens').hidden=!lens;
   document.body.classList.toggle('inspecting',lens);
+  updateGuide();
   if (!danger) showThreat=false;
   if (lesson) $('#question').textContent=hint?model.hint.text:model.message ||
     (danger && exercise.match?describeAttack(danger):model.objective);
-  $('#notice').textContent=demo && !model.complete?model.message:'';
+  $('#notice').textContent=!lens && demo && !model.complete?model.message:'';
   $('#notice').hidden=mode==='walk';
   $('#guide').hidden=!!$('#notice').textContent && mode!=='walk';
   $('#answers').replaceChildren();
@@ -197,28 +227,33 @@ function refresh(animate=false) {
   $('#next').hidden=!(lesson && model.complete && index<exercises.length-1);
   $('#forward').hidden=!$('#next').hidden;
   headings(danger);
-  const map=lens?coverage(model.chess,filter,inspected):null;
-  if (map) {
-    $('#arrows').innerHTML=map.svg;
+  const map=lens?coverage(model.chess,filter,inspected):
+    !showThreat && pawnMistake(model)?pawnReach(model.chess,model.selected):null;
+  if (map) $('#arrows').innerHTML=map.svg; else drawAttacks(danger);
+  if (lens) {
     $('#inspector').textContent=map.summary;
     for (const b of all('[data-side]')) b.setAttribute('aria-pressed',String(b.dataset.side===filter));
-  } else drawAttacks(danger);
+  }
   $('#undo').disabled=!model.canUndo;
   $('#redo').disabled=!model.canRedo;
   $('#restart').disabled=!model.canUndo && !model.canRedo && !model.selected && !model.message;
   $('#turn').textContent=danger?warning(danger):model.complete?'已完成':side(model.chess.turn())+'方走棋';
   $('#turn').classList.toggle('black',model.chess.turn()==='b');
+  $('#turn').classList.toggle('done',model.complete);
   const highlights=lens?new Map():lights();
+  const passed=!lens && !lesson && model.passedSquare;
   for (const tile of all('#flat button')) {
     const s=tile.dataset.square;
     tile.className=tile.dataset.base+' '+(highlights.get(s) || '');
     const checked=s===danger?.king;
     tile.classList.toggle('in-check',checked);
     tile.classList.toggle('inspected',lens && s===inspected);
+    tile.classList.toggle('passed',s===passed);
     const p=model.chess.get(s);
     const label=s+(p?' '+side(p.color)+names[p.type]:' 空格')+(checked?(danger.mate?'，將死':'，被將軍'):'');
     const seen=map?.controls.get(s);
-    tile.setAttribute('aria-label',label+(seen?'，受 '+seen.map(p=>p.from).join('、')+' 控制':highlights.get(s)==='legal'?'，可以走':''));
+    tile.setAttribute('aria-label',label+(s===passed?'，過路兵攔截格':'')+(highlights.get(s)==='illegal'?'，這步走不了':
+      seen?'，受 '+seen.map(p=>p.from).join('、')+' 控制':highlights.get(s)==='legal'?'，可以走':''));
     tile.setAttribute('aria-pressed',String(lens?s===inspected:model.selected===s||model.marks.includes(s)));
     const art = tile.querySelector('img');
     if (!p) art?.remove();
@@ -230,10 +265,11 @@ function refresh(animate=false) {
     }
     const dot=$('#map [data-square="'+s+'"]');
     dot.classList.toggle('in-check',checked);
-    dot.setAttribute('aria-label','站到 '+label);
+    dot.classList.toggle('focused',lens && s===inspected);
+    dot.setAttribute('aria-label',(lens?'查看 ':'站到 ')+label);
     if (p) dot.dataset.color=p.color; else delete dot.dataset.color;
   }
-  world?.update(model,highlights,animate,viewpoint(),magic,demo && demoKey);
+  world?.update(model,highlights,animate,viewpoint(),magic,demo && demoKey,{map,lens,passed});
 }
 
 function tap(square, promotion) {
@@ -264,7 +300,7 @@ function setupSquares() {
       (rank===1||rank===8?'<small class="file r'+rank+'">'+file+'</small>':'');
     const dot=tile.cloneNode();
     tile.onclick=()=>tap(s);
-    dot.onclick=()=>world?.relocate(s);
+    dot.onclick=()=>lens?tap(s):world?.relocate(s);
     $('#flat').append(tile);
     $('#map').append(dot);
   }
@@ -274,7 +310,7 @@ function onWalk({square,bearing}) {
   $('#location').textContent=square+' · '+(p?side(p.color)+(p.type==='k'?'王':names[p.type])+'視角':'點格子換位置');
   const v=viewpoint();
   const prompt=!model.selected && v?.[0]===square ? v[2] : '';
-  $('#walkPrompt').hidden=!prompt;
+  $('#walkPrompt').hidden=lens || !prompt;
   $('#walkPrompt').textContent=prompt;
   $('#map .current')?.classList.remove('current');
   $('#map [data-square="'+square+'"]').classList.add('current');
@@ -282,7 +318,6 @@ function onWalk({square,bearing}) {
 }
 function change(view,reset=false) {
   if (fallback && view!=='flat') return;
-  if (lens && view!=='flat') {lens=false;refresh();}
   mode=view;
   headings();
   document.body.dataset.view=view;
@@ -292,7 +327,7 @@ function change(view,reset=false) {
   $('#notice').hidden=view==='walk';
   $('#guide').hidden=!!$('#notice').textContent && view!=='walk';
   for (const b of buttons) b.setAttribute('aria-pressed',String(b.dataset.mode===view));
-  $('#guide').innerHTML=icon('drag')+(view==='walk'?'拖曳環顧　·　點棋格或按方向鍵移動':'拖曳旋轉　·　點棋走一步');
+  updateGuide();
   world?.change(mode,reset);
   if (!world && mode!=='flat') ensureWorld();
 }
@@ -334,8 +369,6 @@ for (const l of lessons) {
 }
 function openLens() {
   if (exercise?.choice && !model.complete) return;
-  if (!lens) returnView=mode;
-  if (mode!=='flat') change('flat');
   lens=true;
   inspected=null;
   filter='both';
@@ -344,12 +377,22 @@ function openLens() {
 function closeLens() {
   lens=false;
   refresh();
-  if (returnView!=='flat') change(returnView);
 }
-$('#coverage').onclick=openLens;
+$('#coverage').onclick=$('#walkCoverage').onclick=openLens;
 $('#leaveLens').onclick=closeLens;
+$('#home').onclick=()=>{if (lens) closeLens()};
 for (const b of all('[data-side]')) b.onclick=()=>{filter=b.dataset.side;refresh()};
-for (const [key,label] of Object.entries({walk:'走兩格',p:'兵',r:'車',n:'馬',b:'主教',q:'皇后',k:'國王'})) {
+for (const item of pawnLessons) {
+  const button=document.createElement('button');
+  button.textContent=item.name;
+  button.dataset.drill=item.id;
+  button.onclick=()=>{
+    sessions.delete(item.id);
+    if (practice===item) route(); else location.hash=item.id;
+  };
+  $('#practice').append(button);
+}
+for (const [key,label] of Object.entries({walk:'衝兩格',p:'兵',r:'車',n:'馬',b:'主教',q:'皇后',k:'國王'})) {
   const b=document.createElement('button');
   b.dataset.sample=key;
   b.textContent=label;
@@ -368,15 +411,16 @@ function onFilm(frame,paused=false) {
   if (!frame) return;
   const {player,victim,type,t}=frame;
   const who=p=>side(p.name[0])+names[p.name[1]];
-  let title=titles.walk,sub=who(player)+'　'+frame.from+' → '+frame.to;
+  const [headline,explain]=captions(frame);
+  let title=headline,sub=who(player)+'　'+frame.from+' → '+frame.to;
   if (victim) {
-    title=titles[type];
+    if (type==='p' && t>.32 && !frame.enPassant) title='斜刺'+frame.flank+'前方';
     sub=t<.14?who(victim)+'視角':t<.28?who(player)+'視角':who(player)+'  ×  '+who(victim);
-  } else if (frame.length===2) {
+  } else if (frame.sprint) {
     const midway=frame.from[0]+((Number(frame.from[1])+Number(frame.to[1]))/2);
-    title=t<.5?'前進第一格':'前進第二格';
     sub=who(player)+'　'+frame.from+' → '+midway+' → '+frame.to;
   }
+  if ($('#filmLesson').textContent!==explain) $('#filmLesson').textContent=explain;
   if ($('#filmTitle small').textContent!==sub) $('#filmTitle small').textContent=sub;
   if ($('#filmTitle strong').textContent!==title) $('#filmTitle strong').textContent=title;
   const label=paused?'繼續':'暫停';
@@ -482,9 +526,9 @@ async function ensureWorld() {
   if (loading || fallback) return;
   loading=true;
   try {
-    const {createWorld}=await import('./world.js?v=realm-4');
+    const {createWorld}=await import('./world.js?v=realm-5.1');
     world=await createWorld($('#world'),$('#stage'),tap,onWalk,problem,onFilm);
-    world.update(model,lights(),false,viewpoint(),magic,demo && demoKey);
+    refresh();
     if (mode!=='orbit') change(mode);
     if (demo) playDemo();
   } catch (error) {

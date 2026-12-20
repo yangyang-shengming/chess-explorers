@@ -27,9 +27,20 @@ export function duelShot(frame,aspect) {
       fov:reverse?40:38, exit:0,
     };
   }
+  if (type==='p' && t<.46) {
+    // Read the diagonal from behind the pawn before cutting to the
+    // weapon side. Black's left and right are reversed in world space.
+    const back=player.name[0]==='w'?1:-1;
+    const x=mix(a.x,frame.b.x,.5), z=mix(a.z,frame.b.z,.48);
+    const scale=mix(1.08,1,step(t,.28,.46))/portrait;
+    return {
+      position:[x, .38+2.62*scale, z+back*1.64*scale],
+      look:[x,.38,z],fov:44,exit:0,
+    };
+  }
 
-  // Track the midpoint of the two bodies. Film the sword arm of a pawn
-  // from the opposite flank, where the shield won't hide the blade.
+  // Preserve the pawn's screen direction across the camera cut. A
+  // right-hand capture should still go to the right in the profile shot.
   const rise=step(t,.28,.48), recoil=step(t,.61,.69), settle=step(t,.67,.87);
   const melee='pnk'.includes(type);
   const pan=melee ? .52 : .49+.23*step(t,.49,.655);
@@ -41,7 +52,7 @@ export function duelShot(frame,aspect) {
   const yaw=mix(-.44,.21,rise)+.32*settle;
   const shake=t<.62?0:.052*Math.sin((t-.62)*155)*Math.exp(-27*(t-.62));
   const radius=track*(1+.08*recoil-.045*rise);
-  const flank=(type==='p'?-1:1)*Math.cos(yaw);
+  const flank=(frame.flank==='左'?-1:1)*Math.cos(yaw);
   const offX=Math.sin(yaw)*dx-flank*dz,offZ=Math.sin(yaw)*dz+flank*dx;
   const lift=step(t,.35,.51)*(1-step(t,.55,.655));
   const aimY=mix({n:1+.32*lift,k:1.02,b:1.1,q:.96,r:.84,p:.7}[type],.59,settle);
@@ -53,12 +64,14 @@ export function duelShot(frame,aspect) {
 
 // A low travelling camera keeps the pawn's feet and the next rank in frame.
 export function marchShot(frame,aspect) {
-  const {a,b,t,player}=frame;
+  const {a,b,t,player,sprint}=frame;
   const dz=Math.sign(b.z-a.z);
   const x=player.position.x,z=player.position.z;
-  const distance=2.65/Math.min(1,aspect/.88);
+  const speed=sprint ? step(t,.09,.3)*(1-step(t,.7,.91)) : 0;
+  const distance=(2.65+.12*speed)/Math.min(1,aspect/.88);
+  const lead=-dz*.19*speed;
   return {
-    position:[x+dz*distance*.94,.5+.2*distance,z+dz*distance*.34],
-    look:[x,.45,z+dz*.2], fov:38, exit:1-step(t,0,.12)+step(t,.88,1),
+    position:[x+dz*distance*.94,.5+(.2-.08*speed)*distance,z+dz*distance*.34+lead],
+    look:[x,.45,z+dz*.2+lead], fov:38, exit:1-step(t,0,.12)+step(t,.88,1),
   };
 }

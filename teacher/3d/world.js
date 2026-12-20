@@ -1,12 +1,14 @@
 import {createPieces} from './pieces.js?v=realm-1';
 import {createBoard} from './board.js?v=realm-1';
-import {createRegalia} from './regalia.js?v=realm-4';
+import {createRegalia} from './regalia.js?v=realm-5';
+import {breath,restPose} from './idle.js?v=realm-5';
+import {createAttackOverlay} from './lines3d.js?v=realm-5';
 import {createShatter} from './shatter.js?v=realm-4';
-import {actionFor,enact} from './motion.js?v=realm-4';
+import {actionFor,enact,sprint} from './motion.js?v=realm-5';
 import {clamp, eye, home, panorama, point, squareAt, step, walkHome} from './camera.js?v=realm-1';
 
-import {createSpells} from './spells.js?v=realm-4';
-import {duelShot,marchShot} from './cinema.js?v=realm-4';
+import {createSpells} from './spells.js?v=realm-5';
+import {duelShot,marchShot} from './cinema.js?v=realm-5';
 
 function loadEngine() {
   // Use the same MIT-licensed Three.js build as the insect workshop.
@@ -29,7 +31,7 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost, onFilm) 
   const pieces = new T.Group(), marks = new T.Group();
   const make = createPieces(T);
   const decorate = createRegalia(T);
-  let models = new Map(), shatter, spells, action, demo=false;
+  let models = new Map(), shatter, spells, action, demo=false, overlay, inspecting=false;
   const portraitLight=new T.PointLight(0xffebcf,0,5);
   scene.add(portraitLight);
   scene.add(createBoard(T), pieces, marks);
@@ -93,21 +95,43 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost, onFilm) 
   alertTexture.colorSpace=T.SRGBColorSpace;
   const alertIcon=new T.Sprite(new T.SpriteMaterial({map:alertTexture,depthWrite:false,toneMapped:false}));
   alertIcon.scale.setScalar(.44);
+  const cross=document.createElement('canvas');
+  cross.width=cross.height=96;
+  const pen=cross.getContext('2d');
+  pen.fillStyle='#c72536';
+  pen.strokeStyle='#fff7df';
+  pen.lineWidth=6;
+  pen.beginPath(); pen.arc(48,48,43,0,Math.PI*2); pen.fill(); pen.stroke();
+  pen.beginPath();
+  pen.lineCap='round'; pen.lineWidth=10;
+  pen.moveTo(32,32); pen.lineTo(64,64);
+  pen.moveTo(64,32); pen.lineTo(32,64);
+  pen.stroke();
+  const noEntry=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(cross),depthTest:false,depthWrite:false,toneMapped:false}));
+  noEntry.scale.setScalar(.44);
+  noEntry.renderOrder=25;
+  const gate=new T.Mesh(new T.RingGeometry(.29,.38,4).rotateX(-Math.PI/2),
+    new T.MeshBasicMaterial({color:0x08a7cc,depthWrite:false}));
   const paints = {};
-  for (const [key, color, opacity] of [['legal',0x13af94,1],['lit',0xffb51e,1],['marked',0x24dfb0,1],['last',0xffc05c,.45],['selected',0xffcc52,.95]]) {
+  for (const [key, color, opacity] of [['legal',0x13af94,1],['lit',0xffb51e,1],['marked',0x24dfb0,1],['last',0xffc05c,.45],['selected',0xffcc52,.95],['illegal',0xf12d42,1]]) {
     paints[key] = new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:false});
   }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const ray = new T.Raycaster(), floor = new T.Plane(new T.Vector3(0,1,0),0);
   let mode = 'orbit', orbit = home(), walk, width, height, current, layout, lookout;
-  let frame=0, travel, jump;
+  let frame=0, travel, jump, restTimer, lost=false;
   const sky = document.querySelector('.sky');
   const gaze = new T.Vector3(), goalLook = new T.Vector3();
   let placement='';
   const defaultOrbit=()=>demo==='n'?{angle:.32,elevation:.6,zoom:1}:home();
   const draw = () => {
-    if (!frame && mode!=='flat') frame = requestAnimationFrame(render);
+    if (!frame && !lost && mode!=='flat' && !document.hidden) frame = requestAnimationFrame(render);
   };
+  function resetPoses() {
+    for (const model of models.values()) restPose(model,0);
+  }
+  reduce.addEventListener('change',()=>{ if (!action) resetPoses(); draw(); });
+  document.addEventListener('visibilitychange',draw);
   function cameraPose() {
     const vertical = width<height && layout.height>layout.width*.8;
     const view = vertical ? {...orbit,angle:orbit.angle+.22,elevation:clamp(orbit.elevation+.28,.15,1.48)} : orbit;
@@ -159,12 +183,15 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost, onFilm) 
       camera.setViewOffset(width,height,goal.offsetX*exit,goal.offsetY*exit,width,height);
     } else camera.setViewOffset(width,height,0,0,width,height);
     marks.visible=!victim || t>.86;
+    gate.visible=!frame.sprint;
     // Keep a clear sightline in a crowded position. During a march, only
     // hide the pieces between the tracking camera and the pawn.
+    // In the overhead shot, show why the pawn must strike around its shield.
+    const guarded=victim && frame.type==='p' && t>=.28 && t<.46 && frame.from[0]+frame.to[1];
     for (const child of pieces.children) {
       const inFront=!victim && (child.position.x-frame.a.x)*(shot.position[0]-frame.a.x)>0
         && Math.abs(child.position.z-player.position.z)<1.6;
-      child.visible=child===player || child===player.userData.contact ||
+      child.visible=child===player || child===player.userData.contact || child.userData.square===guarded ||
         (victim ? t>.86 : !inFront || exit>.58);
     }
     if (player!==models.get(frame.to)) models.get(frame.to).visible=false;
@@ -174,7 +201,8 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost, onFilm) 
   }
   function render(now) {
     frame=0;
-    if (mode==='flat') return;
+    clearTimeout(restTimer);
+    if (mode==='flat' || lost || document.hidden) return;
     if (travel) {
       const {start,duration,goal,pos,rotation,fov,offsetX,offsetY,crossing} = travel;
       const t=duration?clamp((now-start)/duration,0,1):1;
@@ -217,15 +245,24 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost, onFilm) 
     }
     if (jump) {
       const {piece,from,to,start}=jump;
-      const t=clamp((now-start)/(piece.name[1]==='p'?460*Math.abs(to.z-from.z):310),0,1), u=t*t*(3-2*t);
       const foot=piece.name[1]==='p';
-      const beat=foot && Math.abs(to.z-from.z)===2 ? (Math.floor(t*2)+(t*2%1)**2*(3-2*(t*2%1)))/2 : u;
+      const dash=foot && Math.abs(to.z-from.z)===2;
+      const t=clamp((now-start)/(dash?690:foot?460:310),0,1);
+      const beat=dash?sprint(t).advance:t*t*(3-2*t);
       piece.position.set(from.x+(to.x-from.x)*beat, foot?0:.32*Math.sin(t*Math.PI),from.z+(to.z-from.z)*beat);
+      piece.userData.contact.position.set(piece.position.x,.003,piece.position.z);
       renderer.shadowMap.needsUpdate=true;
       if (t===1) jump=null;
     }
+    if (!action && !reduce.matches) {
+      for (const [square,piece] of models) {
+        if (piece.visible && piece!==jump?.piece) restPose(piece,breath(square,now/1000));
+      }
+    }
     renderer.render(scene,camera);
     if (travel || jump || (action && !action.paused)) draw();
+    // Idle poses only need a modest refresh rate and no shadow map rebuild.
+    else if (!reduce.matches && !action) restTimer=setTimeout(draw,48);
   }
   function resize() {
     if (mode==='flat') return;
@@ -270,6 +307,7 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost, onFilm) 
     if (film) {
       portraitLight.intensity=0;
       marks.visible=true;
+      gate.visible=true;
       showPieces();
       onFilm(null);
       if (layout && mode==='orbit') {
@@ -283,12 +321,20 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost, onFilm) 
     }
     if (jump) {
       jump.piece.position.set(jump.to.x,0,jump.to.z);
+      jump.piece.userData.contact.position.set(jump.to.x,.003,jump.to.z);
       jump=null;
     }
   }
-  function update(model,lights,animate=false,viewpoint,magic=false,showDemo=false) {
+  function update(model,lights,animate=false,viewpoint,magic=false,showDemo=false,{map,lens,passed}={}) {
     current=model;
     lookout=viewpoint;
+    inspecting=!!lens;
+    if (inspecting && (action || jump)) finishAction();
+    if (map && !overlay) {
+      overlay=createAttackOverlay(T);
+      scene.add(overlay.group);
+    }
+    overlay?.update(map ?? null);
     if (demo!==showDemo) {
       demo=showDemo;
       orbit=defaultOrbit();
@@ -297,6 +343,7 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost, onFilm) 
     const next=model.chess.fen().split(' ')[0]+(magic?'*':'');
     if (placement!==next) {
       finishAction();
+      resetPoses();
       const moving=animate && !reduce.matches && mode==='orbit' && model.lastMove;
       const attack=moving && magic && actionFor(moving,models);
       const previous=models;
@@ -348,8 +395,14 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost, onFilm) 
     marks.clear();
     const danger=model.visibleDanger;
     if (danger) marks.add(at(halo,danger.king,.002),at(alertIcon,danger.king,1.93));
+    if (passed) marks.add(at(gate,passed,.013));
     for (const [square,key] of lights) {
       if (square===danger?.king && key==='last') continue;
+      if (key==='illegal') {
+        const target=model.chess.get(square);
+        const height=!target ? .12 : target.type==='p' ? .97 : 1.42;
+        marks.add(at(noEntry,square,height));
+      }
       const shape = key==='last'?plane:key==='legal'&&!model.chess.get(square)?spot:ring;
       marks.add(at(new T.Mesh(shape,paints[key]),square,.009));
     }
@@ -396,7 +449,7 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost, onFilm) 
     const ground=ray.ray.intersectPlane(floor,new T.Vector3());
     const square=piece?.userData.square || (ground && squareAt(ground.x,ground.z));
     if (!square) return;
-    if (mode==='walk') relocate(square); else onPick(square);
+    if (mode==='walk' && !inspecting) relocate(square); else onPick(square);
   }
   const pointers=new Map();
   let dragged=false;
@@ -440,7 +493,13 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost, onFilm) 
     e.preventDefault();
     zoom(Math.exp(-clamp(e.deltaY,-130,130)*.0011));
   },{passive:false});
-  canvas.addEventListener('webglcontextlost',onLost,{once:true});
+  canvas.addEventListener('webglcontextlost',()=>{
+    lost=true;
+    clearTimeout(restTimer);
+    observer.disconnect();
+    document.removeEventListener('visibilitychange',draw);
+    onLost();
+  },{once:true});
   const observer=new ResizeObserver(resize);
   observer.observe(area);
   observer.observe(canvas);

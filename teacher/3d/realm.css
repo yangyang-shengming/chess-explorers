@@ -122,8 +122,8 @@ footer { background:linear-gradient(transparent,#02081c80) }
   font-size:min(5.1vw,102px);
   background-image:linear-gradient(#fffef5 20%,#ffdfd2 55%,#ff9287 94%);
 }
-#example,#leaveExample { color:var(--gold); font-weight:700; gap:3px }
-#example svg {width:17px}
+#example,#leaveExample,#pawnLesson { color:var(--gold); font-weight:700; gap:3px }
+#example svg,#pawnLesson svg {width:17px}
 #threat svg {margin:0}
 .modes { display:flex; padding:5px; gap:2px }
 .modes button { min-height:44px; font-weight:600; padding:0 clamp(15px,1.6vw,34px); border-radius:30px; color:#e7edff }
@@ -145,7 +145,7 @@ footer { background:linear-gradient(transparent,#02081c80) }
 #pick { color:#e6eefc; text-decoration:underline; text-underline-offset:5px }
 body[data-view="walk"] .sky::after { opacity:.45 }
 body[data-view="walk"] main { display:block }
-body[data-view="walk"] :is(#brief,#turnTools),body:not([data-view="orbit"]) .camera { visibility:hidden }
+body[data-view="walk"] #turnTools > button,body:not([data-view="orbit"]) .camera { visibility:hidden }
 body[data-view="walk"] #brief,body[data-view="walk"] #stage { display:none }
 body[data-view="walk"] #guide { left:50%; right:auto; transform:translateX(-50%); width:max-content; padding:5px 13px; border-radius:20px; background:#060f27b8; color:#fff }
 body[data-view="walk"] #notice { left:50% }
@@ -292,7 +292,7 @@ dialog h2 { font:800 clamp(22px,2vw,30px)/1.5 var(--serif) }
   #stage { margin:8px 2vw; flex:1; width:96% }
   .under-attack:not(.lesson) h1 { font-size:clamp(28px,9vw,56px) }
   body[data-view="flat"] main { padding-bottom:0 }
-  #example,#leaveExample { font-size:14px }
+  #example,#leaveExample,#pawnLesson { font-size:14px }
   #guide { left:0; right:0; font-size:13px; bottom:0 }
   #notice { left:50%; top:auto; bottom:-4px; max-width:94%; width:max-content; padding:8px 12px; font-size:14px; z-index:1 }
   footer { grid-template-columns:1fr auto; grid-template-rows:44px 56px; padding-bottom:14px }

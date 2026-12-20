@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a122c">
   <title>棋盤王國｜棋盤探險隊</title>
-  <link rel="stylesheet" href="./realm.css?v=realm-4">
-  <link rel="stylesheet" href="./controls.css?v=realm-4">
+  <link rel="stylesheet" href="./realm.css?v=realm-5">
+  <link rel="stylesheet" href="./controls.css?v=realm-5">
   <link rel="stylesheet" href="./tour.css?v=realm-4">
   <script type="module">
     if (!location.hash) location.replace('../');
-    else import('./classroom.js?v=realm-4');
+    else import('./classroom.js?v=realm-5.1');
   </script>
 </head>
 <body data-view="orbit">
@@ -39,7 +39,12 @@
   <main>
     <section id="brief">
       <div class="chapter"><span>3D 互動教室</span></div>
-      <h1>棋盤王國</h1>
+      <div id="headline">
+        <span id="standard" aria-hidden="true" hidden><img alt=""></span>
+        <h1>棋盤王國</h1>
+      </div>
+      <div id="practice" hidden role="group" aria-label="小兵練習"></div>
+      <div id="feedback" hidden></div>
       <p id="question" aria-live="polite">如果你和小兵一樣高，<br>還能一眼找到國王嗎？</p>
       <div id="answers"></div>
       <div id="demoChoices" hidden role="group" aria-label="選擇魔法示範"></div>
@@ -49,6 +54,7 @@
         <button id="enter" class="gold"><i data-icon="walk"></i>踏上棋盤<i data-icon="arrow"></i></button>
         <a id="example" hidden href="#check">將軍示範<i data-icon="right"></i></a>
         <a id="leaveExample" hidden href="#start">回原棋盤</a>
+        <a id="pawnLesson" hidden href="#block">小兵練習<i data-icon="right"></i></a>
         <button id="preview" hidden class="gold"><i data-icon="play"></i>示範吃子</button>
         <button id="replay" hidden class="gold"><i data-icon="restart"></i>再看一次</button>
         <a id="leaveDemo" hidden href="#start">回原棋盤</a>
@@ -68,7 +74,7 @@
         <button data-side="both">雙方</button><button data-side="w">白方</button><button data-side="b">黑方</button>
       </div>
       <p id="inspector" aria-live="polite"></p>
-      <p id="lensHelp">箭頭指向攻擊方向，圓點是控制格。<br>包含保護己方的格子，未必能走。</p>
+      <p id="lensHelp">圓點是控制格，箭頭指向攻擊方向。<br>保護同伴也會畫線，和綠色落點不同。</p>
       <button id="leaveLens" class="gold"><i data-icon="left"></i>回到走棋</button>
     </section>
     <div id="stage">
@@ -79,6 +85,7 @@
     <div id="notice" role="status"></div>
     <div id="walkPrompt" hidden></div>
     <div id="walkPanel" hidden>
+      <button id="walkCoverage"><i data-icon="coverage"></i>顯示全場攻擊線</button>
       <div id="location"></div>
       <div id="map" aria-label="點格子換位置"></div>
     </div>
@@ -104,6 +111,7 @@
   </footer>
   <section id="film" hidden aria-label="魔法對戰播放控制">
     <div id="filmTitle"><small></small><strong></strong></div>
+    <div id="filmLesson"></div>
     <div id="filmBar">
       <button id="pauseFilm" class="glass">暫停</button>
       <button id="skipFilm" class="glass">跳過<i data-icon="right"></i></button>

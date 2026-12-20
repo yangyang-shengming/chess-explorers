@@ -520,7 +520,7 @@ export function createRegalia(T) {
     return Object.entries(parts).map(([finish, items]) => [finish, batch(items)]);
   }
 
-  function infantryRig(meshes) {
+  function infantryRig(meshes, piece) {
     // All the armour shares a single set of rigid joints. Matrices map bind
     // positions to the current pose in piece-local space, independently of
     // where the camera or the move animation has placed the parent group.
@@ -543,42 +543,74 @@ export function createRegalia(T) {
     }
     const angle = (y, z) => Math.atan2(z, y);
     const smooth = t => t * t * (3 - 2 * t);
+    const ease = (t,a,b) => smooth(Math.max(0,Math.min(1,(t-a)/(b-a))));
     const limb2 = 108 ** 2 + 64 ** 2;
-    return (phase, action, gait) => {
+    const armor = piece.children.filter(m => m.isMesh && !m.isSkinnedMesh);
+    const twist = new T.Matrix4();
+    function turnHand(id, yaw, x, z) {
+      const c = cos(yaw), s = sin(yaw);
+      twist.makeRotationY(yaw).setPosition(((1-c)*x-s*z)/1000,0,((1-c)*z+s*x)/1000);
+      bones[id].matrix.premultiply(twist);
+    }
+    // The emissive point follows the actual sword even during a turn.
+    piece.userData.bladePoint = (p,tip) => p.set(-.245,tip ? .736 : .37,-.13)
+      .applyMatrix4(bones[6].matrix).applyQuaternion(piece.quaternion).add(piece.position);
+    return (phase, action, gait, breath=0) => {
       const walk = phase > 0 && phase < 1 ? sin(tau * phase) : 0;
-      const wind = action < .43 ? smooth(action / .43) : 0;
-      const cut = action < .43 ? 0 : action < .62 ? smooth((action - .43) / .19) : 1;
-      const settle = action < .62 ? 1 : smooth((1 - action) / .38);
-      const prepare = action < .43 ? wind : 1 - cut;
-      const hit = cut * settle;
+      const run = gait?.run ?? 0;
+      const brace = ease(action,.28,.38)*(1-ease(action,.43,.56));
+      const thrust = ease(action,.45,.62)*(1-ease(action,.66,.8));
+      const aim = ease(action,.36,.50)*(1-ease(action,.70,.85));
+      const hipY = 273 + 10*breath + run*(-42+29*Math.abs(gait?.lift??0)) - 19*brace - 22*thrust;
+      const tilt = .037*breath - .31*run + .06*brace - .13*thrust;
+      pivot(0,tilt,273,12,hipY,12);
+      // The torso, helm and both arms tilt as one, independently of the
+      // inverse kinematics below the belt. Boots stay on the floor.
+      for (const mesh of armor) {
+        mesh.rotation.x=tilt;
+        mesh.position.setFromMatrixPosition(bones[0].matrix);
+      }
       for (const side of [-1, 1]) {
         const id = side < 0 ? 1 : 7;
         // Solve the two equal leg links from the desired sole position. The
         // stance foot stays on y=0 while its partner clears the ground.
         const step = side * (gait?.reach ?? walk);
         const lift = gait ? Math.max(0, side * gait.lift) : Math.max(0, step) ** 2;
-        const ankleY = 57 + 92 * lift, ankleZ = 12 - (gait ? 125 : 78) * step;
-        const dy = ankleY - 273, dz = ankleZ - 12;
+        const ankleY = 57 + (92 + 44*run) * lift;
+        const ankleZ = 12 + (gait?.side ? (gait.side===side ? gait.swingZ : gait.stanceZ) : -(gait ? 125 : 78)*step);
+        const dy = ankleY - hipY, dz = ankleZ - 12;
         const length2 = dy * dy + dz * dz;
-        const bend = Math.sqrt(limb2 / length2 - .25);
-        const ky = 273 + dy / 2 - dz * bend, kz = 12 + dz / 2 + dy * bend;
-        pivot(id, angle(ky - 273, kz - 12) - angle(-108, -64), 273, 12);
+        const bend = Math.sqrt(Math.max(0, limb2 / length2 - .25));
+        const ky = hipY + dy / 2 - dz * bend, kz = 12 + dz / 2 + dy * bend;
+        pivot(id, angle(ky - hipY, kz - 12) - angle(-108, -64), 273, 12,hipY,12);
         pivot(id + 1, angle(ankleY - ky, ankleZ - kz) - angle(-108, 64), 165, -52, ky, kz);
-        pivot(id + 2, -.10 * lift, 57, 12, ankleY, ankleZ);
+        const toe = -.10 + run*(1.1*(gait?.progress??0) - .92);
+        pivot(id + 2, toe * lift, 57, 12, ankleY, ankleZ);
 
         const sword = side < 0;
-        const swing = -.34 * step * (1 - hit);
-        const upper = swing + (sword ? -.72 * prepare + 1.21 * hit : .43 * prepare - .34 * hit);
-        const fore = swing + (sword ? 1.35 * prepare + .84 * hit : .38 * prepare - .33 * hit);
-        const wrist = sword ? .1 * swing + .21 * prepare - 1.30 * hit : .14 * swing;
+        const swing = -(.34+.36*run) * step * (1-aim);
+        const upper = swing + (sword ? -.65*aim + 2.12*thrust : .89*brace - .47*thrust);
+        const fore = .65*swing + .16*run + (sword ? 1.18*aim - .52*thrust : .52*brace - .26*thrust);
+        const wrist = sword ? .12*swing - 1.44*aim : .14*swing;
         const ey = 417 - 122 * cos(upper) - 12 * sin(upper);
         const ez = -122 * sin(upper) + 12 * cos(upper);
         const hy = ey - 12 * cos(fore) + 142 * sin(fore);
         const hz = ez - 12 * sin(fore) - 142 * cos(fore);
-        const reach = sword ? 56 * hit : 0;
+        const reach = sword ? 56 * thrust : -54 * brace;
         pivot(id + 3, upper, 417, 0, 417, 0, reach * .45);
         pivot(id + 4, fore, 295, 12, ey, ez, reach);
         pivot(id + 5, wrist, 283, -130, hy, hz, reach);
+        if (sword && aim) {
+          turnHand(id+5,-.43*aim,-245+reach,hz);
+        } else if (!sword && brace) {
+          // Tuck the elbow, keeping the face of the buckler square
+          // to the blocked file rather than turning it edge-on.
+          const yaw=1.13*brace;
+          turnHand(id+4,yaw,235+reach,ez);
+          turnHand(id+5,-yaw,245+reach,hz);
+          turnHand(id+5,yaw,235+reach,ez);
+        }
+        for (let i=id+3;i<=id+5;i++) bones[i].matrix.premultiply(bones[0].matrix);
       }
     };
   }
@@ -601,7 +633,8 @@ export function createRegalia(T) {
       if (mesh.morphTargetInfluences) moving.push(mesh);
       piece.add(mesh);
     }
-    const articulate = rigged.length ? infantryRig(rigged) : null;
+    const articulate = rigged.length ? infantryRig(rigged,piece) : null;
+    if (articulate) piece.userData.breathe = amount => articulate(0,0,null,amount);
     let phase = 0, action = 0, gait;
     piece.userData.stride = (t, feet) => {
       phase = t;

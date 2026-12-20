@@ -18,12 +18,13 @@ export function actionFor({from,to},previous) {
 }
 
 const ramp=(t,a,b)=>smooth(clamp((t-a)/(b-a),0,1));
-const contact={p:.65,n:.56,k:.79};
+const contact={p:.70,n:.56,k:.79};
 
 // The planted boot stays on one world coordinate for the whole step.
 // Two half steps at either end let both feet start and finish together.
-export function march(t,squares) {
-  const last=squares*4;
+export function march(t,squares=1) {
+  if (squares===2) return sprint(t);
+  const last=4;
   const steps=clamp(t,0,1)*(last+1);
   const planted=Math.min(last,Math.floor(steps));
   const u=steps-planted, side=planted%2 ? -1 : 1;
@@ -35,10 +36,35 @@ export function march(t,squares) {
   };
 }
 
+// Six fast footfalls. Integrate one acceleration / cruise / brake curve
+// across both squares. Unlike walking, the hips never slow at a footfall.
+export function sprint(t) {
+  t=clamp(t,0,1);
+  const edge=Math.min(t,1-t);
+  const half=edge<.2 ? edge*edge/.32 : (edge-.1)/.8;
+  const advance=t<=.5 ? half : 1-half;
+  const at=advance*6;
+  const plant=Math.round(at), side=plant%2 ? -1 : 1;
+  const u=plant===0 ? 2*at : plant===6 ? 2*at-11 : at-plant+.5;
+  const old=Math.max(0,plant-1), next=Math.min(6,plant+1);
+  const swing=old+(next-old)*smooth(u);
+  const lift=Math.sin(pi*u)**2;
+  const run=ramp(edge,0,.16);
+  return {advance,gait:{
+    run, side, lift:side*lift, progress:u,
+    // Offsets from the hips, in thousandths of one square.
+    stanceZ:(at-plant)*1000/3, swingZ:(at-swing)*1000/3,
+    reach:side*(swing-plant),
+  }};
+}
+
 function pose(type,t,length,capture) {
   const p={advance:0,height:0,lean:0,yaw:0,phase:0};
   if (!capture) {
-    if (type==='p') return {...p,...march(clamp((t-.12)/.76,0,1),Math.round(length))};
+    if (type==='p') {
+      const u=clamp((t-.12)/.76,0,1);
+      return {...p,...march(u,length)};
+    }
     p.advance=smooth(t);
     const arc=Math.sin(t*pi);
     if (type==='n') {p.height=1.52*arc;p.lean=-.24*Math.sin(t*2*pi);}
@@ -54,7 +80,7 @@ function pose(type,t,length,capture) {
   const thrust=Math.sin(pi*ramp(t,.45,.79));
   if (type==='p') {
     p.phase=(launch+follow)%1;
-    p.lean=-.14*wind+.23*thrust;
+    // Lean from the hips rather than tipping the whole pawn off its feet.
   } else if (type==='n') {
     p.height=1.19*Math.sin(pi*ramp(t,.44,.65))+.12*Math.sin(pi*follow);
     p.lean=-.29*wind+.28*thrust;
@@ -85,19 +111,34 @@ export function enact(T,scene,shatter,action,models,spells) {
   const turn=new T.Quaternion();
   const rook=castle && models.get(castle.to);
   const rookStart=rook && point(castle.from),rookEnd=rook && point(castle.to);
-  const duration=victim ? 4.5 : type==='p' ? 1.24*length : type==='n' ? 1 : .81;
-  const frame={a,b,from,to,target,type,player,victim,t:0,length};
+  const pawn=type==='p', dash=pawn && !victim && length===2;
+  const enPassant=!!victim && pawn && target.z!==b.z;
+  const flank=pawn && victim ? ((b.x-a.x)*(player.name[0]==='w'?1:-1)>0?'右':'左') : null;
+  const duration=victim ? 4.5 : dash ? 1.68 : pawn ? 1.24 : type==='n' ? 1 : .81;
+  const frame={a,b,from,to,target,type,player,victim,t:0,length,sprint:dash,progress:0,enPassant,flank};
+  let passed;
+  if (dash) {
+    passed=new T.Mesh(new T.RingGeometry(.29,.38,4).rotateX(-pi/2),
+      new T.MeshBasicMaterial({color:0x08bede,transparent:true,opacity:0,depthWrite:false}));
+    passed.position.set(a.x,.016,(a.z+b.z)*.5);
+    scene.add(passed);
+  }
   let shattered=false;
   if (victim) {
     scene.add(victim);
     victim.rotation.y=Math.atan2(dx,dz);
-    spells?.start(type,player.name[0],a,target);
+    spells?.start(type,player.name[0],a,target,b);
   }
   function move(piece,x,y,z) {
     piece.position.set(x,y,z);
     piece.userData.contact.position.set(x,.003,z);
   }
   function finish() {
+    if (passed) {
+      scene.remove(passed);
+      passed.geometry.dispose();
+      passed.material.dispose();
+    }
     if (victim) scene.remove(victim);
     if (promoting) {scene.remove(player);destination.visible=true;}
     spells?.clear();
@@ -112,10 +153,23 @@ export function enact(T,scene,shatter,action,models,spells) {
   function tick(seconds) {
     const t=frame.t=clamp(seconds/duration,0,1);
     const p=pose(type,t,length,!!victim);
-    const divert=victim?ramp(t,.66,.96):1;
-    move(player,a.x+dx*p.advance+(b.x-target.x)*divert,p.height,a.z+dz*p.advance+(b.z-target.z)*divert);
+    if (passed) passed.material.opacity=ramp(t,.16,.28)*(1-ramp(t,.89,1));
+    // En passant still travels diagonally to the passed square. Turn to
+    // intercept the adjacent pawn without ever moving sideways onto it.
+    if (enPassant) p.advance=.44*ramp(t,.45,impact)+.56*ramp(t,.69,.96);
+    frame.progress=p.advance;
+    move(player,a.x+(b.x-a.x)*p.advance,p.height,a.z+(b.z-a.z)*p.advance);
     if (promoting) destination.userData.contact.position.copy(player.userData.contact.position);
-    const face=victim?1-ramp(t,.8,1):smooth(Math.min(1,t/.19,(1-t)/.21));
+    let face=victim?1-ramp(t,.8,1):smooth(Math.min(1,t/.19,(1-t)/.21));
+    if (pawn && victim) {
+      // Face forward and bring the shield to centre before pivoting
+      // toward the selected diagonal. Preserve the opening eye contact.
+      face*=1-ramp(t,.28,.36)+ramp(t,.43,.56);
+      if (enPassant) {
+        const intercept=Math.min(.44,p.advance);
+        facing.setFromAxisAngle(new T.Vector3(0,1,0),Math.atan2(-dx*(1-intercept),(b.z-a.z)*intercept));
+      }
+    }
     player.quaternion.copy(start).slerp(facing,face).premultiply(turn.setFromAxisAngle(axis,p.lean));
     player.rotateY(p.yaw);
     player.userData.pose(type==='p' && !victim?0:t);
@@ -125,7 +179,7 @@ export function enact(T,scene,shatter,action,models,spells) {
       move(rook,rookStart.x+(rookEnd.x-rookStart.x)*smooth(u),1.6*Math.sin(u*pi),rookEnd.z);
     }
     if (victim) {
-      spells?.tick(t);
+      spells?.tick(t,player);
       if (t>=impact) {
         if (!shattered) {
           shatter.burst(victim,dx/length,dz/length);
