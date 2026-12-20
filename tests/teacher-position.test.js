@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { exercises } from '../course.js?v=realm-1';
-import { Position } from '../teacher/3d/position.js?v=realm-1';
+import { checkExample, Position } from '../teacher/3d/position.js?v=realm-1';
 
 const puzzle = (id) => exercises.find((item) => item.id === id);
 
@@ -184,11 +184,13 @@ test('自由示範與 8A 共用雙人規則，將死後可悔棋另走', () => {
     play(model, 'g2', 'g4');
     play(model, 'd8', 'h4');
     assert.equal(model.complete, true);
+    assert.deepEqual(model.danger, { king: 'e1', color: 'w', attackers: ['h4'], mate: true });
     assert.match(model.message, /黑方將死獲勝/);
     assert.doesNotMatch(model.message, /復盤|存入/);
     model.tap('e1');
     assert.equal(model.selected, null);
     model.undo();
+    assert.equal(model.danger, null);
     assert.deepEqual(model.lastMove, { from: 'g2', to: 'g4' });
     assert.equal(model.complete, false);
     play(model, 'b8', 'c6');
@@ -201,6 +203,7 @@ test('自由示範可判定逼和，重複局面依課程規則第五次才自�
   play(draw, 'f4', 'f5');
   assert.match(draw.message, /逼和/);
   assert.equal(draw.complete, true);
+  assert.equal(draw.danger, null);
   const repeat = new Position();
   for (let i = 1; i <= 4; i++) {
     play(repeat, 'g1', 'f3');
@@ -213,4 +216,91 @@ test('自由示範可判定逼和，重複局面依課程規則第五次才自�
   repeat.undo();
   play(repeat, 'f6', 'h5');
   assert.equal(repeat.complete, false);
+});
+
+test('白后在 a8 將軍，選取 e8 黑王和嘗試走入攻擊線都不解除警示', () => {
+  const model = new Position({ match: true, fen: '4k3/Q7/8/8/8/8/8/6K1 w - - 0 1' });
+  const check = { king: 'e8', color: 'b', attackers: ['a8'], mate: false };
+  assert.equal(model.danger, null);
+  play(model, 'a7', 'a8');
+  assert.deepEqual(model.danger, check);
+  model.tap('e8');
+  assert.equal(model.selected, 'e8');
+  assert.equal(model.message, '');
+  assert.deepEqual(model.danger, check);
+  model.tap('d8');
+  assert.equal(model.selected, 'e8');
+  assert.ok(model.message);
+  assert.deepEqual(model.danger, check);
+  model.tap('e7');
+  assert.equal(model.danger, null);
+  model.undo();
+  assert.deepEqual(model.danger, check);
+  model.undo();
+  assert.equal(model.danger, null);
+});
+
+test('3A 擋住將軍後白王解除警示，6B 過關後黑王仍被馬將軍', () => {
+  const rescue = new Position(puzzle('3A'));
+  const check = { king: 'e2', color: 'w', attackers: ['e8'], mate: false };
+  assert.deepEqual(rescue.danger, check);
+  play(rescue, 'c1', 'e3');
+  assert.equal(rescue.danger, null);
+  rescue.undo();
+  assert.deepEqual(rescue.danger, check);
+
+  const fork = new Position(puzzle('6B'));
+  play(fork, 'f3', 'g5');
+  assert.equal(fork.complete, true);
+  assert.equal(fork.message, puzzle('6B').success);
+  assert.deepEqual(fork.danger, { king: 'h7', color: 'b', attackers: ['g5'], mate: false });
+  fork.undo();
+  assert.equal(fork.danger, null);
+});
+
+test('判斷題區分逼和與將死，雙將能同時找出兩枚攻擊棋', () => {
+  assert.equal(new Position(puzzle('4B')).danger, null);
+  assert.deepEqual(new Position(puzzle('4C')).danger, {
+    king: 'h8', color: 'b', attackers: ['g7'], mate: true,
+  });
+  const double = new Position({ match: true, fen: '4k3/8/8/8/8/8/4B3/4R1K1 w - - 0 1' });
+  play(double, 'e2', 'b5');
+  assert.deepEqual(double.danger.attackers.sort(), ['b5', 'e1']);
+});
+
+test('4C 答對才顯示將死警示，答錯或復原時隱藏', () => {
+  const model = new Position(puzzle('4C'));
+  assert.equal(model.danger.mate, true);
+  assert.equal(model.visibleDanger, null);
+  model.answer('stalemate');
+  assert.equal(model.visibleDanger, null);
+  model.answer('mate');
+  assert.deepEqual(model.visibleDanger, model.danger);
+  model.undo();
+  assert.equal(model.visibleDanger, null);
+  assert.equal(model.danger.mate, true);
+});
+
+test('白后在 a8 將軍，黑后可從 d7 到 d8 或 c8 擋將，悔棋後恢復警示', () => {
+  const model = new Position(checkExample);
+  const check = { king: 'e8', color: 'b', attackers: ['a8'], mate: false };
+  assert.deepEqual(model.visibleDanger, check);
+  for (const to of ['d8', 'c8']) {
+    play(model, 'd7', to);
+    assert.equal(model.visibleDanger, null);
+    assert.equal(model.escapedCheck, true);
+    model.undo();
+    assert.equal(model.escapedCheck, false);
+    assert.equal(model.chess.fen(), checkExample.fen);
+    assert.deepEqual(model.visibleDanger, check);
+  }
+});
+
+test('第 75 回合自動和棋時，不會再提示下一方解將', () => {
+  const model = new Position({ match: true, fen: '4k3/Q7/8/8/8/8/8/6K1 w - - 149 76' });
+  play(model, 'a7', 'a8');
+  assert.ok(model.danger);
+  assert.equal(model.complete, true);
+  assert.match(model.message, /和棋/);
+  assert.equal(model.visibleDanger, null);
 });

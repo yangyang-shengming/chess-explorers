@@ -55,6 +55,39 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
   const plane = new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);
   const ring = new T.RingGeometry(.39,.455,48).rotateX(-Math.PI/2);
   const spot = new T.CircleGeometry(.145,32).rotateX(-Math.PI/2);
+  // A static red tile stays visible outside the gold selection ring.
+  const tile = document.createElement('canvas');
+  tile.width=tile.height=128;
+  const ink=tile.getContext('2d'), glow=ink.createRadialGradient(64,64,33,64,64,86);
+  glow.addColorStop(0,'#8e0625');
+  glow.addColorStop(.55,'#ff293e');
+  glow.addColorStop(1,'#c2052b');
+  ink.fillStyle=glow;
+  ink.fillRect(0,0,128,128);
+  ink.strokeStyle='#fff5d4';
+  ink.lineWidth=5;
+  ink.strokeRect(5,5,118,118);
+  const warning=new T.CanvasTexture(tile);
+  warning.colorSpace=T.SRGBColorSpace;
+  const halo=new T.Mesh(plane,new T.MeshBasicMaterial({map:warning,toneMapped:false}));
+  // A front-facing badge identifies the king even when the next rank hides its base.
+  const badge=document.createElement('canvas');
+  badge.width=badge.height=96;
+  const paint=badge.getContext('2d');
+  paint.arc(48,48,42,0,2*Math.PI);
+  paint.fillStyle='#c11630';
+  paint.fill();
+  paint.strokeStyle='#fff4dc';
+  paint.lineWidth=7;
+  paint.stroke();
+  paint.fillStyle='#fff';
+  paint.font='bold 70px Arial, sans-serif';
+  paint.textAlign='center';
+  paint.fillText('!',48,73);
+  const alertTexture=new T.CanvasTexture(badge);
+  alertTexture.colorSpace=T.SRGBColorSpace;
+  const alertIcon=new T.Sprite(new T.SpriteMaterial({map:alertTexture,depthWrite:false,toneMapped:false}));
+  alertIcon.scale.setScalar(.44);
   const paints = {};
   for (const [key, color, opacity] of [['legal',0x13af94,1],['lit',0xffb51e,1],['marked',0x24dfb0,1],['last',0xffc05c,.45],['selected',0xffcc52,.95]]) {
     paints[key] = new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:false});
@@ -167,6 +200,7 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
   }
   function showPieces() {
     const hidden = mode==='walk' && walk.square;
+    alertIcon.visible=mode==='orbit';
     for (const child of pieces.children) child.visible = child.userData.square!==hidden;
     renderer.shadowMap.needsUpdate=true;
     if (mode==='walk') onWalk(walk);
@@ -220,7 +254,10 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
       }
     }
     marks.clear();
+    const danger=model.visibleDanger;
+    if (danger) marks.add(at(halo,danger.king,.002),at(alertIcon,danger.king,1.93));
     for (const [square,key] of lights) {
+      if (square===danger?.king && key==='last') continue;
       const shape = key==='last'?plane:key==='legal'&&!model.chess.get(square)?spot:ring;
       marks.add(at(new T.Mesh(shape,paints[key]),square,.009));
     }

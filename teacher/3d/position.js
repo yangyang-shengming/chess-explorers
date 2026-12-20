@@ -1,5 +1,10 @@
 import { markTargets, matchOutcome, startPuzzle, tryMove } from '../../rules.js?v=realm-1';
 
+export const checkExample = {
+  match: true,
+  fen: 'Q3kbnr/p1pqpppp/8/5b2/8/8/PPP1PPPP/RNBQKBNR b KQk - 0 1',
+};
+
 export class Position {
   selected = null;
   targets = [];
@@ -48,20 +53,34 @@ export class Position {
     return this.#records.at(-1).move;
   }
 
+  get escapedCheck() {
+    return Boolean(this.lastMove && this.#records.at(-2)?.checked);
+  }
+
+  get danger() {
+    if (!this.chess.inCheck()) return null;
+    const color = this.chess.turn();
+    const [king] = this.chess.findPiece({ type: 'k', color });
+    const attackers = this.chess.attackers(king, color === 'w' ? 'b' : 'w');
+    return { king, color, attackers, mate: this.chess.isCheckmate() };
+  }
+
+  get visibleDanger() {
+    if (this.#exercise.choice && !this.complete) return null;
+    const danger = this.danger;
+    // An automatic draw can still leave a king in check, with no turn to play.
+    return this.#exercise.match && this.complete && !danger?.mate ? null : danger;
+  }
+
   // One record per successful action, including any automatic reply in the same step.
   #record(move = null, plies = 0) {
     this.#select(null);
-    const record = { fen: this.chess.fen(), move, plies };
+    const record = { fen: this.chess.fen(), move, plies, checked: this.chess.inCheck() };
     this.#records.push(record);
     if (this.#exercise.match) {
       const outcome = matchOutcome(this.chess, this.#records);
       this.complete = Boolean(outcome);
-      if (outcome) {
-        this.message = outcome.title + '。' + (outcome.result === 'draw' ? outcome.text : '');
-      } else {
-        const side = this.chess.turn() === 'w' ? '白方' : '黑方';
-        this.message = this.chess.inCheck() ? side + '被將軍。' : '';
-      }
+      this.message = outcome ? outcome.title + '。' + (outcome.result === 'draw' ? outcome.text : '') : '';
     }
     record.message = this.message;
   }
