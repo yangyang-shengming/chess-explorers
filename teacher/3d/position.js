@@ -1,0 +1,135 @@
+import { markTargets, matchOutcome, startPuzzle, tryMove } from '../../rules.js?v=realm-1';
+
+export class Position {
+  selected = null;
+  targets = [];
+  marks = [];
+  complete = false;
+  message = '';
+
+  #exercise;
+  #answers;
+  #records;
+  #moves = [];
+
+  constructor(exercise) {
+    this.#exercise = exercise ?? { match: true };
+    this.chess = startPuzzle(this.#exercise);
+    if (exercise?.mark) this.#answers = markTargets(this.chess, exercise);
+    this.#records = [];
+    this.#record();
+  }
+
+  get #stage() {
+    const { line } = this.#exercise;
+    return line ? line[Math.min(this.#records.length - 1, line.length - 1)] : this.#exercise;
+  }
+
+  get objective() {
+    if (this.#exercise.match) return '雙方輪流走棋。先點棋子，再點要走到的格子。';
+    return this.#stage.objective ?? this.#exercise.objective;
+  }
+
+  get hint() {
+    return this.#stage.hint ?? null;
+  }
+
+  #select(square) {
+    this.selected = square;
+    this.#moves = square ? this.chess.moves({ square, verbose: true }) : [];
+    this.targets = [...new Set(this.#moves.map(({ to }) => to))];
+  }
+
+  get canUndo() {
+    return this.#records.length > 1;
+  }
+
+  get lastMove() {
+    return this.#records.at(-1).move;
+  }
+
+  // One record per successful action, including any automatic reply in the same step.
+  #record(move = null, plies = 0) {
+    this.#select(null);
+    const record = { fen: this.chess.fen(), move, plies };
+    this.#records.push(record);
+    if (this.#exercise.match) {
+      const outcome = matchOutcome(this.chess, this.#records);
+      this.complete = Boolean(outcome);
+      if (outcome) {
+        this.message = outcome.title + '。' + (outcome.result === 'draw' ? outcome.text : '');
+      } else {
+        const side = this.chess.turn() === 'w' ? '白方' : '黑方';
+        this.message = this.chess.inCheck() ? side + '被將軍。' : '';
+      }
+    }
+    record.message = this.message;
+  }
+
+  undo() {
+    if (!this.canUndo) return;
+    const { plies } = this.#records.pop();
+    for (let i = 0; i < plies; i++) this.chess.undo();
+    if (this.#answers) this.marks.pop();
+    this.#select(null);
+    this.complete = false;
+    this.message = this.#records.at(-1).message;
+  }
+
+  answer(choiceId) {
+    const { choice, success, incomplete } = this.#exercise;
+    if (this.complete || !choice) return;
+    this.complete = choiceId === choice.correct;
+    this.message = this.complete ? success : incomplete;
+    if (this.complete) this.#record();
+  }
+
+  #mark(square) {
+    if (this.marks.includes(square)) return;
+    if (!this.#answers.has(square)) {
+      this.message = this.#exercise.incomplete;
+      return;
+    }
+    this.marks.push(square);
+    this.complete = this.marks.length === this.#answers.size;
+    this.message = this.complete ? this.#exercise.success : `找到 ${this.marks.length} / ${this.#answers.size} 格，再找下一格。`;
+    this.#record();
+  }
+
+  tap(square, promotion) {
+    if (this.complete || this.#exercise.choice || !/^[a-h][1-8]$/.test(square)) return;
+    if (this.#answers) return this.#mark(square);
+
+    const from = this.selected;
+    const stage = this.#stage;
+    const own = this.chess.get(square)?.color === this.chess.turn();
+    // 2E has specific feedback for trying to land on a friendly pawn.
+    if (own && !stage.feedback?.[from + square]) {
+      this.#select(from === square ? null : square);
+      this.message = '';
+      return;
+    }
+    if (!from) {
+      this.message = this.chess.turn() === 'w' ? '請先點一枚白棋。' : '請先點一枚黑棋。';
+      return;
+    }
+    if (!promotion && this.#moves.some((move) => move.to === square && move.promotion)) {
+      return 'promote';
+    }
+
+    const goal = this.#exercise.match ? { anyLegal: true } : stage;
+    const result = tryMove(this.chess, goal, from, square, promotion);
+    if (result.state !== 'success') {
+      this.message = result.text;
+      return;
+    }
+    if (this.#exercise.match) {
+      this.#record({ from, to: square }, 1);
+      return;
+    }
+    if (stage.reply) this.chess.move(stage.reply);
+    this.message = result.text;
+    this.complete = !stage.reply;
+    this.#record(stage.reply ?? { from, to: square }, stage.reply ? 2 : 1);
+  }
+}

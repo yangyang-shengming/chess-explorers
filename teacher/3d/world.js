@@ -1,0 +1,267 @@
+import {createPieces} from './pieces.js?v=realm-1';
+import {createBoard} from './board.js?v=realm-1';
+import {clamp, eye, home, panorama, point, squareAt, step, walkHome} from './camera.js?v=realm-1';
+
+function loadEngine() {
+  // Use the same MIT-licensed Three.js build as the insect workshop.
+  return new Promise((resolve,reject)=>{
+    const script = document.createElement('script');
+    script.src = new URL('../../vendor/three-r160.min.js?v=160',import.meta.url);
+    script.onload = () => resolve(window.InsectShelfThree160?.T);
+    script.onerror = reject;
+    document.head.append(script);
+  });
+}
+
+export async function createWorld(canvas, area, onPick, onWalk, onLost) {
+  const T = await loadEngine();
+  const renderer = new T.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(32,1,.035,300);
+  const pieces = new T.Group(), marks = new T.Group();
+  const make = createPieces(T);
+  scene.add(createBoard(T), pieces, marks);
+  scene.add(new T.HemisphereLight(0xfff6ef, 0xb6b9ed, 1.43));
+  const sun = new T.DirectionalLight(0xffead2,2.04);
+  sun.position.set(-4.5,8,3);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1536,1536);
+  Object.assign(sun.shadow.camera,{left:-6.5,right:6.5,top:6.5,bottom:-6.5,near:.1,far:21});
+  sun.shadow.normalBias=.012;
+  sun.shadow.bias=-.00027;
+  const rim = new T.DirectionalLight(0xffd595,2.1);
+  rim.position.set(5,2,-6);
+  const fill = new T.DirectionalLight(0x98bcff,1.05);
+  fill.position.set(6,2,2);
+  scene.add(sun,rim,fill);
+
+  // Soft contact occlusion under each base also grounds the pieces on low-end GPUs.
+  const shadow = document.createElement('canvas');
+  shadow.width=shadow.height=64;
+  const ctx = shadow.getContext('2d'), grad = ctx.createRadialGradient(32,32,0,32,32,32);
+  grad.addColorStop(0,'#030617ef');
+  grad.addColorStop(.58,'#03061799');
+  grad.addColorStop(1,'#03061700');
+  ctx.fillStyle=grad;
+  ctx.fillRect(0,0,64,64);
+  const shade = new T.MeshBasicMaterial({map:new T.CanvasTexture(shadow), transparent:true, depthWrite:false});
+  const plane = new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+  const ring = new T.RingGeometry(.39,.455,48).rotateX(-Math.PI/2);
+  const spot = new T.CircleGeometry(.145,32).rotateX(-Math.PI/2);
+  const paints = {};
+  for (const [key, color, opacity] of [['legal',0x13af94,1],['lit',0xffb51e,1],['marked',0x24dfb0,1],['last',0xffc05c,.45],['selected',0xffcc52,.95]]) {
+    paints[key] = new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:false});
+  }
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const ray = new T.Raycaster(), floor = new T.Plane(new T.Vector3(0,1,0),0);
+  let mode = 'orbit', orbit = home(), walk, width, height, current, layout, lookout;
+  let frame=0, travel, jump;
+  const sky = document.querySelector('.sky');
+  const gaze = new T.Vector3();
+  let placement='';
+  const draw = () => {
+    if (!frame && mode!=='flat') frame = requestAnimationFrame(render);
+  };
+  function cameraPose() {
+    const vertical = width<height && layout.height>layout.width*.8;
+    const view = vertical ? {...orbit,angle:orbit.angle+.22,elevation:clamp(orbit.elevation+.28,.15,1.48)} : orbit;
+    const p = mode==='walk' ? eye(walk,width/height) : panorama(view,layout,width,height);
+    const target = new T.PerspectiveCamera();
+    target.position.set(...p.position);
+    target.lookAt(...p.look);
+    return {...p, rotation:target.quaternion};
+  }
+  function fly(duration=0, crossing=false) {
+    if (mode==='flat') return;
+    const goal = cameraPose();
+    travel = {
+      start:performance.now(), duration:reduce.matches?0:duration, goal, crossing,
+      pos:camera.position.clone(), rotation:camera.quaternion.clone(), fov:camera.fov,
+      offsetX:camera.view?.offsetX || 0,offsetY:camera.view?.offsetY || 0,
+    };
+    draw();
+  }
+  function render(now) {
+    frame=0;
+    if (mode==='flat') return;
+    if (travel) {
+      const {start,duration,goal,pos,rotation,fov,offsetX,offsetY,crossing} = travel;
+      const t=duration?clamp((now-start)/duration,0,1):1;
+      const u=t*t*(3-2*t);
+      const mix=(a,b)=>a+(b-a)*u;
+      camera.position.copy(pos).lerp(new T.Vector3(...goal.position),u);
+      camera.quaternion.copy(rotation).slerp(goal.rotation,u);
+      if (crossing && t<1) {
+        // Swing about the point in view. A straight dolly with a half-turn
+        // looks away from the board when approaching the white back rank.
+        const entering=mode==='walk';
+        const d0=entering?pos.length():1;
+        const d1=entering?1:Math.hypot(...goal.position);
+        const startAim=pos.clone().add(new T.Vector3(0,0,-d0).applyQuaternion(rotation));
+        const aim=startAim.lerp(new T.Vector3(...goal.look),u);
+        const radius=d0*Math.pow(d1/d0,u);
+        camera.position.copy(aim).add(new T.Vector3(0,0,radius).applyQuaternion(camera.quaternion));
+        camera.position.y+=Math.sin(u*Math.PI)*2.1;
+        camera.lookAt(aim);
+      }
+      camera.fov=mix(fov,goal.fov);
+      camera.setViewOffset(width,height,mix(offsetX,goal.offsetX),mix(offsetY,goal.offsetY),width,height);
+      const depth=mode==='walk'?1:0;
+      const parallax=crossing?(depth?u:1-u):depth;
+      camera.getWorldDirection(gaze);
+      sky.style.setProperty('--zoom',1+.17*parallax);
+      sky.style.setProperty('--x',(-gaze.x*8*parallax)+'%');
+      sky.style.setProperty('--y',(gaze.y*7*parallax)+'%');
+      if (t===1) travel=null;
+    }
+    if (jump) {
+      const {piece,from,to,start}=jump;
+      const t=clamp((now-start)/310,0,1), u=t*t*(3-2*t);
+      piece.position.set(from.x+(to.x-from.x)*u, .32*Math.sin(t*Math.PI),from.z+(to.z-from.z)*u);
+      renderer.shadowMap.needsUpdate=true;
+      if (t===1) jump=null;
+    }
+    renderer.render(scene,camera);
+    if (travel || jump) draw();
+  }
+  function resize() {
+    if (mode==='flat') return;
+    const a=area.getBoundingClientRect(), c=canvas.getBoundingClientRect();
+    const next={left:a.left-c.left, top:a.top-c.top, width:a.width, height:a.height};
+    if (!canvas.clientWidth || !canvas.clientHeight) return;
+    if (width!==canvas.clientWidth || height!==canvas.clientHeight) {
+      width=canvas.clientWidth;
+      height=canvas.clientHeight;
+      renderer.setPixelRatio(Math.min(devicePixelRatio,1.8,Math.sqrt(3500000/(width*height))));
+      renderer.setSize(width,height,false);
+    } else if (Object.keys(next).every(k=>next[k]===layout[k])) return;
+    layout=next;
+    fly();
+  }
+  function at(node,square,y=0) {
+    const {x,z} = point(square);
+    node.position.set(x,y,z);
+    return node;
+  }
+  function showPieces() {
+    const hidden = mode==='walk' && walk.square;
+    for (const child of pieces.children) child.visible = child.userData.square!==hidden;
+    renderer.shadowMap.needsUpdate=true;
+    if (mode==='walk') onWalk(walk);
+  }
+  function update(model,lights,animate=false,viewpoint) {
+    current=model;
+    lookout=viewpoint;
+    const next=model.chess.fen().split(' ')[0];
+    if (placement!==next) {
+      placement=next;
+      pieces.clear();
+      jump=null;
+      for (const p of model.chess.board().flat().filter(Boolean)) {
+        const piece = at(make(p.type,p.color),p.square);
+        if (p.type==='n') piece.rotation.y+=1.13;
+        piece.userData.square=p.square;
+        const contact=at(new T.Mesh(plane,shade),p.square,.003);
+        contact.scale.setScalar(p.type==='p'?.86:1.06);
+        contact.userData.square=p.square;
+        contact.raycast=()=>{};
+        pieces.add(piece,contact);
+        if (animate && !reduce.matches && mode==='orbit' && p.square===model.lastMove?.to) {
+          jump={piece,from:point(model.lastMove.from),to:point(p.square),start:performance.now()};
+        }
+      }
+    }
+    marks.clear();
+    for (const [square,key] of lights) {
+      const shape = key==='last'?plane:key==='legal'&&!model.chess.get(square)?spot:ring;
+      marks.add(at(new T.Mesh(shape,paints[key]),square,.009));
+    }
+    showPieces();
+    draw();
+  }
+  function relocate(square,walking=false) {
+    if (!square || mode!=='walk') return;
+    walk.shift=0;
+    if (!walking && current.chess.get(square)) walk=walkHome(current.chess,square);
+    walk.square=square;
+    showPieces();
+    fly(285);
+  }
+  function change(next, reset=false) {
+    const before=mode;
+    mode=next;
+    if (reset) orbit=home();
+    if (mode==='flat') return;
+    if (mode==='walk' && (reset || !walk || before!=='walk')) {
+      walk=walkHome(current.chess,current.selected,lookout);
+    }
+    resize();
+    showPieces();
+    const crossing=before!=='flat' && before!==mode && camera.position.length()>0;
+    fly(before==='flat'?0:crossing?1150:380,crossing);
+  }
+  function zoom(by) {
+    if (mode!=='orbit') return;
+    orbit.zoom=clamp(orbit.zoom*by,.67,1.85);
+    fly();
+  }
+  function pick(x,y) {
+    const rect=canvas.getBoundingClientRect();
+    ray.setFromCamera({x:(x-rect.left)/width*2-1,y:1-(y-rect.top)/height*2},camera);
+    const hit=ray.intersectObjects(pieces.children,true).find(i=>i.object.parent.visible);
+    const ground=ray.ray.intersectPlane(floor,new T.Vector3());
+    const square=hit?.object.parent.userData.square || (ground && squareAt(ground.x,ground.z));
+    if (!square) return;
+    if (mode==='walk') relocate(square); else onPick(square);
+  }
+  const pointers=new Map();
+  let dragged=false;
+  function span() {
+    const [a,b]=[...pointers.values()];
+    return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    if (e.button!==0) return;
+    if (!pointers.size) dragged=false;
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if (pointers.size>1) dragged=true;
+  });
+  canvas.addEventListener('pointermove',e=>{
+    const p=pointers.get(e.pointerId);
+    if (!p) return;
+    const dx=e.clientX-p.x,dy=e.clientY-p.y;
+    if (!dragged && Math.hypot(dx,dy)<5) return;
+    dragged=true;
+    const oldSpan=pointers.size===2 && span();
+    p.x=e.clientX;
+    p.y=e.clientY;
+    if (oldSpan) return zoom(span()/oldSpan);
+    if (mode==='orbit') {
+      orbit.angle-=dx*5/Math.min(width,1000);
+      orbit.elevation=clamp(orbit.elevation+dy*.006,.12,1.48);
+    } else {
+      walk.bearing-=dx*.006;
+      walk.pitch=clamp(walk.pitch+dy*.005,-1.36,.68);
+      onWalk(walk);
+    }
+    fly();
+  });
+  canvas.addEventListener('pointerup',e=>{
+    if (pointers.delete(e.pointerId) && !dragged) pick(e.clientX,e.clientY);
+  });
+  canvas.addEventListener('lostpointercapture',e=>pointers.delete(e.pointerId));
+  canvas.addEventListener('wheel',e=>{
+    if (mode!=='orbit'||e.ctrlKey) return;
+    e.preventDefault();
+    zoom(Math.exp(-clamp(e.deltaY,-130,130)*.0011));
+  },{passive:false});
+  canvas.addEventListener('webglcontextlost',onLost,{once:true});
+  const observer=new ResizeObserver(resize);
+  observer.observe(area);
+  observer.observe(canvas);
+  resize();
+  return {update,change,zoom,relocate,step:dir=>relocate(step(walk,dir),true)};
+}
