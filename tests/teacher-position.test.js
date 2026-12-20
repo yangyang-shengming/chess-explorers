@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { exercises } from '../course.js?v=realm-1';
 import { checkExample, Position } from '../teacher/3d/position.js?v=realm-1';
+import { attackPaths } from '../teacher/3d/attacks.js?v=realm-1';
+import { coverage } from '../teacher/3d/coverage.js';
 
 const puzzle = (id) => exercises.find((item) => item.id === id);
 
@@ -303,4 +305,175 @@ test('第 75 回合自動和棋時，不會再提示下一方解將', () => {
   assert.equal(model.complete, true);
   assert.match(model.message, /和棋/);
   assert.equal(model.visibleDanger, null);
+});
+
+function snapshot(model) {
+  return {
+    fen: model.chess.fen(), history: model.chess.history(),
+    objective: model.objective, hint: model.hint, message: model.message,
+    marks: [...model.marks], selected: model.selected, targets: [...model.targets],
+    lastMove: model.lastMove, complete: model.complete,
+    danger: model.visibleDanger, escapedCheck: model.escapedCheck,
+  };
+}
+
+function verifyPlayback(model, actions) {
+  const states = [snapshot(model)];
+  for (const action of actions) {
+    action(model);
+    states.push(snapshot(model));
+  }
+  assert.equal(model.canRedo, false);
+  for (let i = actions.length - 1; i >= 0; i--) {
+    assert.equal(model.canUndo, true);
+    model.undo();
+    assert.deepEqual(snapshot(model), states[i]);
+  }
+  assert.equal(model.canUndo, false);
+  for (let i = 1; i <= actions.length; i++) {
+    assert.equal(model.canRedo, true);
+    model.redo();
+    assert.deepEqual(snapshot(model), states[i]);
+  }
+  assert.equal(model.canRedo, false);
+}
+
+test('上一步與下一步完整還原易位、升變、吃過路兵、解將及 7A 自動回應', () => {
+  for (const id of ['5A', '5B', '5C', '7A']) {
+    const item = puzzle(id);
+    const actions = (item.line ?? [item]).map(({ solution }) =>
+      model => play(model, solution.from, solution.to, solution.promotion));
+    verifyPlayback(new Position(item), actions);
+  }
+  const free = new Position({ match: true, fen: puzzle('5B').fen });
+  verifyPlayback(free, [model => play(model, 'a7', 'a8', 'n')]);
+  verifyPlayback(new Position(checkExample), [model => play(model, 'd7', 'c8')]);
+});
+
+test('找格題與判斷題可回放，答錯保留下一步，改答另一個正確格才清除', () => {
+  const marks = new Position(puzzle('2C'));
+  verifyPlayback(marks, [model => model.tap('b3'), model => model.tap('c2')]);
+  marks.undo();
+  marks.undo();
+  marks.tap('a3');
+  assert.equal(marks.canRedo, true);
+  marks.tap('c2');
+  assert.equal(marks.canRedo, false);
+  assert.deepEqual(marks.marks, ['c2']);
+  const choice = new Position(puzzle('4C'));
+  verifyPlayback(choice, [model => model.answer('mate')]);
+  choice.undo();
+  choice.answer('stalemate');
+  assert.equal(choice.canRedo, true);
+  choice.redo();
+  assert.equal(choice.message, puzzle('4C').success);
+  assert.equal(choice.visibleDanger.mate, true);
+});
+
+test('回放保留重複局面計數，錯誤嘗試不影響前進，改走新棋步會捨棄舊分支', () => {
+  const model = new Position();
+  const cycle = [['g1', 'f3'], ['g8', 'f6'], ['f3', 'g1'], ['f6', 'g8']];
+  const moves = Array(4).fill(cycle).flat();
+  verifyPlayback(model, moves.map(([from, to]) => position => play(position, from, to)));
+  assert.equal(model.chess.isThreefoldRepetition(), true);
+  assert.match(model.message, /五次/);
+  model.undo();
+  model.tap('f6');
+  model.tap('f5');
+  assert.equal(model.canRedo, true);
+  model.redo();
+  assert.equal(model.selected, null);
+  assert.equal(model.complete, true);
+  model.undo();
+  play(model, 'f6', 'h5');
+  assert.equal(model.canRedo, false);
+  assert.equal(model.complete, false);
+  const branch = snapshot(model);
+  model.redo();
+  assert.deepEqual(snapshot(model), branch);
+});
+
+test('車與皇后分方向列出攻擊線，包含首枚敵棋或友棋，棋子後方不穿透', () => {
+  const { chess } = new Position({ match: true, fen: '4k3/8/8/8/4P3/8/8/K3R2r w - - 0 1' });
+  const rook = attackPaths(chess, 'w').filter(path => path.from === 'e1');
+  assert.equal(rook.length, 3);
+  assert.ok(rook.every(path => path.type === 'r' && path.color === 'w'));
+  assert.deepEqual(rook.map(path => path.squares.join(' ')).sort(), [
+    'd1 c1 b1 a1', 'e2 e3 e4', 'f1 g1 h1',
+  ]);
+  const queen = attackPaths(new Position(checkExample).chess, 'w').filter(path => path.from === 'a8');
+  assert.deepEqual(queen.map(path => path.squares.join(' ')).sort(), [
+    'a7', 'b7 c6 d5 e4 f3 g2', 'b8 c8 d8 e8',
+  ]);
+});
+
+test('老師手動重走同一步後還能重播下一手', () => {
+  const model = new Position();
+  play(model, 'e2', 'e4');
+  play(model, 'e7', 'e5');
+  const after = model.chess.fen();
+  model.undo();
+  model.undo();
+  play(model, 'e2', 'e4');
+  assert.ok(model.canRedo);
+  model.redo();
+  assert.equal(model.chess.fen(), after);
+});
+
+test('看全場、單方或焦點格時，保留原局面並區分進攻和保護', () => {
+  const { chess } = new Position();
+  const before = chess.fen();
+  const all = coverage(chess, 'both');
+  for (const color of ['w', 'b']) {
+    const single = coverage(chess, color);
+    assert.ok(single.controls.size < all.controls.size);
+    assert.ok([...single.controls.values()].flat().every(p => p.color === color));
+  }
+  const square = coverage(chess, 'both', 'e3');
+  assert.deepEqual([...square.controls.keys()], ['e3']);
+  assert.deepEqual(square.controls.get('e3').map(p => p.from), ['d2', 'f2']);
+  const pawn = coverage(chess, 'w', 'e2');
+  assert.deepEqual([...pawn.controls.keys()].sort(), ['d3', 'e2', 'f3']);
+  assert.match(pawn.summary, /白兵 e2・控制 2 格/);
+  const king = coverage(new Position(checkExample).chess, 'both', 'e8');
+  assert.match(king.summary, /白后 a8 正在攻擊/);
+  assert.match(king.summary, /黑后 d7 正在保護/);
+  assert.equal(chess.fen(), before);
+});
+
+test('被釘住的馬仍有攻擊格，王、馬及兵逐格列出，兵只攻擊斜前方', () => {
+  const pinned = new Position({ match: true, fen: '4r2k/8/8/8/8/8/4N3/4K3 w - - 0 1' });
+  assert.deepEqual(pinned.chess.moves({ square: 'e2' }), []);
+  const paths = attackPaths(pinned.chess, 'w');
+  assert.ok(paths.every(path => path.squares.length === 1));
+  assert.deepEqual(paths.filter(path => path.type === 'n').map(path => path.squares[0]).sort(),
+    ['c1', 'c3', 'd4', 'f4', 'g1', 'g3']);
+  assert.deepEqual(paths.filter(path => path.type === 'k').map(path => path.squares[0]).sort(),
+    ['d1', 'd2', 'e2', 'f1', 'f2']);
+  const { chess } = new Position();
+  for (const [color, from, targets] of [
+    ['w', 'e2', ['d3', 'f3']], ['b', 'e7', ['d6', 'f6']], ['w', 'a2', ['b3']], ['b', 'h7', ['g6']],
+  ]) {
+    const pawn = attackPaths(chess, color).filter(path => path.from === from);
+    assert.ok(pawn.every(path => path.squares.length === 1));
+    assert.deepEqual(pawn.map(path => path.squares[0]).sort(), targets);
+  }
+});
+
+test('每道題的全盤攻擊線都符合 chess.js 對黑白雙方的逐格判定', () => {
+  for (const item of exercises) {
+    const { chess } = new Position(item);
+    const before = chess.fen();
+    for (const color of ['w', 'b']) {
+      const paths = attackPaths(chess, color);
+      for (const file of 'abcdefgh') {
+        for (let rank = 1; rank <= 8; rank++) {
+          const square = file + rank;
+          const sources = paths.filter(path => path.squares.includes(square)).map(path => path.from);
+          assert.deepEqual(sources.sort(), chess.attackers(square, color).sort(), `${item.id} ${color} ${square}`);
+        }
+      }
+    }
+    assert.equal(chess.fen(), before);
+  }
 });

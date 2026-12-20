@@ -1,3 +1,23 @@
+.gate-head nav a.ch-tour-link:last-child {
+  min-height:44px;
+  background:linear-gradient(#ffe9ae,#efbc70);
+  color:#1d2440;
+  font-weight:800;
+  text-shadow:none;
+  white-space:nowrap;
+  box-shadow:0 3px #ad763c,0 6px 25px #ffce852f;
+}
+.gate-head nav a.ch-tour-link svg { color:inherit }
+.gate-head nav a.ch-tour-link:last-child:hover { background:#fff0c6 }
+@media (max-height:760px) {
+  .gate-tour .gate-body {padding:12px 0}
+  .gate-tour .gate-instructions {padding-block:14px}
+  .gate-tour h1 {margin:4px auto 12px}
+}
+@media (max-height:710px) {
+  .gate-tour .gate-kicker {display:none}
+  .gate-tour .ch-tour-art > svg {height:153px}
+}
 .ch-tour {
   container-type:inline-size;
   width:min(100%,660px);
@@ -48,7 +68,7 @@
   position:relative;
   isolation:isolate;
   overflow:hidden;
-  margin:12px 0;
+  margin:9px 0;
   border-radius:14px;
   background:
     radial-gradient(1.7px 1.7px at 35px 14px,#ffe4b9bd,transparent) 0 0/127px 89px,
@@ -60,7 +80,7 @@
   display:block;
   margin:auto;
   width:100%;
-  height:clamp(154px,56cqw,228px);
+  height:clamp(150px,56cqw,200px);
   text-anchor:middle;
   overflow:hidden;
   pointer-events:none;
@@ -81,19 +101,32 @@
 }
 .ch-tour button.ch-tour-pause:hover { background:#243860 }
 .ch-tour .ch-tour-text {
-  min-height:3.25em;
-  font-size:clamp(15px,3.4cqw,17px);
+  min-height:4.65em;
+  font-size:clamp(15px,3.2cqw,17px);
   text-wrap:balance;
-  line-height:1.62;
+  line-height:1.55;
 }
 .ch-tour-text b { color:#ffdc99; white-space:nowrap; font-weight:750 }
 .ch-tour-actions {
-  display:flex;
+  display:grid;
+  grid-template-columns:1fr auto 1fr 1fr;
   align-items:center;
-  gap:6px;
-  margin-top:12px;
+  gap:9px;
+  margin-top:10px;
 }
-.ch-tour-actions button { border-color:#c4ddff45; background:#b5caff08 }
+.ch-tour-actions:not(:has(.ch-tour-try)) { grid-template-columns:1fr auto 1fr }
+.ch-tour .ch-tour-actions button {
+  min-height:52px;
+  padding:0 4px;
+  gap:4px;
+  color:#fff0c9;
+  font-size:clamp(16px,3.2cqw,19px);
+  font-weight:800;
+  border-color:#ffdd99a3;
+  background:#31496a;
+}
+.ch-tour .ch-tour-actions button:disabled { opacity:.53 }
+.ch-tour .ch-tour-actions button:enabled:hover { background:#465c7b }
 .ch-tour-actions .ch-tour-count {
   padding:0 7px;
   color:#c3d5ef;
@@ -101,29 +134,39 @@
   font-variant-numeric:tabular-nums;
   white-space:nowrap;
 }
-.ch-tour-actions button.ch-tour-try {
-  margin-left:auto;
-  padding:0 22px;
+.ch-tour .ch-tour-actions button.ch-tour-try {
   background:linear-gradient(#ffe9b6,#edba72);
   color:#2e2131;
   font-weight:800;
   box-shadow:inset 0 0 0 1px #fff0c244,0 2px #946240;
 }
-.ch-tour-actions button.ch-tour-try:enabled:hover { color:#161c31; background:#ffe7b0 }
+.ch-tour .ch-tour-actions button.ch-tour-try:enabled:hover { color:#161c31; background:#ffe7b0 }
+@container (max-width:510px) {
+  .ch-tour .ch-tour-text br { display:none }
+  .ch-tour .ch-tour-text { text-wrap:pretty; text-align:left; min-height:6.2em }
+}
 @container (max-width:480px) {
   .ch-tour .ch-tour-tabs svg { display:none }
-  .ch-tour .ch-tour-actions { gap:4px; font-size:14px }
-  .ch-tour-actions button { padding:0 6px; gap:1px }
-  .ch-tour-actions .ch-tour-count { padding:0 3px }
-  .ch-tour-actions button.ch-tour-try { padding:0 10px }
+  .ch-tour .ch-tour-actions { gap:4px }
+  .ch-tour .ch-tour-actions button { min-height:48px; padding:0 2px; gap:1px }
+  .ch-tour-actions .ch-tour-count { padding:0 2px; font-size:13px }
   .ch-tour button.ch-tour-pause { top:4px; right:4px; width:32px; min-height:32px }
-  .ch-tour .ch-tour-text { min-height:6.5em }
 }
 @container (max-width:315px) {
   .ch-tour .ch-tour-tabs { gap:1px; padding:2px }
-  .ch-tour .ch-tour-actions button { padding:0 5px }
-  .ch-tour .ch-tour-actions svg { width:14px }
-  .ch-tour .ch-tour-actions button.ch-tour-try { padding:0 9px }
+  .ch-tour .ch-tour-tabs button { padding:0; font-size:clamp(12px,4.25cqw,13px) }
+  .ch-tour .ch-tour-actions svg { width:15px }
+  .ch-tour .ch-tour-try svg { display:none }
+}
+@media (max-height:540px) and (min-width:620px) {
+  .ch-tour { display:grid; grid-template-columns:53% 47% }
+  .ch-tour .ch-tour-tabs,.ch-tour .ch-tour-actions { grid-column:1/-1 }
+  .ch-tour .ch-tour-tabs button { min-height:36px }
+  .ch-tour .ch-tour-text { font-size:14px; text-align:left; align-self:center; padding-left:12px }
+  .ch-tour .ch-tour-text br { display:none }
+  .ch-tour .ch-tour-art > svg { height:165px }
+  .ch-tour .ch-tour-actions { margin-top:0 }
+  .ch-tour .ch-tour-actions button { min-height:44px }
 }
 
 /* Each scene shares a timeline, including the hand and the highlighted square. */
@@ -252,4 +295,89 @@
   60% { opacity:1 }
   68% { transform:translate(var(--ch-x),var(--ch-y)) rotate(130deg) scale(1); opacity:1 }
   79%,100% { transform:translate(var(--ch-x),var(--ch-y)) translateY(24px) rotate(280deg) scale(.15); opacity:0 }
+}
+
+/* White's double pawn move, rewound and replayed on the same board. */
+@keyframes ch-tour-rewind {
+  0%,18%,76%,100% { transform:translateY(0) }
+  29%,65% { transform:translateY(74px) }
+}
+@keyframes ch-tour-rewind-back {
+  0%,13%,35%,100% { opacity:0 }
+  18%,29% { opacity:1 }
+}
+@keyframes ch-tour-rewind-next {
+  0%,60%,84%,100% { opacity:0 }
+  65%,76% { opacity:1 }
+}
+@keyframes ch-tour-rewind-hand {
+  0%,13%,26%,38%,100% { transform:translate(147px,192px) }
+  18% { transform:translate(147px,196px) scale(.7) }
+  58%,73%,86% { transform:translate(285px,192px) }
+  65% { transform:translate(285px,196px) scale(.7) }
+}
+
+@keyframes ch-tour-focused {
+  0%,29%,82%,100% { opacity:0 }
+  33%,78% { opacity:1 }
+}
+@keyframes ch-tour-outer-arrows {
+  0%,29%,82%,100% { opacity:1 }
+  33%,78% { opacity:0 }
+}
+@keyframes ch-tour-coverage-hand {
+  0%,10%,100% { transform:translate(115px,192px) }
+  24%,34%,72%,82% { transform:translate(204px,81px) }
+  29%,78% { transform:translate(204px,85px) scale(.7) }
+  45%,61% { transform:translate(262px,140px) }
+}
+
+@keyframes ch-tour-checking {
+  0%,3%,62%,100% { opacity:0 }
+  7%,57% { opacity:1 }
+}
+@keyframes ch-tour-blocked {
+  0%,59%,97%,100% { opacity:0 }
+  65%,91% { opacity:1 }
+}
+@keyframes ch-tour-defend {
+  0%,55%,100% { transform:translateY(0) }
+  65%,91% { transform:translateY(-52px) }
+}
+@keyframes ch-tour-check-hand {
+  0%,4%,12%,100% { transform:translate(229px,193px) }
+  7% { transform:translate(229px,196px) scale(.7) }
+  29%,38% { transform:translate(256px,117px) }
+  33% { transform:translate(256px,120px) scale(.7) }
+  51%,60% { transform:translate(256px,64px) }
+  55% { transform:translate(256px,68px) scale(.7) }
+  71%,90% { transform:translate(350px,121px) }
+}
+
+@keyframes ch-tour-map {
+  0%,6%,26%,100% { opacity:0 }
+  9%,21% { opacity:1 }
+}
+@keyframes ch-tour-lesson {
+  0%,22%,46%,100% { opacity:0 }
+  26%,42% { opacity:1 }
+}
+@keyframes ch-tour-exercise {
+  0%,42%,98%,100% { opacity:0 }
+  46%,91% { opacity:1 }
+}
+@keyframes ch-tour-hint {
+  0%,65%,98%,100% { opacity:0 }
+  69%,91% { opacity:1 }
+}
+@keyframes ch-tour-courses-hand {
+  0%,4%,12%,100% { transform:translate(145px,30px) }
+  8% { transform:translate(145px,32px) scale(.7) }
+  22%,31% { transform:translate(167px,88px) }
+  26% { transform:translate(167px,90px) scale(.7) }
+  41%,52% { transform:translate(167px,146px) }
+  46% { transform:translate(167px,148px) scale(.7) }
+  63%,76% { transform:translate(222px,192px) }
+  68% { transform:translate(222px,196px) scale(.7) }
+  87%,94% { transform:translate(185px,101px) }
 }

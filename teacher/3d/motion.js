@@ -14,99 +14,128 @@ export function actionFor({from,to},previous) {
     const short=to[0]==='g';
     castle={from:(short?'h':'a')+to[1],to:(short?'f':'d')+to[1]};
   }
-  return {from,to,type,victim:previous.get(captured),castle};
+  return {from,to,type,actor,victim:previous.get(captured),castle};
 }
 
-// In local time the first 62% winds up and strikes. The remainder follows
-// through to the centre of the square and restores the resting pose.
-function pose(type,t,capture,length) {
-  const u=clamp(t/impact,0,1), v=clamp((t-impact)/(1-impact),0,1);
-  const swing=Math.sin(u*pi), settle=Math.sin(v*pi)*(1-v);
-  const bounce=Math.sin(pi*t);
-  const wind=Math.sin(Math.min(1,t/.23)*pi);
-  const stride=smooth(clamp((u-.17)/.83,0,1));
-  const hit=1-Math.min(.36/length,capture ? .2 : .06);
-  const p={advance:hit*stride+(1-hit)*smooth(v),height:0,lean:0,yaw:0};
-  switch (type) {
-    case 'n':
-      p.height=1.52* Math.sin(Math.PI*clamp((t-.04)/.68,0,1)) + .06*settle;
-      p.lean=-.38*wind+.26*stride*(1-v)-.08*settle;
-      break;
-    case 'b':
-      p.height=.48*bounce;
-      p.lean=.23*swing-.09*settle;
-      p.yaw=2*pi*smooth(t);
-      break;
-    case 'q':
-      p.height=.78*bounce*bounce;
-      p.yaw=pi*1.3*swing*.7-.43*settle;
-      p.lean=.17*stride*(1-v);
-      break;
-    case 'r':
-      p.advance=hit*u*u+(1-hit)*smooth(v);
-      p.height=.08*swing+.14*settle;
-      p.yaw=.29*swing;
-      break;
-    case 'k':
-      p.height=.22*Math.abs(Math.sin(2*pi*t));
-      p.lean=.1*Math.sin(2*pi*t);
-      p.yaw=.25*swing-.1*settle;
-      break;
-    default:
-      p.height=.34*swing+.1*settle;
-      p.lean=-.23*wind+.32*stride*(1-v)-.07*settle;
-      p.yaw=.31*swing;
+const ramp=(t,a,b)=>smooth(clamp((t-a)/(b-a),0,1));
+const contact={p:.65,n:.56,k:.79};
+
+// The planted boot stays on one world coordinate for the whole step.
+// Two half steps at either end let both feet start and finish together.
+export function march(t,squares) {
+  const last=squares*4;
+  const steps=clamp(t,0,1)*(last+1);
+  const planted=Math.min(last,Math.floor(steps));
+  const u=steps-planted, side=planted%2 ? -1 : 1;
+  const start=planted===0 ? 0 : -1, end=planted===last ? 0 : 1;
+  const offset=start+(end-start)*smooth(u);
+  return {
+    advance:(planted+offset*.5)/last,
+    gait:{reach:side*offset,lift:side*Math.sin(pi*u)**2}
+  };
+}
+
+function pose(type,t,length,capture) {
+  const p={advance:0,height:0,lean:0,yaw:0,phase:0};
+  if (!capture) {
+    if (type==='p') return {...p,...march(clamp((t-.12)/.76,0,1),Math.round(length))};
+    p.advance=smooth(t);
+    const arc=Math.sin(t*pi);
+    if (type==='n') {p.height=1.52*arc;p.lean=-.24*Math.sin(t*2*pi);}
+    if (type==='b') {p.height=.26*arc;p.yaw=pi*2*smooth(t);}
+    if (type==='q') {p.height=.45*arc;p.yaw=.52*arc;}
+    if (type==='k') p.lean=.04*Math.sin(t*2*pi);
+    return p;
   }
+  const launch=ramp(t,.45,impact), follow=ramp(t,.69,.96);
+  const strike=contact[type]===undefined?0:Math.max(0,1-contact[type]/length);
+  p.advance=strike*launch+(1-strike)*follow;
+  const wind=Math.sin(pi*ramp(t,.27,.51));
+  const thrust=Math.sin(pi*ramp(t,.45,.79));
+  if (type==='p') {
+    p.phase=(launch+follow)%1;
+    p.lean=-.14*wind+.23*thrust;
+  } else if (type==='n') {
+    p.height=1.19*Math.sin(pi*ramp(t,.44,.65))+.12*Math.sin(pi*follow);
+    p.lean=-.29*wind+.28*thrust;
+  } else if (type==='r') {
+    p.advance-=.09*Math.sin(pi*ramp(t,.47,.66))/length;
+    p.lean=-.09*thrust;
+  } else if (type==='q') {
+    p.height=.25*Math.sin(pi*ramp(t,.28,.95));
+    p.yaw=-.23*wind+.14*thrust;
+  } else if (type==='b') {
+    p.yaw=.23*wind;
+    p.lean=-.09*wind+.11*thrust;
+  } else p.lean=-.13*wind+.17*thrust;
   return p;
 }
 
-export function enact(T,scene,shatter,action,models) {
-  const {from,to,type,castle,victim}=action;
-  const player=models.get(to);
-  const a=point(from), b=point(to), dx=b.x-a.x, dz=b.z-a.z, length=Math.hypot(dx,dz);
+export function enact(T,scene,shatter,action,models,spells) {
+  const {from,to,type,actor,castle,victim}=action;
+  const destination=models.get(to);
+  const promoting=actor && destination.name[1]!==type;
+  const player=promoting?actor:destination;
+  if (promoting) {destination.visible=false;scene.add(player);}
+  const a=point(from), b=point(to);
+  const target=victim?{x:victim.position.x,z:victim.position.z}:b;
+  const dx=target.x-a.x, dz=target.z-a.z, length=Math.hypot(dx,dz);
   const start=player.quaternion.clone(),axis=new T.Vector3(dz/length,0,-dx/length);
-  const direction=new T.Vector3(0,0,-1).applyQuaternion(start);
-  const swivel=Math.atan2(direction.z*dx-direction.x*dz,direction.x*dx+direction.z*dz);
+  const facing=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.atan2(-dx,-dz));
   const turn=new T.Quaternion();
   const rook=castle && models.get(castle.to);
   const rookStart=rook && point(castle.from),rookEnd=rook && point(castle.to);
-  const duration=victim?1.24:type==='n'?1:.81;
+  const duration=victim ? 4.5 : type==='p' ? 1.24*length : type==='n' ? 1 : .81;
+  const frame={a,b,from,to,target,type,player,victim,t:0,length};
   let shattered=false;
-  if (victim) scene.add(victim);
-
+  if (victim) {
+    scene.add(victim);
+    victim.rotation.y=Math.atan2(dx,dz);
+    spells?.start(type,player.name[0],a,target);
+  }
   function move(piece,x,y,z) {
     piece.position.set(x,y,z);
     piece.userData.contact.position.set(x,.003,z);
   }
   function finish() {
     if (victim) scene.remove(victim);
+    if (promoting) {scene.remove(player);destination.visible=true;}
+    spells?.clear();
     shatter.clear();
     player.quaternion.copy(start);
     move(player,b.x,0,b.z);
+    move(destination,b.x,0,b.z);
     player.userData.pose(1);
+    player.userData.stride?.(0);
     if (rook) move(rook,rookEnd.x,0,rookEnd.z);
   }
   function tick(seconds) {
-    const t=clamp(seconds/duration,0,1);
-    const p=pose(type,t,!!victim,length);
-    move(player,a.x+dx*p.advance,p.height,a.z+dz*p.advance);
-    player.quaternion.copy(start).premultiply(turn.setFromAxisAngle(axis,p.lean));
-    const face=type==='n' || type==='p' ? smooth(Math.min(1,t/.28,(1-t)/.32)) : 0;
-    player.rotateY(p.yaw+swivel*face);
-    player.userData.pose(t);
+    const t=frame.t=clamp(seconds/duration,0,1);
+    const p=pose(type,t,length,!!victim);
+    const divert=victim?ramp(t,.66,.96):1;
+    move(player,a.x+dx*p.advance+(b.x-target.x)*divert,p.height,a.z+dz*p.advance+(b.z-target.z)*divert);
+    if (promoting) destination.userData.contact.position.copy(player.userData.contact.position);
+    const face=victim?1-ramp(t,.8,1):smooth(Math.min(1,t/.19,(1-t)/.21));
+    player.quaternion.copy(start).slerp(facing,face).premultiply(turn.setFromAxisAngle(axis,p.lean));
+    player.rotateY(p.yaw);
+    player.userData.pose(type==='p' && !victim?0:t);
+    player.userData.stride?.(p.phase,p.gait);
     if (rook) {
       const u=clamp((t-.2)/.8,0,1);
       move(rook,rookStart.x+(rookEnd.x-rookStart.x)*smooth(u),1.6*Math.sin(u*pi),rookEnd.z);
     }
-    if (victim && t>=impact) {
-      if (!shattered) {
-        shatter.burst(victim,dx/length,dz/length);
-        scene.remove(victim);
-        shattered=true;
+    if (victim) {
+      spells?.tick(t);
+      if (t>=impact) {
+        if (!shattered) {
+          shatter.burst(victim,dx/length,dz/length);
+          scene.remove(victim);
+          shattered=true;
+        }
+        shatter.update((t-impact)*4);
       }
-      shatter.update(seconds-duration*impact);
     }
-    return t<1 || (victim && seconds<duration*impact+1.35);
+    return t<1;
   }
-  return {tick,finish};
+  return {tick,finish,duration,frame};
 }

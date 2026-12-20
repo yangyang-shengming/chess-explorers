@@ -18,6 +18,7 @@ body {
   height:100dvh;
   min-height:490px;
   display:grid;
+  grid-template-columns:minmax(0,1fr);
   grid-template-rows:var(--top) 1fr var(--bottom);
 }
 .sky, .sky::after, #world { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
@@ -32,7 +33,7 @@ body {
 #world { z-index:-1; touch-action:none; pointer-events:auto; cursor:grab; }
 #world:active { cursor:grabbing }
 /* When the board fills the viewport, protect the lesson and controls from light squares. */
-body.magnified[data-view="orbit"]::after {
+body.magnified[data-view="orbit"]:not(.filming)::after {
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
   background:linear-gradient(90deg,#07112cf5,#08102bbd 31%,transparent 47%),
              linear-gradient(#07112ca8,transparent 14%,transparent 75%,#07112ce6);
@@ -218,7 +219,7 @@ body[data-view="flat"] #stage { margin-block:1.6vh .6vh }
   font:900 1em/1 Arial,sans-serif;
 }
 #arrows { position:absolute; inset:0; width:100%; z-index:1; pointer-events:none }
-#arrows path { fill:#d62232; stroke:#fff3d6; stroke-width:2.5; stroke-linejoin:round }
+#arrows path:not([fill]) { fill:#d62232; stroke:#fff3d6; stroke-width:2.5; stroke-linejoin:round }
 body[data-view="flat"] #guide { visibility:hidden }
 body[data-view="flat"] .camera { display:none }
 dialog { color:#fff9eb; background:linear-gradient(135deg,#192c50,#09132b); border:1px solid #edd39e77; width:min(660px,92vw); max-height:88dvh; border-radius:21px; padding:clamp(18px,3vw,36px); box-shadow:0 30px 150px #03071cd9 }
@@ -301,7 +302,7 @@ dialog h2 { font:800 clamp(22px,2vw,30px)/1.5 var(--serif) }
   #walkPanel { width:148px; bottom:36px; padding:6px }
   body[data-view="walk"] #guide { bottom:-30px }
   body[data-view="walk"] .sky::after { opacity:1 }
-  body.magnified[data-view="orbit"]::after {
+  body.magnified[data-view="orbit"]:not(.filming)::after {
     background:linear-gradient(#081029bd,transparent 42%,transparent 75%,#060f29ed 94%);
   }
   body[data-view="walk"] #notice { top:0;bottom:auto }

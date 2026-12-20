@@ -10,7 +10,7 @@ import { renderHistoryLibrary, startHistoryLibrary } from './history-library.js?
 import { renderStoryVisual, activateStoryVisual } from '../story-visuals.js?v=pieces-4';
 import { renderOpening, activateOpening } from './opening.js?v=interactive-opening-1';
 import { pieceArt } from '../piece-art.js?v=pieces-4';
-import { showPortal } from './portal.js?v=realm-2';
+import { showPortal } from './portal.js?v=realm-4';
 
 const publicSite = new URL('../', import.meta.url).href;
 const prepKey = 'chess-explorers:teacher-prep:v1';

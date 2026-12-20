@@ -1,19 +1,35 @@
 const steps = [
   {
     mode: 'orbit', name: '3D 全景', scene: panorama,
-    text: '點下方的 <b>3D 全景</b>。單指拖曳轉方向，雙指開合縮放。<br>要走棋，先點自己的棋子，再點要去的格子。',
+    text: '點 <b>3D 全景</b>，拖曳轉方向，雙指開合或按 ＋、－ 縮放。<br>按準星回到原視角。投影時可按右上角的全螢幕。<br>先點自己的棋子，再點要去的格子。',
   },
   {
     mode: 'walk', name: '第一人稱', scene: lookout,
-    text: '點下方的 <b>第一人稱</b>，再點左下角小地圖換位置。<br>拖曳畫面看看四周。想回到棋盤上方，就點 <b>3D 全景</b>。',
+    text: '點 <b>第一人稱</b>，用左下角小地圖或方向鍵換位置。<br>拖曳畫面看看四周。這時移動的是視角。<br>要繼續走棋，點 <b>3D 全景</b> 或 <b>2D 俯視</b>。',
   },
   {
     mode: 'flat', name: '2D 俯視', scene: overhead,
-    text: '點下方的 <b>2D 俯視</b>，從正上方看棋盤。<br>看圖找白兵。先點 <b>e2</b>，再點 <b>e4</b>，白兵就往前走兩格。',
+    text: '點 <b>2D 俯視</b>，用棋盤邊的字母和數字找白兵。<br>先點 <b>e2</b>，再點 <b>e4</b>，白兵就往前走兩格。<br>走到底線時可選擇升變為皇后、車、主教或馬。',
   },
   {
     mode: 'magic', name: '魔法動畫', scene: magic,
-    text: '在自由探索的 3D 全景，點上方的 <b>魔法動畫</b> 開關特效。<br>開啟後點 <b>示範吃子</b>，看白馬跳到 g5 吃掉黑兵！',
+    text: '在自由探索點上方的 <b>魔法動畫</b> 開關特效。<br>點 <b>示範吃子</b>，可選六種棋子，也能看兵走兩格。<br>播放時能暫停、繼續或跳過，結束後可按 <b>再看一次</b>。',
+  },
+  {
+    mode: 'history', name: '棋步回放', scene: rewind,
+    text: '先走一步，按 <b>上一步</b> 退回，請學生猜下一手。<br>按 <b>下一步</b> 重看原走法。改走別步會清掉後續棋步。<br>按回轉箭頭 <b>重新擺棋</b>，清除這盤的紀錄。',
+  },
+  {
+    mode: 'coverage', name: '全場攻擊線', scene: attacks,
+    text: '點 <b>顯示全場攻擊線</b> 切到 2D。可單看白方藍線或黑方橘線。<br>點棋子或空格看相關線，再點還原。按 <b>回到走棋</b> 繼續。<br>保護友棋也會畫線。被釘住的棋有攻擊線，卻不一定能走。',
+  },
+  {
+    mode: 'check', name: '將軍解圍', scene: check,
+    text: '在 2D 俯視點 <b>將軍示範</b>，再點 <b>顯示將軍線</b>。<br>白后從 a8 將軍。哪一枚棋能幫黑王擋住攻擊？<br>試把黑后從 <b>d7</b> 移到 <b>d8</b> 或 <b>c8</b>。',
+  },
+  {
+    mode: 'courses', name: '選題教學', scene: courses,
+    text: '點 <b>課程地圖</b> 選堂次和題號，例如第 3 堂的 <b>3A</b>。<br>先請學生找出誰在將軍，再按 <b>提示</b> 一起看。<br>要換題，按 <b>上一題</b> 或 <b>下一題</b>。要退棋，按 <b>上一步</b>。',
   },
 ];
 
@@ -22,6 +38,10 @@ const glyphs = {
   walk: '<path d="M2 12Q12-4 22 12 12 28 2 12Z"/><circle cx="12" cy="12" r="3"/>',
   flat: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/>',
   magic: '<path d="M10 5Q11 12 18 13Q11 14 10 21Q9 14 2 13Q9 12 10 5ZM19 2v6m-3-3h6"/>',
+  history: '<path d="M3 4v6h6M4 10a9 9 0 1 1 1 7m7-10v5l4 2"/>',
+  coverage: '<path d="M4 4l16 16M4 20 20 4M14 4h6v6m0 4v6h-6"/>',
+  check: '<path d="M12 2v6M9 5h6M7 17 4 9l8 2 8-2-3 8ZM6 21h12"/>',
+  courses: '<path d="M3 5h3v3H3zM3 15h3v3H3zM10 6h11m-11 10h11"/>',
   back: '<path d="m15 5-7 7 7 7"/>', next: '<path d="m9 5 7 7-7 7"/>',
   play: '<path d="M6 4 19 12 6 20Z" fill="currentColor"/>', pause: '<path d="M8 5v14m8-14v14" stroke-width="4"/>',
 };
@@ -42,7 +62,7 @@ export function mountTour(container, {onTry, initial = 'orbit'} = {}) {
       <button type="button" class="ch-tour-pause"></button>
     </div>
     <div class="ch-tour-text" aria-live="polite" aria-atomic="true"></div>
-    <div class="ch-tour-actions">
+    <div class="ch-tour-actions" role="group" aria-label="導覽翻頁">
       <button type="button" class="ch-tour-prev">${icon('back')}上一步</button>
       <span class="ch-tour-count"></span>
       <button type="button" class="ch-tour-next">下一步${icon('next')}</button>
@@ -92,7 +112,7 @@ export function mountTour(container, {onTry, initial = 'orbit'} = {}) {
   show(current);
 }
 
-// The four illustrations share one coordinate system. Place the pieces at
+// The illustrations share one coordinate system. Place the pieces at
 // their feet and the pointing hand at its fingertip.
 const at = (x, y, body, scale = 1) => `<g transform="translate(${x} ${y}) scale(${scale})">${body}</g>`;
 const animate = (name, body) => `<g class="ch-tour-motion" style="animation-name:ch-tour-${name}">${body}</g>`;
@@ -105,6 +125,8 @@ const hand = `<g stroke-linejoin="round" transform="scale(.9)">
 </g>`;
 
 const crowns = {
+  bishop: '<path d="M-8-24Q-17-34 0-49 17-34 8-24Z"/><path d="M8-42 0-33" fill="none" stroke-width="3"/>',
+  queen: '<path d="M-10-24l-6-18 10 7 6-13 6 13 10-7-6 18Z"/><circle cy="-48" r="2.6"/><circle cx="-16" cy="-42" r="2.6"/><circle cx="16" cy="-42" r="2.6"/>',
   king: '<path d="M-3-39v-7h-5v-5h5v-5h6v5h5v5H3v7M-9-24l-6-16q7-3 15 3 8-6 15-3L9-24Z"/>',
   pawn: '<circle cy="-31" r="10"/>',
   rook: '<path d="M-10-24l-4-8v-10h7v6h4v-6h6v6h4v-6h7v10l-4 8Z"/>',
@@ -121,13 +143,13 @@ function piece(id, type, scale, dark = false) {
   </g>`;
 }
 
-function board(size, count = 8, mini = false) {
+function board(size, count = 8, mini = false, rows = count) {
   const side = size * count;
-  const tiles = repeat(count * count, i => {
+  const tiles = repeat(count * rows, i => {
     const x = i % count, y = Math.floor(i / count);
     return (x + y) % 2 ? `M${x*size} ${y*size}h${size}v${size}h-${size}z` : '';
   });
-  return `<rect width="${side}" height="${side}" fill="${mini?'#435b81':'#f4e7c4'}" stroke="#f4ce83" stroke-width="2"/>
+  return `<rect width="${side}" height="${size * rows}" fill="${mini?'#435b81':'#f4e7c4'}" stroke="#f4ce83" stroke-width="2"/>
     <path d="${tiles}" fill="${mini?'#24385b':'#49728c'}"/>`;
 }
 
@@ -189,7 +211,7 @@ function lookout(id) {
 function overhead(id) {
   const files = repeat(8,i => `<text x="${i*19 + 9.5}" y="166">${'abcdefgh'[i]}</text>
     <text x="-12" y="${i*19 + 14}">${8-i}</text>`);
-  const labels = `<path d="M223 133L236 113H302M204 95H128" stroke="#ffe5b8" stroke-width="2" stroke-dasharray="5 5"/>
+  const labels = `<path d="M223 133L236 113H302M204 95H128" fill="none" stroke="#ffe5b8" stroke-width="2" stroke-dasharray="5 5"/>
     <g font-family="Georgia,serif" font-size="24" fill="#ffe1a4">
       <text x="323" y="120">e2</text><text x="82" y="102">e4</text>
     </g>`;
@@ -234,4 +256,84 @@ function magic(id) {
       <rect x="143" width="122" height="34" rx="16" fill="#f9cb84"/>
       <text x="204" y="23" fill="#212341" font-size="18">示範吃子</text>`)}
     ${animate('magic-hand', hand)}`;
+}
+
+function control(x, y, label, width, active) {
+  return at(x, y, `<rect x="${-width/2}" y="-19" width="${width}" height="38" rx="12" fill="#0d1c38" stroke="#9ebde780"/>
+    ${active ? animate(active, `<rect x="${-width/2}" y="-19" width="${width}" height="38" rx="12" fill="#ffbc433d" stroke="#ffda8b" stroke-width="2"/>`) : ''}
+    <text y="6.5" font-size="18" fill="#fff0ce">${label}</text>`);
+}
+
+function rewind(id) {
+  // A close-up of the same pawn move shown in the flat view.
+  return `${at(130,10,board(37,4))}
+    <g font-size="23" fill="#ffe0a1">
+      <text x="94" y="73">e4</text><text x="94" y="147">e2</text>
+    </g>
+    <path d="M113 65.5H169M113 139.5H169" stroke="#ffe8b7" stroke-width="2" stroke-dasharray="4 4"/>
+    ${at(185.5,65.5,animate('rewind',`<rect x="-18" y="-18" width="36" height="36" fill="#ffcf78"/>
+      ${at(0,14,piece(id,'pawn',.7))}`))}
+    ${control(134,196,'‹　上一步',126,'rewind-back')}
+    ${control(274,196,'下一步　›',126,'rewind-next')}
+    ${animate('rewind-hand', hand)}`;
+}
+
+function attacks(id) {
+  const arrow = (x,y,dx,dy,color) => at(x,y,
+    `<path transform="rotate(${Math.atan2(dy,dx)*180/Math.PI})" d="M12-2.5H28V-7L38 0 28 7V2.5H12Z"
+      fill="${color}" stroke="#fff8e0" stroke-width="1" stroke-linejoin="round"/>`);
+  const blue = '#0571bc', orange = '#ca3d10';
+  // Two pawns guard one common square. A second tap restores their outer diagonals.
+  return `${at(129,10,board(30,5,true))}
+    <g font-size="19">
+      <text x="67" y="92" fill="#94dcff">白方</text>
+      <text x="341" y="92" fill="#ffb775">黑方</text>
+      <path d="M44 103h46" stroke="#51b8ff" stroke-width="4"/>
+      <path d="M318 103h46" stroke="#ff8545" stroke-width="4"/>
+    </g>
+    ${at(174,125,piece(id,'pawn',.56))}
+    ${at(234,65,piece(id,'pawn',.56,true))}
+    ${arrow(174,115,1,-1,blue)}${arrow(234,55,-1,1,orange)}
+    ${animate('outer-arrows', arrow(174,115,-1,-1,blue) + arrow(234,55,1,1,orange))}
+    ${animate('focused', '<rect x="190" y="71" width="28" height="28" rx="4" fill="#ffe29729" stroke="#ffe297" stroke-width="3"/>')}
+    ${control(106,196,'雙方',90)}
+    ${control(204,196,'白方',90)}
+    ${control(302,196,'黑方',90)}
+    ${animate('coverage-hand', hand)}`;
+}
+
+function check(id) {
+  return `<g fill="#ffd994" font-size="17">
+      <text x="51" y="74">8</text><text x="51" y="126">7</text>
+      ${repeat(5,i => `<text x="${100+i*52}" y="169">${'abcde'[i]}</text>`)}
+    </g>
+    ${at(74,42,board(52,5,false,2))}
+    ${animate('checking', `<rect x="284" y="44" width="48" height="48" rx="6" fill="#ff583e60" stroke="#b1251b" stroke-width="4"/>
+      <path d="M118 65H268V59L283 68 268 77V71H118Z" stroke="#fff3db" fill="#c53219"/>
+      <text x="204" y="25" font-size="19" fill="#ffc4a9">黑方被將軍</text>`)}
+    ${animate('blocked','<text x="204" y="25" font-size="19" fill="#94f0d8">成功解將</text>')}
+    ${at(100,89,piece(id,'queen',.84))}
+    ${at(308,90,piece(id,'king',.78,true))}
+    ${[100,204,308].map(x=>at(x,137,piece(id,'pawn',.8,true))).join('')}
+    ${at(256,141,animate('defend',piece(id,'queen',.84,true)))}
+    ${control(204,197,'顯示將軍線',154)}
+    ${animate('check-hand', hand)}`;
+}
+
+function courses(id) {
+  const board3A = `${board(17)}
+    ${animate('hint','<rect x="68" width="17" height="119" fill="#ffc34294" stroke="#ffbc37" stroke-width="2"/>')}
+    ${at(76.5,16,piece(id,'rook',.35,true))}
+    ${at(127.5,16,piece(id,'king',.28,true))}
+    ${at(76.5,117,piece(id,'king',.28))}
+    ${at(42.5,134,piece(id,'bishop',.3))}`;
+  return `<path d="M111 52V133" stroke="#ffe5a5" stroke-dasharray="5 4" stroke-width="2"/>
+    ${control(111,32,'課程地圖',134,'map')}
+    ${control(111,90,'03　救王小隊',166,'lesson')}
+    ${control(111,148,'3A　擋住將軍',166,'exercise')}
+    ${at(222,22,board3A)}
+    ${control(82,197,'‹　上一題',112)}
+    ${control(204,197,'提示',102,'hint')}
+    ${control(326,197,'下一題　›',112)}
+    ${animate('courses-hand', hand)}`;
 }

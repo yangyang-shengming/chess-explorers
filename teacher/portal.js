@@ -1,5 +1,5 @@
-import { icon } from './3d/icons.js?v=realm-2';
-import { mountTour } from './3d/tour.js?v=realm-2';
+import { icon } from './3d/icons.js?v=realm-4';
+import { mountTour } from './3d/tour.js?v=realm-4';
 
 const crest = `<svg viewBox="0 0 48 54" width="43" height="48" fill="currentColor" aria-hidden="true">
   <path d="M24 1 45 9v16Q45 42 24 53 3 42 3 25V9Zm0 2L5 10v15q0 15 19 26 19-11 19-26V10Z" fill-rule="evenodd"/>
@@ -22,6 +22,14 @@ export const boardRoutes = {
   walk: './3d/?view=walk#start',
   magic: './3d/?fx=1#start',
 };
+const tourRoutes = {
+  ...boardRoutes,
+  magic: './3d/?fx=1#demo',
+  history: boardRoutes.flat,
+  coverage: './3d/?view=flat&coverage=1#start',
+  check: './3d/?view=flat#check',
+  courses: './3d/?view=flat#3A',
+};
 const boards = [
   [boardRoutes.flat, '傳統 2D', '俯視全盤，逐格講解走法'],
   [boardRoutes.orbit, '立體 3D', '旋轉棋盤，用第一人稱看攻防'],
@@ -41,27 +49,27 @@ export function showPortal(app, key, focus) {
   document.querySelector('meta[name="theme-color"]').content = active ? '#0b1631' : '#f4f7f4';
   if (!active) return false;
   const tour = key === 'tour', picker = key === 'boards';
-  const title = tour ? '棋盤操作導覽' : picker ? '選擇示範棋盤' : '今天想做什麼？';
+  const title = tour ? '新手導覽' : picker ? '選擇示範棋盤' : '今天想做什麼？';
   const brand = `<a href="#home" class="gate-brand">${crest}<span>棋盤探險隊<small>CHESS EXPLORERS</small></span></a>`;
   document.title = (tour || picker ? title + '｜' : '') + '棋盤探險隊｜教師入口';
   app.innerHTML = `<div class="gate${tour ? ' gate-tour' : ''}">
     <header class="gate-head">${brand}<nav aria-label="網站導覽">
       ${picker || tour ? '<a href="#home">' + icon('left') + '回入口</a>' : '<a href="#guide">' + icon('book') + '備課導覽</a>'}
-      ${tour ? '<a href="#boards">' + icon('cube') + '選棋盤</a>' : '<a href="#tour">' + icon('compass') + '棋盤操作導覽</a>'}
+      ${tour ? '<a href="#boards">' + icon('cube') + '選棋盤</a>' : '<a href="#tour" class="ch-tour-link">' + icon('compass') + '新手導覽</a>'}
     </nav></header>
     <section class="gate-body">
       <div class="gate-kicker">${tour ? '跟著動畫試一試' : picker ? '棋盤王國' : '教師入口'}</div>
       <h1 tabindex="-1">${title}</h1>
       ${tour ? '<div class="gate-instructions"></div>' : picker ?
         links(boards,'boards') + quick([
-          ['#tour','compass','第一次使用','看動畫學操作'],
-          [boardRoutes.walk,'eye','踏上棋盤','從小兵的高度看世界'],
-          ['./3d/?fx=1#demo','play','示範吃子','看白馬一躍吃黑兵'],
+          [tourRoutes.coverage,'coverage','全場攻擊線','找出雙方都盯著的格子'],
+          [boardRoutes.walk,'walk','踏上棋盤','從小兵的高度看世界'],
+          [tourRoutes.magic,'play','示範吃子','選一枚棋子看它出招'],
         ]) : links(destinations,'destinations') + quick(shortcuts)}
     </section>
   </div>`;
   if (tour) mountTour(app.querySelector('.gate-instructions'), {
-    onTry(view) { location.href = view === 'magic' ? './3d/?fx=1#demo' : boardRoutes[view]; },
+    onTry(view) { location.href = tourRoutes[view]; },
   });
   if (focus) {
     window.scrollTo(0,0);

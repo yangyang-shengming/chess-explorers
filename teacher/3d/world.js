@@ -1,9 +1,12 @@
 import {createPieces} from './pieces.js?v=realm-1';
 import {createBoard} from './board.js?v=realm-1';
-import {createRegalia} from './regalia.js?v=realm-2';
-import {createShatter} from './shatter.js?v=realm-2';
-import {actionFor,enact} from './motion.js?v=realm-2';
+import {createRegalia} from './regalia.js?v=realm-4';
+import {createShatter} from './shatter.js?v=realm-4';
+import {actionFor,enact} from './motion.js?v=realm-4';
 import {clamp, eye, home, panorama, point, squareAt, step, walkHome} from './camera.js?v=realm-1';
+
+import {createSpells} from './spells.js?v=realm-4';
+import {duelShot,marchShot} from './cinema.js?v=realm-4';
 
 function loadEngine() {
   // Use the same MIT-licensed Three.js build as the insect workshop.
@@ -16,7 +19,7 @@ function loadEngine() {
   });
 }
 
-export async function createWorld(canvas, area, onPick, onWalk, onLost) {
+export async function createWorld(canvas, area, onPick, onWalk, onLost, onFilm) {
   const T = await loadEngine();
   const renderer = new T.WebGLRenderer({canvas, antialias:true, alpha:true});
   renderer.shadowMap.enabled = true;
@@ -26,7 +29,9 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
   const pieces = new T.Group(), marks = new T.Group();
   const make = createPieces(T);
   const decorate = createRegalia(T);
-  let models = new Map(), shatter, action, demo=false;
+  let models = new Map(), shatter, spells, action, demo=false;
+  const portraitLight=new T.PointLight(0xffebcf,0,5);
+  scene.add(portraitLight);
   scene.add(createBoard(T), pieces, marks);
   scene.add(new T.HemisphereLight(0xfff6ef, 0xb6b9ed, 1.43));
   const sun = new T.DirectionalLight(0xffead2,2.04);
@@ -97,9 +102,9 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
   let mode = 'orbit', orbit = home(), walk, width, height, current, layout, lookout;
   let frame=0, travel, jump;
   const sky = document.querySelector('.sky');
-  const gaze = new T.Vector3();
+  const gaze = new T.Vector3(), goalLook = new T.Vector3();
   let placement='';
-  const defaultOrbit=()=>demo?{angle:.32,elevation:.6,zoom:1}:home();
+  const defaultOrbit=()=>demo==='n'?{angle:.32,elevation:.6,zoom:1}:home();
   const draw = () => {
     if (!frame && mode!=='flat') frame = requestAnimationFrame(render);
   };
@@ -107,7 +112,7 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
     const vertical = width<height && layout.height>layout.width*.8;
     const view = vertical ? {...orbit,angle:orbit.angle+.22,elevation:clamp(orbit.elevation+.28,.15,1.48)} : orbit;
     const p = mode==='walk' ? eye(walk,width/height) : panorama(view,layout,width,height);
-    if (demo && mode==='orbit') {
+    if (demo==='n' && mode==='orbit') {
       // Frame f3 to g5, while keeping the black king and rook in sight.
       const focus=[2,.42,-.38];
       p.position=p.position.map((coord,i)=>focus[i]+coord*.54);
@@ -130,6 +135,42 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
       offsetX:camera.view?.offsetX || 0,offsetY:camera.view?.offsetY || 0,
     };
     draw();
+  }
+  function direct(frame) {
+    const {victim,player,t}=frame;
+    const shot=victim?duelShot(frame,width/height):marchShot(frame,width/height);
+    const exit=shot.exit;
+    camera.position.set(...shot.position);
+    camera.lookAt(...shot.look);
+    portraitLight.position.copy(camera.position);
+    portraitLight.position.y+=.48;
+    portraitLight.intensity=(victim && shot.subject?1.28:.48)*(1-exit);
+    camera.fov=shot.fov;
+    if (exit>0) {
+      // Swing around the action when returning to the teacher's camera.
+      // A straight line from the opposite side cuts through the pieces.
+      const goal=cameraPose();
+      const near=camera.position.distanceTo(gaze.set(...shot.look));
+      const far=camera.position.set(...goal.position).distanceTo(goalLook.set(...goal.look));
+      camera.quaternion.slerp(goal.rotation,exit);
+      camera.position.set(0,0,near*Math.pow(far/near,exit)).applyQuaternion(camera.quaternion)
+        .add(gaze.lerp(goalLook,exit));
+      camera.fov+=(goal.fov-shot.fov)*exit;
+      camera.setViewOffset(width,height,goal.offsetX*exit,goal.offsetY*exit,width,height);
+    } else camera.setViewOffset(width,height,0,0,width,height);
+    marks.visible=!victim || t>.86;
+    // Keep a clear sightline in a crowded position. During a march, only
+    // hide the pieces between the tracking camera and the pawn.
+    for (const child of pieces.children) {
+      const inFront=!victim && (child.position.x-frame.a.x)*(shot.position[0]-frame.a.x)>0
+        && Math.abs(child.position.z-player.position.z)<1.6;
+      child.visible=child===player || child===player.userData.contact ||
+        (victim ? t>.86 : !inFront || exit>.58);
+    }
+    if (player!==models.get(frame.to)) models.get(frame.to).visible=false;
+    player.visible=!shot.subject || shot.subject===player;
+    if (victim) victim.visible=!shot.subject || shot.subject===victim;
+    onFilm(frame,action.paused);
   }
   function render(now) {
     frame=0;
@@ -165,19 +206,26 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
       if (t===1) travel=null;
     }
     if (action) {
-      action.start ??= now;
-      if (reduce.matches || !action.tick((now-action.start)/1000)) finishAction();
+      if (!action.paused) {
+        // A slow GPU may spend the first frame compiling shaders. Don't lose the close-up.
+        action.elapsed+=Math.min(.095,Math.max(0,(now-(action.last??now))/1000));
+        action.last=now;
+      }
+      if (reduce.matches || !action.tick(action.elapsed)) finishAction();
+      else if (action.film) direct(action.frame);
       renderer.shadowMap.needsUpdate=true;
     }
     if (jump) {
       const {piece,from,to,start}=jump;
-      const t=clamp((now-start)/310,0,1), u=t*t*(3-2*t);
-      piece.position.set(from.x+(to.x-from.x)*u, .32*Math.sin(t*Math.PI),from.z+(to.z-from.z)*u);
+      const t=clamp((now-start)/(piece.name[1]==='p'?460*Math.abs(to.z-from.z):310),0,1), u=t*t*(3-2*t);
+      const foot=piece.name[1]==='p';
+      const beat=foot && Math.abs(to.z-from.z)===2 ? (Math.floor(t*2)+(t*2%1)**2*(3-2*(t*2%1)))/2 : u;
+      piece.position.set(from.x+(to.x-from.x)*beat, foot?0:.32*Math.sin(t*Math.PI),from.z+(to.z-from.z)*beat);
       renderer.shadowMap.needsUpdate=true;
       if (t===1) jump=null;
     }
     renderer.render(scene,camera);
-    if (travel || jump || action) draw();
+    if (travel || jump || (action && !action.paused)) draw();
   }
   function resize() {
     if (mode==='flat') return;
@@ -205,9 +253,34 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
     renderer.shadowMap.needsUpdate=true;
     if (mode==='walk') onWalk(walk);
   }
+  // All the skinned parts of a pawn share one skeleton. Only its bone
+  // texture is per instance. Materials and geometry remain in the catalog.
+  function releaseRig(piece) {
+    piece?.children.find(child=>child.isSkinnedMesh)?.skeleton.dispose();
+  }
   function finishAction() {
-    action?.finish();
+    const film=action?.film;
+    if (action) {
+      const {player,victim,to}=action.frame;
+      action.finish();
+      releaseRig(victim);
+      if (player!==models.get(to)) releaseRig(player);
+    }
     action=null;
+    if (film) {
+      portraitLight.intensity=0;
+      marks.visible=true;
+      showPieces();
+      onFilm(null);
+      if (layout && mode==='orbit') {
+        const p=cameraPose();
+        camera.position.set(...p.position);
+        camera.quaternion.copy(p.rotation);
+        camera.fov=p.fov;
+        camera.setViewOffset(width,height,p.offsetX,p.offsetY,width,height);
+        travel=null;
+      }
+    }
     if (jump) {
       jump.piece.position.set(jump.to.x,0,jump.to.z);
       jump=null;
@@ -226,16 +299,24 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
       finishAction();
       const moving=animate && !reduce.matches && mode==='orbit' && model.lastMove;
       const attack=moving && magic && actionFor(moving,models);
+      const previous=models;
       placement=next;
       pieces.clear();
       models=new Map();
       for (const p of model.chess.board().flat().filter(Boolean)) {
+        const held=previous.get(p.square);
+        if (held?.name===p.color+p.type && !!held.userData.pose===magic) {
+          previous.delete(p.square);
+          models.set(p.square,held);
+          pieces.add(held,held.userData.contact);
+          continue;
+        }
         const piece = at(make(p.type,p.color),p.square);
         if (magic) decorate(piece,p.type,p.color);
-        if (p.type==='n') piece.rotation.y+=1.13;
+        if (p.type==='n' && !magic) piece.rotation.y+=1.13;
         piece.userData.square=p.square;
         const contact=at(new T.Mesh(plane,shade),p.square,.003);
-        contact.scale.setScalar(p.type==='p'?.86:1.06);
+        contact.scale.setScalar(p.type==='p' ? .86 : 1.06);
         contact.userData.square=p.square;
         contact.raycast=()=>{};
         piece.userData.contact=contact;
@@ -245,12 +326,23 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
           jump={piece,from:point(model.lastMove.from),to:point(p.square),start:performance.now()};
         }
       }
-      if (attack && models.has(attack.to)) {
+      if (attack?.type && models.has(attack.to)) {
         if (!shatter) {
           shatter=createShatter(T);
           scene.add(shatter.group);
         }
-        action=enact(T,scene,shatter,attack,models);
+        if (attack.victim && !spells) {
+          spells=createSpells(T);
+          scene.add(spells.group);
+        }
+        action=enact(T,scene,shatter,attack,models,spells);
+        action.film=!!attack.victim || attack.type==='p';
+        action.elapsed=0;
+        action.paused=false;
+        if (action.film) {travel=null;onFilm(action.frame,false);}
+      }
+      for (const old of previous.values()) {
+        if (old!==action?.frame.victim && old!==action?.frame.player) releaseRig(old);
       }
     }
     marks.clear();
@@ -287,7 +379,7 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
     fly(before==='flat'?0:crossing?1150:380,crossing);
   }
   function zoom(by) {
-    if (mode!=='orbit') return;
+    if (action?.film || mode!=='orbit') return;
     orbit.zoom=clamp(orbit.zoom*by,.67,1.85);
     fly();
   }
@@ -295,9 +387,14 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
     if (action) return;
     const rect=canvas.getBoundingClientRect();
     ray.setFromCamera({x:(x-rect.left)/width*2-1,y:1-(y-rect.top)/height*2},camera);
-    const hit=ray.intersectObjects(pieces.children,true).find(i=>i.object.parent.visible);
+    let piece;
+    for (const hit of ray.intersectObjects(pieces.children,true)) {
+      let root=hit.object;
+      while (root.parent && root.parent!==pieces) root=root.parent;
+      if (root.visible && root.userData.square) {piece=root;break;}
+    }
     const ground=ray.ray.intersectPlane(floor,new T.Vector3());
-    const square=hit?.object.parent.userData.square || (ground && squareAt(ground.x,ground.z));
+    const square=piece?.userData.square || (ground && squareAt(ground.x,ground.z));
     if (!square) return;
     if (mode==='walk') relocate(square); else onPick(square);
   }
@@ -308,7 +405,7 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
     return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
   }
   canvas.addEventListener('pointerdown',e=>{
-    if (e.button!==0) return;
+    if (action?.film || e.button!==0) return;
     if (!pointers.size) dragged=false;
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -348,5 +445,12 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
   observer.observe(area);
   observer.observe(canvas);
   resize();
-  return {update,change,zoom,relocate,step:dir=>relocate(step(walk,dir),true)};
+  function pause() {
+    if (!action?.film) return;
+    action.paused=!action.paused;
+    action.last=undefined;
+    onFilm(action.frame,action.paused);
+    draw();
+  }
+  return {update,change,zoom,relocate,pause,skip(){finishAction();draw()},step:dir=>relocate(step(walk,dir),true)};
 }

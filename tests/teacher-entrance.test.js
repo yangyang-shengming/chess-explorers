@@ -58,11 +58,11 @@ test('六種棋子共十二種造型可命中、破碎、落位，切換視角�
     motion.tick(.25);
     assert.equal(victim.parent,scene);
     assert.equal(effect.group.visible,false);
-    motion.tick(1.24*impact+.01);
+    motion.tick(motion.duration*impact+.01);
     assert.equal(victim.parent,null);
     assert.equal(effect.group.visible,true);
     assert.ok(actor.position.toArray().every(Number.isFinite));
-    assert.equal(motion.tick(2.2),false);
+    assert.equal(motion.tick(motion.duration),false);
     motion.finish();
     assert.equal(effect.group.visible,false);
     assert.ok(actor.quaternion.equals(rest));

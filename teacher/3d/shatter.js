@@ -8,8 +8,9 @@ function smooth(x) {
 // Each cell cuts across both the turned body and its metal inlay. The cuts
 // follow the original triangles, so the intact silhouette is exact at t=0.
 function fracture(T, layers) {
-  const bounds = new T.Box3().setFromBufferAttribute(layers[0].geometry.attributes.position);
-  const height = bounds.max.y;
+  // On the walking sentinel the helmet and plume sit above the base mesh.
+  const bounds = new T.Box3();
+  const height = Math.max(...layers.map(layer=>bounds.setFromBufferAttribute(layer.geometry.attributes.position).max.y));
   const cells = [];
   const rows = Math.ceil(height / .3) + 1;
   for (let row = 0; row < rows; row++) {
@@ -118,15 +119,15 @@ const gravity = 15;
 function launch(T, cell, victim, dx, dz) {
   const origin = new T.Vector3(cell.x, cell.y, cell.z).multiply(victim.scale).applyQuaternion(victim.quaternion);
   const angle = Math.atan2(origin.z, origin.x) + (Math.random() - .5) * .89;
-  const speed = 1.68 + Math.random() * 1.68;
-  const vy = 1.9 + Math.random() * 2.65;
+  const speed = 1.77 + Math.random() * 1.59;
+  const vy = 2.1 + Math.random() * 2.63;
   const floor = Math.min(origin.y, .105);
   const impact = Math.sqrt(vy * vy + 2 * gravity * (origin.y - floor));
   const land = (vy + impact) / gravity;
   return {
     cell, origin, center: new T.Vector3(), floor, land, vy,
-    vx: speed * Math.cos(angle) + dx * .95,
-    vz: speed * Math.sin(angle) + dz * .95,
+    vx: speed * Math.cos(angle) + dx * 1.13,
+    vz: speed * Math.sin(angle) + dz * 1.13,
     bounce: impact * (.24 + .13 * Math.random()),
     axis: new T.Vector3().randomDirection(), spin: (5 + Math.random() * 11),
     melt: .67 + Math.random() * .23,
@@ -258,16 +259,16 @@ function shockwave(T) {
 
 const honey = [1,.48,.08], sunlight = [1,.84,.41], frost = [.26,.84,1], shadow = [.025,.035,.085];
 function shower(dx, dz) {
-  return Array.from({length: 120}, (_, i) => {
+  return Array.from({length: 144}, (_, i) => {
     const angle = Math.random() * tau;
-    const dust = i >= 56;
-    const speed = dust ? .5 + Math.random() * 1.88 : 3 + Math.random() * 5.1;
+    const dust = i >= 74;
+    const speed = dust ? .5 + Math.random() * 1.88 : 3 + Math.random() * 6.4;
     return {
-      kind: dust ? 0 : i < 38 ? 1 : 2, color: i % 6 === 0 ? frost : i % 3 ? honey : sunlight,
+      kind: dust ? 0 : i < 52 ? 1 : 2, color: i % 6 === 0 ? frost : i % 3 ? honey : sunlight,
       delay: Math.random() * (dust ? .26 : .055), life: dust ? .57 + Math.random() * .44 : .34 + Math.random() * .41,
       vx: Math.cos(angle) * speed + .72 * dx, vz: Math.sin(angle) * speed + .72 * dz,
       vy: dust ? Math.random() * 2.28 : -1.4 + Math.random() * 8.0,
-      size: (.64 + Math.random() * .66) * (dust ? .034 : i < 38 ? .047 : .123),
+      size: (.64 + Math.random() * .66) * (dust ? .034 : i < 52 ? .048 : .132),
     };
   });
 }
@@ -321,10 +322,11 @@ export function createShatter(THREE) {
     update(0);
   }
 
-  function update(t) {
+  function update(seconds) {
     if (!group.visible) return;
-    if (t >= 1.35) return clear();
-    t = Math.max(0,t);
+    // Fit the flight, rebound and fading embers inside the impact shot.
+    if (seconds >= .88) return clear();
+    const t = Math.max(0,seconds) * 1.35 / .88;
     const {points, normals, geometry, height} = shape;
     const {position, normal} = geometry.attributes;
     const pos = position.array, norm = normal.array;
@@ -372,16 +374,22 @@ export function createShatter(THREE) {
     shards.visible = t < 1.18;
     for (const mat of solids) {
       mat.emissive.setRGB(1,.35,.046);
-      mat.emissiveIntensity = .23 * (1 - smooth(t / .16)) + smooth((t - .75) / .42);
+      mat.emissiveIntensity = .43 * (1 - smooth(t / .135)) + smooth((t - .75) / .42);
       mat.opacity = 1 - smooth((t - .86) / .32);
     }
     const wave = clamp(t / .54);
     ring.visible = wave < 1;
     ring.material.uniforms.strength.value = 1 - smooth(wave);
-    ring.scale.setScalar(.17 + 1.6 * (1 - (1-wave)**3));
+    ring.scale.setScalar(.19 + 1.77 * (1 - (1-wave)**3));
     ring.rotation.y = t * 1.46;
     const h = height * .51;
-    sparks.emit(3,0,h,0, .76 + .56 * smooth(t / .22), 1 - smooth(t / .255), sunlight);
+    sparks.emit(3,0,h,0, .87 + .48 * smooth(t / .22), 1 - smooth(t / .255), sunlight);
+    // The flash breaks into long, narrow rays before the falling debris.
+    for (let i=0; i<12 && t<.21; i++) {
+      const a=tau*i/12, radius=(.16+t*5)*(i%2 ? .7 : 1);
+      const x=radius*Math.cos(a), y=h+radius*Math.sin(a), z=radius*.46*Math.sin(3*a);
+      sparks.emit(1,x,y,z,.065,1-smooth(t/.21),i%3 ? honey : frost,x*.16,h,z*.16);
+    }
     for (const spark of flecks) {
       const {kind, delay, life, size, vx, vy, vz, color} = spark;
       const a = t - delay;

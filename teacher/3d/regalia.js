@@ -4,6 +4,12 @@ export function createRegalia(T) {
   const { PI, sin, cos } = Math;
   const tau = 2 * PI;
   const catalog = new Map();
+  // Eye centre [height, forward depth, half-spacing, half-width, yaw].
+  const gaze = {
+    p: [674, 195, 93, 66, .46], n: [973, 184, 121, 49, .68],
+    r: [705, 266, 114, 78, .39], b: [848, 202, 86, 57, .4],
+    q: [913, 210, 88, 61, .4], k: [945, 227, 95, 66, .42],
+  };
   const metal = (color, metalness, roughness, emissive = 0) =>
     new T.MeshStandardMaterial({
       color, metalness, roughness, emissive, vertexColors: true, side: T.DoubleSide,
@@ -25,7 +31,9 @@ export function createRegalia(T) {
   function batch(parts) {
     const positions = [], normals = [], shades = [], indices = [], deltas = [];
     const animated = parts.some(p => p.motion);
-    for (const { geometry, shade, motion } of parts) {
+    const rigged = parts.some(p => p.joint);
+    const joints = [], weights = [];
+    for (const { geometry, shade, motion, joint } of parts) {
       const { position, normal } = geometry.attributes;
       const start = positions.length / 3;
       for (let i = 0; i < position.count; i++) {
@@ -33,6 +41,10 @@ export function createRegalia(T) {
         positions.push(x / 1000, y / 1000, z / 1000);
         normals.push(normal.getX(i), normal.getY(i), normal.getZ(i));
         shades.push(shade, shade, shade);
+        if (rigged) {
+          joints.push(joint, 0, 0, 0);
+          weights.push(1, 0, 0, 0);
+        }
         if (animated) {
           const [dx, dy, dz] = motion ? motion(x, y, z) : [0, 0, 0];
           deltas.push(dx / 1000, dy / 1000, dz / 1000);
@@ -48,6 +60,10 @@ export function createRegalia(T) {
     result.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
     result.setAttribute('color', new T.Float32BufferAttribute(shades, 3));
     result.setIndex(indices);
+    if (rigged) {
+      result.setAttribute('skinIndex', new T.Uint16BufferAttribute(joints, 4));
+      result.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4));
+    }
     if (animated) {
       result.morphTargetsRelative = true;
       result.morphAttributes.position = [new T.Float32BufferAttribute(deltas, 3)];
@@ -76,9 +92,9 @@ export function createRegalia(T) {
 
   function forge(type) {
     const parts = { plate: [], gold: [], silk: [], gem: [] };
-    let motion;
+    let motion, joint = 0;
     function add(finish, geometry, shade = 1) {
-      parts[finish].push({ geometry, shade, motion });
+      parts[finish].push({ geometry, shade, motion, joint });
     }
     function pipe(points, r = 7, finish = 'gold', steps = 10) {
       const path = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)));
@@ -122,16 +138,65 @@ export function createRegalia(T) {
       }), shade);
     }
 
+    function mask() {
+      const [height, depth, spacing, width, yaw] = gaze[type];
+      const horse = type === 'n', tower = type === 'r';
+      const angle = horse ? -.13 : type === 'q' ? .17 : .24;
+      const size = width * (horse ? .52 : .37);
+      for (const side of [-1, 1]) {
+        const pt = (u, v, z) => [
+          side * (spacing + width * u * cos(yaw) + (z - 17) * sin(yaw)),
+          height + v * size + angle * width * u,
+          -depth + width * u * sin(yaw) - (z - 17) * cos(yaw),
+        ];
+        const lens = (w, h, z, finish, shade) => {
+          add(finish, surface(14, 5, (u, v) => {
+            const f = 2 * u - 1, t = 2 * v - 1;
+            return pt(w * f, h * (t + .16) * (1 - f * f) ** .7,
+              z + 6 * (1 - f * f) * (1 - t * t));
+          }), shade);
+        };
+        // Recessed eyelids, a coloured limbus and a bright core. The brow
+        // extends past the aperture so the expression reads in profile.
+        const turn = -side * yaw;
+        stud('plate', pt(0, 0, -19), [width * 1.39, size * 2.08, 33], turn, .012);
+        lens(1.31, 1.69, 16, 'plate', .006);
+        lens(1.05, 1.03, 20, 'silk', 1.9);
+        lens(.91, .76, 24, 'gem', 2.8);
+        stone('gem', pt(-.06, .07, 33), [width * .29, size * .86, 7], turn, 5.1);
+        stone('plate', pt(-.06, .08, 40), [width * .081, size * .57, 3], turn, .003);
+        stud('gem', pt(-.19, .37, 42), [4, 4, 3], turn, 7);
+        const brow = [pt(-1.31, .59, 17), pt(-.41, 1.26, 25),
+          pt(.63, 1.25, 24), pt(1.44, 1.5, 7)];
+        pipe(brow, horse ? 10 : 13, 'gold', 9);
+        pipe([pt(-1.19, -.47, 12), pt(-.3, -1.19, 18), pt(.83, -.94, 14),
+          pt(1.34, -.38, 5)], 6, 'gold', 8);
+        if (!horse && type !== 'p') {
+          const base = pt(-.58, -.99, 3);
+          blade('plate', base, pt(-.19, -3.48, -3), pt(.31, -1.14, 9).map((n, i) => n - base[i]),
+            [side * width * .84, 0, width * .26], [0, 0, 13]);
+        }
+      }
+      if (!horse && type !== 'p') {
+        const front = -depth - (tower ? 35 : 26);
+        blade('gold', [0, height + 51, front], [0, height - 91, front + 16],
+          [0, 0, -18], [25, 0, 0], [0, 0, 16]);
+        stone('silk', [0, height + 33, front - 13], [15, 34, 16]);
+      }
+    }
+
     function sentinel() {
       // Flaring sallet, gold brow, two cheek guards and a dark visor slot.
       band([[188, 703], [207, 715], [203, 742], [186, 783], [154, 822],
         [116, 846], [62, 864], [0, 870]], 'plate');
       band([[185, 700], [215, 709], [216, 722], [206, 729], [193, 729]]);
-      add('plate', surface(20, 2, (u, v) => polar(199, 603 + 106 * v + 8 * Math.abs(u - .5),
-        (u - .5) * 3.4)), .008);
+      // Tuck the visor inside the rising cheek rims along their entire arc.
+      add('plate', surface(32, 2, (u, v) => {
+        const a = (u - .5) * 3.4;
+        const lower = 622 + 17 * Math.abs(a);
+        return polar(196 + 3 * v, lower + (710 - lower) * v, a);
+      }), .008);
       for (const side of [-1, 1]) {
-        add('gem', surface(8, 1, (u, v) => polar(201, 651 + u * 32 + 18 * v,
-          side * (.11 + .96 * u))));
         add('plate', surface(10, 4, (u, v) => {
           const angle = .07 + u * 1.87, h = 499 + 85 * u;
           return polar(149 + 59 * v + 8 * sin(PI * v), h + (633 + 32 * u - h) * v, side * angle);
@@ -172,6 +237,85 @@ export function createRegalia(T) {
       add('silk', surface(48, 2, (u, v) => crest(u, 1, v * 2 - 1)), 1.33);
       motion = null;
       pipe([[0, 756, -188], [0, 835, -124], [0, 864, 0], [0, 837, 114], [0, 770, 181]], 21);
+      infantry();
+    }
+
+    function infantry() {
+      // Replace the pedestal with a cuirass and belt. The head and gorget
+      // retain the proportions and silhouette of the original turned pawn.
+      parts.body = [];
+      parts.belt = [];
+      stud('body', [0, 666, 0], [186, 186, 186]);
+      band([[0, 213], [98, 213], [147, 228], [151, 254], [135, 286],
+        [124, 310], [138, 377], [153, 409], [185, 443], [190, 461],
+        [172, 481], [97, 502], [89, 520], [0, 520]], 'body');
+      band([[116, 275], [144, 275], [148, 281], [148, 311],
+        [139, 319], [110, 319], [116, 275]], 'belt');
+      band([[149, 285], [150, 304]], 'silk');
+      stone('gold', [0, 294, -146], [53, 42, 18]);
+      stone('silk', [0, 294, -159], [32, 25, 14]);
+
+      function spar(a, b, r1, r2, finish, shade) {
+        const axis = new T.Vector3(...b).sub(new T.Vector3(...a));
+        const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), axis.clone().normalize());
+        const g = new T.CylinderGeometry(r2, r1, axis.length(), 10);
+        add(finish, g.applyQuaternion(q).translate(...a.map((n, i) => (n + b[i]) / 2)), shade);
+      }
+      for (const side of [-1, 1]) {
+        const id = side < 0 ? 1 : 7;
+        const x = side * 94;
+        joint = id;
+        spar([x, 265, 12], [x, 165, -52], 61, 48, 'plate', .17);
+        stud('silk', [x, 220, -32], [67, 52, 63]);
+        joint = id + 1;
+        spar([x, 165, -52], [x, 62, 12], 65, 45, 'plate');
+        stud('plate', [x, 165, -52], [65, 56, 55]);
+        stone('gold', [x, 168, -99], [42, 42, 18]);
+        stone('silk', [x, 168, -111], [25, 25, 11]);
+        spar([x, 82, 0], [x, 69, 8], 56, 54, 'gold');
+        joint = id + 2;
+        stud('plate', [x, 46, -25], [73, 44, 110]);
+        add('plate', new T.CylinderGeometry(1, 1, 22, 16).scale(74, 1, 111)
+          .translate(x, 11, -25), .13);
+        add('gold', new T.CylinderGeometry(1, 1, 8, 16).scale(74, 1, 111)
+          .translate(x, 24, -25));
+        stud('plate', [x, 58, 12], [57, 44, 63]);
+
+        joint = id + 3;
+        spar([side * 201, 417, 0], [side * 235, 295, 12], 56, 48, 'plate', .26);
+        joint = id + 4;
+        stud('plate', [235 * side, 295, 12], [59, 62, 61]);
+        spar([235 * side, 295, 12], [245 * side, 283, -130], 63, 48, 'plate');
+        spar([242 * side, 285, -91], [245 * side, 283, -114], 58, 54, 'gold');
+        joint = id + 5;
+        stud('plate', [245 * side, 283, -130], [56, 58, 51], 0, .61);
+        for (let j = 0; j < 3; j++) {
+          stud('plate', [side * 279, 255 + j * 26, -148], [26, 14, 30]);
+        }
+      }
+
+      // The right gauntlet holds a double-edged blade, the left a domed
+      // buckler. Both are modelled in bind position, including their fittings.
+      joint = 6;
+      spar([-245, 186, -130], [-245, 363, -130], 17, 17, 'gold');
+      stone('gold', [-245, 188, -130], [31, 34, 31]);
+      stone('gem', [-245, 188, -151], [17, 18, 14]);
+      pipe([[-342, 372, -130], [-302, 355, -130], [-245, 363, -130],
+        [-188, 355, -130], [-148, 372, -130]], 16);
+      const steel = new T.CylinderGeometry(0, 1, 376, 4).scale(48, 1, 20).translate(-245, 736 - 188, -130);
+      add('plate', steel, 1.38);
+      stone('gold', [-245, 368, -130], [48, 66, 30]);
+      stone('gem', [-245, 365, -154], [23, 33, 14]);
+      blade('gem', [-245, 386, -150], [-245, 701, -132], [0, 0, 0], [9, 0, 0], [0, 0, 4]);
+      joint = 12;
+      stud('gold', [254, 288, -195], [138, 143, 31]);
+      stud('silk', [254, 288, -207], [124, 130, 36]);
+      add('gold', new T.TorusGeometry(106, 6, 5, 24).translate(254, 288, -229));
+      star([254, 288, -245], 110);
+      for (let j = 0; j < 8; j++) {
+        const a = (j + .5) * PI / 4;
+        stone('gold', [254 + 82 * cos(a), 288 + 82 * sin(a), -239], [8, 10, 8]);
+      }
     }
 
     function fortress() {
@@ -370,20 +514,103 @@ export function createRegalia(T) {
     }
 
     ({ p: sentinel, r: fortress, n: courser, b: oracle, q: () => royal(false), k: () => royal(true) })[type]();
+    motion = null;
+    joint = 0;
+    mask();
     return Object.entries(parts).map(([finish, items]) => [finish, batch(items)]);
+  }
+
+  function infantryRig(meshes) {
+    // All the armour shares a single set of rigid joints. Matrices map bind
+    // positions to the current pose in piece-local space, independently of
+    // where the camera or the move animation has placed the parent group.
+    const bones = Array.from({ length: 13 }, () => new T.Bone());
+    const rig = new T.Skeleton(bones, bones.map(() => new T.Matrix4()));
+    for (const bone of bones) {
+      bone.matrixAutoUpdate = false;
+      meshes[0].add(bone);
+    }
+    for (const mesh of meshes) {
+      mesh.bind(rig, new T.Matrix4());
+      mesh.boundingSphere = new T.Sphere(new T.Vector3(0, .5, 0), 1);
+    }
+    function pivot(id, a, y, z, targetY = y, targetZ = z, dx = 0) {
+      const c = cos(a), s = sin(a);
+      const bone = bones[id];
+      bone.matrix.makeRotationX(a).setPosition(dx / 1000, (targetY - c * y + s * z) / 1000,
+        (targetZ - s * y - c * z) / 1000);
+      bone.matrixWorldNeedsUpdate = true;
+    }
+    const angle = (y, z) => Math.atan2(z, y);
+    const smooth = t => t * t * (3 - 2 * t);
+    const limb2 = 108 ** 2 + 64 ** 2;
+    return (phase, action, gait) => {
+      const walk = phase > 0 && phase < 1 ? sin(tau * phase) : 0;
+      const wind = action < .43 ? smooth(action / .43) : 0;
+      const cut = action < .43 ? 0 : action < .62 ? smooth((action - .43) / .19) : 1;
+      const settle = action < .62 ? 1 : smooth((1 - action) / .38);
+      const prepare = action < .43 ? wind : 1 - cut;
+      const hit = cut * settle;
+      for (const side of [-1, 1]) {
+        const id = side < 0 ? 1 : 7;
+        // Solve the two equal leg links from the desired sole position. The
+        // stance foot stays on y=0 while its partner clears the ground.
+        const step = side * (gait?.reach ?? walk);
+        const lift = gait ? Math.max(0, side * gait.lift) : Math.max(0, step) ** 2;
+        const ankleY = 57 + 92 * lift, ankleZ = 12 - (gait ? 125 : 78) * step;
+        const dy = ankleY - 273, dz = ankleZ - 12;
+        const length2 = dy * dy + dz * dz;
+        const bend = Math.sqrt(limb2 / length2 - .25);
+        const ky = 273 + dy / 2 - dz * bend, kz = 12 + dz / 2 + dy * bend;
+        pivot(id, angle(ky - 273, kz - 12) - angle(-108, -64), 273, 12);
+        pivot(id + 1, angle(ankleY - ky, ankleZ - kz) - angle(-108, 64), 165, -52, ky, kz);
+        pivot(id + 2, -.10 * lift, 57, 12, ankleY, ankleZ);
+
+        const sword = side < 0;
+        const swing = -.34 * step * (1 - hit);
+        const upper = swing + (sword ? -.72 * prepare + 1.21 * hit : .43 * prepare - .34 * hit);
+        const fore = swing + (sword ? 1.35 * prepare + .84 * hit : .38 * prepare - .33 * hit);
+        const wrist = sword ? .1 * swing + .21 * prepare - 1.30 * hit : .14 * swing;
+        const ey = 417 - 122 * cos(upper) - 12 * sin(upper);
+        const ez = -122 * sin(upper) + 12 * cos(upper);
+        const hy = ey - 12 * cos(fore) + 142 * sin(fore);
+        const hz = ez - 12 * sin(fore) - 142 * cos(fore);
+        const reach = sword ? 56 * hit : 0;
+        pivot(id + 3, upper, 417, 0, 417, 0, reach * .45);
+        pivot(id + 4, fore, 295, 12, ey, ez, reach);
+        pivot(id + 5, wrist, 283, -130, hy, hz, reach);
+      }
+    };
   }
 
   return function decorate(piece, type, color) {
     if (!catalog.has(type)) catalog.set(type, forge(type));
-    const moving = [];
+    piece.userData.eyeHeight = gaze[type][0] / 1000;
+    piece.userData.eyeDepth = gaze[type][1] / 1000;
+    const moving = [], rigged = [];
     for (const [finish, form] of catalog.get(type)) {
-      const mesh = new T.Mesh(form, palettes[color][finish]);
+      if (finish === 'body' || finish === 'belt') {
+        piece.children[finish === 'body' ? 0 : 1].geometry = form;
+        continue;
+      }
+      const Mesh = form.attributes.skinIndex ? T.SkinnedMesh : T.Mesh;
+      const mesh = new Mesh(form, palettes[color][finish]);
       mesh.name = finish;
       mesh.castShadow = mesh.receiveShadow = true;
+      if (mesh.isSkinnedMesh) rigged.push(mesh);
       if (mesh.morphTargetInfluences) moving.push(mesh);
       piece.add(mesh);
     }
+    const articulate = rigged.length ? infantryRig(rigged) : null;
+    let phase = 0, action = 0, gait;
+    piece.userData.stride = (t, feet) => {
+      phase = t;
+      gait = feet;
+      articulate?.(phase, action, gait);
+    };
     piece.userData.pose = t => {
+      action = t;
+      articulate?.(phase, action, gait);
       const u = t < .62 ? t / .62 : (1 - t) / .38;
       const weight = u * u * (3 - 2 * u);
       for (const mesh of moving) mesh.morphTargetInfluences[0] = weight;

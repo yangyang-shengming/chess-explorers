@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a122c">
   <title>棋盤王國｜棋盤探險隊</title>
-  <link rel="stylesheet" href="./realm.css?v=realm-3">
-  <link rel="stylesheet" href="./tour.css?v=realm-2">
+  <link rel="stylesheet" href="./realm.css?v=realm-4">
+  <link rel="stylesheet" href="./controls.css?v=realm-4">
+  <link rel="stylesheet" href="./tour.css?v=realm-4">
   <script type="module">
     if (!location.hash) location.replace('../');
-    else import('./classroom.js?v=realm-3');
+    else import('./classroom.js?v=realm-4');
   </script>
 </head>
 <body data-view="orbit">
@@ -31,7 +32,7 @@
     </nav>
     <div class="utility">
       <a id="classic" href="../#overview"><i data-icon="book"></i>備課</a>
-      <button id="help" class="glass" aria-haspopup="dialog"><i data-icon="compass"></i>操作導覽</button>
+      <button id="help" class="glass" aria-haspopup="dialog"><i data-icon="compass"></i>新手導覽</button>
       <button id="screen" class="icon" title="全螢幕" aria-label="全螢幕"><i data-icon="expand"></i></button>
     </div>
   </header>
@@ -41,8 +42,10 @@
       <h1>棋盤王國</h1>
       <p id="question" aria-live="polite">如果你和小兵一樣高，<br>還能一眼找到國王嗎？</p>
       <div id="answers"></div>
+      <div id="demoChoices" hidden role="group" aria-label="選擇魔法示範"></div>
       <div id="actions">
-        <button id="threat" hidden class="gold" aria-pressed="false"><i data-icon="eye"></i><span>顯示攻擊線</span></button>
+        <button id="coverage" class="gold"><i data-icon="coverage"></i>顯示全場攻擊線</button>
+        <button id="threat" hidden class="gold" aria-pressed="false"><i data-icon="eye"></i><span>顯示將軍線</span></button>
         <button id="enter" class="gold"><i data-icon="walk"></i>踏上棋盤<i data-icon="arrow"></i></button>
         <a id="example" hidden href="#check">將軍示範<i data-icon="right"></i></a>
         <a id="leaveExample" hidden href="#start">回原棋盤</a>
@@ -53,10 +56,20 @@
         <button hidden id="hint"><i data-icon="hint"></i>提示</button>
       </div>
       <div id="lessonNav" hidden>
-        <button id="prev" class="icon" title="上一題" aria-label="上一題"><i data-icon="left"></i></button>
+        <button id="prev" class="step" title="上一題" aria-label="上一題"><i data-icon="left"></i>上一題</button>
         <button id="pick" title="選擇題目"></button>
-        <button id="forward" class="icon" title="下一題" aria-label="下一題"><i data-icon="right"></i></button>
+        <button id="forward" class="step" title="下一題" aria-label="下一題">下一題<i data-icon="right"></i></button>
       </div>
+    </section>
+    <section id="lens" hidden aria-label="全場攻擊線">
+      <div class="chapter">攻防觀察</div>
+      <h1>全場攻擊線</h1>
+      <div id="filter" class="glass" role="group" aria-label="篩選攻擊方">
+        <button data-side="both">雙方</button><button data-side="w">白方</button><button data-side="b">黑方</button>
+      </div>
+      <p id="inspector" aria-live="polite"></p>
+      <p id="lensHelp">箭頭指向攻擊方向，圓點是控制格。<br>包含保護己方的格子，未必能走。</p>
+      <button id="leaveLens" class="gold"><i data-icon="left"></i>回到走棋</button>
     </section>
     <div id="stage">
       <div id="flat" hidden aria-label="俯視棋盤">
@@ -74,7 +87,8 @@
   <footer>
     <div id="turnTools">
       <span id="turn" aria-live="polite">白方走棋</span>
-      <button id="undo" class="icon" title="退一步" aria-label="退一步" disabled><i data-icon="undo"></i></button>
+      <button id="undo" class="step" title="回到上一手" disabled><i data-icon="left"></i>上一步</button>
+      <button id="redo" class="step" title="重播下一手" disabled>下一步<i data-icon="right"></i></button>
       <button id="restart" class="icon" title="重新擺棋" aria-label="重新擺棋"><i data-icon="restart"></i></button>
     </div>
     <div class="modes glass" role="group" aria-label="觀察角度">
@@ -88,8 +102,16 @@
       <button id="center" class="icon" title="重設視角" aria-label="重設視角"><i data-icon="center"></i></button>
     </div>
   </footer>
+  <section id="film" hidden aria-label="魔法對戰播放控制">
+    <div id="filmTitle"><small></small><strong></strong></div>
+    <div id="filmBar">
+      <button id="pauseFilm" class="glass">暫停</button>
+      <button id="skipFilm" class="glass">跳過<i data-icon="right"></i></button>
+    </div>
+    <div id="filmTrack"></div>
+  </section>
   <dialog id="instructions" aria-labelledby="helpTitle">
-    <div class="dialogHead"><h2 id="helpTitle">棋盤操作導覽</h2><button class="icon close" aria-label="關閉"><i data-icon="close"></i></button></div>
+    <div class="dialogHead"><h2 id="helpTitle">棋盤新手導覽</h2><button class="icon close" aria-label="關閉"><i data-icon="close"></i></button></div>
     <div id="steps"></div>
   </dialog>
   <dialog id="library" aria-labelledby="chapterTitle">
@@ -104,7 +126,7 @@
   </dialog>
   <dialog id="reset" aria-labelledby="resetTitle">
     <h2 id="resetTitle">要重新擺棋嗎？</h2>
-    <p>這題走過的棋步會清除。</p>
+    <p>這個棋盤的棋步與回放紀錄都會清除。</p>
     <div class="dialogFoot"><button class="close">繼續下</button><button class="gold" id="confirm">重新擺棋</button></div>
   </dialog>
   <noscript>請開啟 JavaScript 來探索棋盤。</noscript>

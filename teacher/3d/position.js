@@ -15,6 +15,7 @@ export class Position {
   #exercise;
   #answers;
   #records;
+  #future = [];
   #moves = [];
 
   constructor(exercise) {
@@ -49,6 +50,10 @@ export class Position {
     return this.#records.length > 1;
   }
 
+  get canRedo() {
+    return this.#future.length > 0;
+  }
+
   get lastMove() {
     return this.#records.at(-1).move;
   }
@@ -76,6 +81,11 @@ export class Position {
   #record(move = null, plies = 0) {
     this.#select(null);
     const record = { fen: this.chess.fen(), move, plies, checked: this.chess.inCheck() };
+    // Playing the same move by hand is another way to step forward.
+    const next = this.#future.at(-1);
+    if (next && next.record.fen === record.fen &&
+        (!this.#answers || next.mark === this.marks.at(-1))) this.#future.pop();
+    else this.#future.length = 0;
     this.#records.push(record);
     if (this.#exercise.match) {
       const outcome = matchOutcome(this.chess, this.#records);
@@ -83,16 +93,34 @@ export class Position {
       this.message = outcome ? outcome.title + '。' + (outcome.result === 'draw' ? outcome.text : '') : '';
     }
     record.message = this.message;
+    record.complete = this.complete;
+  }
+
+  #restore() {
+    this.#select(null);
+    const record = this.#records.at(-1);
+    this.message = record.message;
+    this.complete = record.complete;
   }
 
   undo() {
     if (!this.canUndo) return;
-    const { plies } = this.#records.pop();
-    for (let i = 0; i < plies; i++) this.chess.undo();
-    if (this.#answers) this.marks.pop();
-    this.#select(null);
-    this.complete = false;
-    this.message = this.#records.at(-1).message;
+    const record = this.#records.pop();
+    const moves = [];
+    for (let i = 0; i < record.plies; i++) moves.unshift(this.chess.undo());
+    const mark = this.#answers ? this.marks.pop() : null;
+    this.#future.push({ record, moves, mark });
+    this.#restore();
+  }
+
+  redo() {
+    if (!this.canRedo) return;
+    const { record, moves, mark } = this.#future.pop();
+    // Replay the moves instead of loading the FEN to preserve repetition counts.
+    for (const move of moves) this.chess.move(move);
+    if (mark) this.marks.push(mark);
+    this.#records.push(record);
+    this.#restore();
   }
 
   answer(choiceId) {

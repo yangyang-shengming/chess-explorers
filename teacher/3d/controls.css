@@ -1,0 +1,146 @@
+/* High-contrast projection controls. Keep history separate from exercise paging. */
+#help { background:#102345e8; border-color:#e8c17f; color:#ffe3ac }
+#turnTools { gap:7px }
+#turn { padding-right:10px; margin-right:2px; gap:7px }
+.step {
+  min-height:45px; padding:0 14px; gap:4px;
+  background:#ffda96; border:1px solid #ffecc8; border-radius:11px; color:#231a13;
+  font-size:16px; font-weight:800; box-shadow:0 3px #b27640;
+}
+.step svg { width:18px; height:18px; stroke-width:2.6 }
+.step:enabled:hover { color:#171925; background:#fff1cc }
+.step:disabled { opacity:1; color:#b2c2dc; background:#1a2945; border-color:#526080; box-shadow:none }
+#lessonNav {margin-left:0; gap:10px}
+#lessonNav .step {background:#102041; color:#ffdda1; border:1px solid #f2c87b; box-shadow:none; font-size:15px; padding:0 10px}
+#lessonNav .step:disabled {border-color:#586986;color:#bac7db}
+#lessonNav .step:enabled:hover {background:#273e61}
+#coverage:not(.gold) {order:5; padding:0 13px; font-size:15px; border:1px solid #ebd9af7a; border-radius:10px; background:#0c1935bd; color:#ffe6b2; font-weight:650}
+#coverage:not(.gold) svg {width:18px}
+#actions {column-gap:12px;row-gap:12px}
+#demoChoices {display:grid; grid-template-columns:1.25fr repeat(3,1fr); gap:6px; margin-top:2vh; max-width:420px}
+#demoChoices button {font-size:15px; line-height:1; padding:0 5px; min-height:40px; border-radius:9px; background:#0d1c3bc4; border:1px solid #c6d8ef7a}
+#demoChoices button:first-child {grid-row:span 2; color:#ffe1a9}
+#demoChoices button:hover {border-color:#ffda93}
+#demoChoices button[aria-pressed=true] {border-color:var(--gold);color:var(--gold);background:#3c3343}
+#demoChoices:not([hidden]) + #actions {margin-top:2vh}
+#lens {align-self:center; padding-left:calc(var(--gutter)*1.25); pointer-events:auto; width:100%}
+body.inspecting #lens h1 {font-size:clamp(32px,5vw,92px)}
+#filter {display:inline-flex;gap:2px;padding:4px}
+#filter button {border-radius:36px;padding:0 16px; font-weight:700;gap:8px}
+#filter button[aria-pressed=true] {background:#fff0ce;color:#0c1938}
+#filter [data-side=w]::before,#filter [data-side=b]::before {
+  content:""; width:12px;height:12px;border-radius:50%;background:#0571bc;box-shadow:0 0 0 1.5px white
+}
+#filter [data-side=b]::before {background:#ca3d10}
+#inspector {white-space:pre-line; margin:1.2em 0 .8em;font-size:clamp(16px,1.45vw,24px);min-height:4.8em;text-wrap:pretty}
+#lensHelp {font-size:clamp(14px,1.15vw,19px);color:#c9d6eb;margin-bottom:2em}
+#flat button.inspected {outline:.27em solid #502986;outline-offset:-.28em;background:#ffdf83}
+#flat button.inspected.in-check {background:#fa6350}
+.inspecting #arrows {z-index:2}
+#film {
+  z-index:5;position:absolute;inset:0;overflow:hidden;display:flex;align-items:flex-start;justify-content:space-between;
+  padding:clamp(18px,3.5vh,48px) var(--gutter);color:#fff9eb;
+  background:linear-gradient(#030820e0,transparent 26%,transparent 78%,#030820d4),radial-gradient(ellipse,transparent 46%,#03041573);
+}
+.filming :is(header,main,footer) {visibility:hidden;pointer-events:none}
+.filming .sky::after {background:radial-gradient(ellipse at 50% 55%,#3247a647,#080b34b0)}
+.filming .sky::before {filter:hue-rotate(16deg) saturate(1.65) brightness(.72)}
+#filmTitle {text-shadow:0 2px 10px #03081c}
+#filmTitle small {display:block;color:#ffdc94;font-size:clamp(13px,1.15vw,22px);font-weight:800;letter-spacing:.18em}
+#filmTitle strong {font:900 clamp(25px,3.1vw,64px)/1.5 var(--serif);letter-spacing:.09em}
+#filmBar {display:flex;gap:8px}
+#filmBar button {min-width:75px; padding:0 16px;gap:2px;font-weight:700}
+#filmBar svg {width:16px}
+#filmTrack {position:absolute;inset:auto 0 0;height:5px;transform-origin:0 0;background:linear-gradient(90deg,#b88038,#ffda93,#fff6d2);box-shadow:0 0 14px #ffc873}
+@media(max-width:1230px) {
+  #turnTools {gap:5px}
+  #turn {font-size:14px;padding-right:6px;margin-right:1px}
+  .step {font-size:15px;padding:0 8px;gap:1px}
+  .modes button {padding-inline:12px}
+  .under-attack #turn {padding:6px 8px}
+  .modes button svg {width:18px}
+  #filter button {padding:0 11px}
+  #lessonNav {gap:6px}
+  #lessonNav .step {padding-inline:5px;font-size:14px}
+}
+@media(max-width:1080px) and (min-aspect-ratio: 9/10) {
+  #turnTools {display:grid;grid-template-columns:auto auto auto;gap:4px 7px}
+  #turnTools #turn {grid-column:1 / -1;justify-self:start;border:0;line-height:1.25;padding:1px 8px}
+  #turnTools .step {min-height:34px;padding-inline:10px}
+  #turnTools .icon {min-height:34px}
+  #filter button {padding:0 7px;font-size:14px}
+  #demoChoices button {min-height:32px}
+  #lens {padding-left:var(--gutter)}
+}
+@media(max-height:560px) and (orientation:landscape) {
+  #demoChoices {gap:4px}
+  #demoChoices button,#coverage:not(.gold) {font-size:13px;min-height:30px;padding:0 8px}
+  #actions {row-gap:6px}
+  #lens .chapter,#lensHelp {display:none}
+  #inspector {font-size:14px;margin:6px 0}
+  #lens h1 {margin:0 0 6px}
+  #filter button {min-height:32px}
+  #lessonNav .step {min-height:32px}
+  #demoChoices:not([hidden]) + #actions {margin-top:7px}
+  .filming #film {padding-top:10px}
+}
+@media(max-width:760px) and (orientation:landscape) {
+  #turnTools .step {padding-inline:6px;font-size:13px}
+  .modes button {font-size:12px;padding-inline:6px}
+  .modes button svg,.step svg {display:none}
+  #coverage:not(.gold) svg {display:none}
+  #filter button {padding:0 5px;gap:4px}
+  #filter [data-side]::before {width:8px;height:8px}
+  #lessonNav {font-size:12px}
+  #lessonNav .step {font-size:12px}
+  #demoChoices button {padding:0 6px}
+}
+@media(max-width:760px) and (orientation:portrait), (max-aspect-ratio: 9/10) {
+  #lens {padding:0 var(--gutter);position:relative}
+  #lens .chapter,#lensHelp {display:none}
+  body.inspecting #lens h1 {margin:0 0 10px;font-size:clamp(24px,6vw,38px)}
+  #leaveLens {position:absolute;right:var(--gutter);top:0;min-height:36px;padding-inline:12px;font-size:14px;gap:4px}
+  #filter {margin-top:4px;padding:3px}
+  #filter button {font-size:14px;min-height:32px;padding-inline:14px}
+  #inspector {font-size:14px;line-height:1.45;margin:8px 0 0;min-height:4.35em}
+  #turnTools {display:flex;gap:5px}
+  #turnTools .step {min-height:38px;padding-inline:8px;font-size:14px}
+  #turnTools #turn {font-size:14px}
+  #turnTools #restart {width:34px}
+  #lessonNav {margin:0;gap:4px}
+  #lessonNav .step {font-size:12px;min-height:30px}
+  #lessonNav .step svg {display:none}
+  .lesson h1 {margin-top:18px;padding:0}
+  #coverage:not(.gold) {font-size:14px;min-height:36px;padding-inline:10px}
+  #actions {row-gap:8px;column-gap:10px}
+  #demoChoices {gap:4px;margin-top:8px;grid-template-columns:1.8fr repeat(3,1fr) repeat(3,1.5fr)}
+  #demoChoices button:first-child {grid-row:auto}
+  #demoChoices button {font-size:14px;padding:0 3px;min-height:36px}
+  #demoChoices:not([hidden]) + #actions {margin-top:8px}
+  #filmBar button {min-width:58px;padding:0 9px;font-size:14px}
+}
+@media(max-width:520px) and (orientation:portrait) {
+  body[data-view="orbit"] main {padding-bottom:39px}
+  body[data-view="orbit"] #guide {left:var(--gutter);justify-content:start;font-size:12px;height:39px;letter-spacing:0}
+  .camera {position:absolute;bottom:100%;right:var(--gutter);gap:0}
+  .camera .icon {width:36px;min-height:39px}
+  #center {margin-left:0}
+  #turnTools {grid-column:1/-1;justify-self:stretch}
+  #turnTools #turn {margin-right:auto}
+  #turnTools .step {min-height:39px}
+  #brief:has(#demoChoices:not([hidden])) .chapter {display:none}
+  #brief:has(#demoChoices:not([hidden])) h1 {font-size:28px;margin:0 0 4px}
+  #brief:has(#demoChoices:not([hidden])) #question {min-height:0;max-width:100%}
+}
+@media(max-width:400px) {
+  #filmTitle small {letter-spacing:.04em}
+  #filmTitle strong {font-size:clamp(21px,6vw,24px)}
+  #turnTools .step {padding-inline:6px}
+  #turnTools .step svg,#coverage:not(.gold) svg {display:none}
+  #turnTools #turn {font-size:13px}
+  #demoChoices button {font-size:13px;padding:0 2px}
+  .lesson .chapter {letter-spacing:.06em;gap:5px}
+  .lesson .chapter::after {display:none}
+  .lesson #lessonNav {gap:3px}
+  #lessonNav .step {padding-inline:4px}
+}
