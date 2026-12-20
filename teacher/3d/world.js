@@ -511,5 +511,13 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost, onFilm) 
     onFilm(action.frame,action.paused);
     draw();
   }
-  return {update,change,zoom,relocate,pause,skip(){finishAction();draw()},step:dir=>relocate(step(walk,dir),true)};
+  const cameraState=()=>({orbit:{...orbit},walk:walk && {...walk}});
+  function restoreCamera(state) {
+    orbit=state.orbit;
+    if (state.walk) walk=state.walk;
+    showPieces();
+    if (layout) fly();
+  }
+  return {update,change,zoom,relocate,pause,cameraState,restoreCamera,
+    skip(){finishAction();draw()},step:dir=>relocate(step(walk,dir),true)};
 }

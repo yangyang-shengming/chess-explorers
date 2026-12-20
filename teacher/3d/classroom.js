@@ -2,7 +2,8 @@ import {exercises, lessons} from '../../course.js?v=realm-1';
 import {flatArt as pieceArt} from './flat-pieces.js?v=realm-4';
 import {Position, checkExample} from './position.js?v=realm-5.1';
 import {icon} from './icons.js?v=realm-4';
-import {mountTour} from './tour.js?v=realm-5.1';
+import {startTour} from './tour.js?v=realm-6';
+import {boardSteps} from './board-tour.js?v=realm-6';
 import {lookouts} from './lookouts.js?v=realm-5.4';
 
 import {coverage,pawnReach} from './coverage.js?v=realm-5';
@@ -13,7 +14,8 @@ const $ = selector => document.querySelector(selector);
 const all = selector => document.querySelectorAll(selector);
 const names = {k:'國王',q:'皇后',n:'馬',p:'兵',r:'車',b:'主教'};
 const side = color => color==='w'?'白':'黑';
-const sessions = new Map();
+let sessions = new Map();
+let tourHash, endTour;
 const buttons = all('[data-mode]');
 const params=new URLSearchParams(location.search);
 const startView=['flat','walk'].includes(params.get('view'))?params.get('view'):'orbit';
@@ -28,16 +30,22 @@ const viewpoint = () => model.complete || model.lastMove ? undefined : lookouts[
 for (const el of all('[data-icon]')) el.outerHTML=icon(el.dataset.icon);
 for (const el of all('dialog .close')) el.onclick=()=>el.closest('dialog').close();
 
+function go(id) {
+  if (!tourHash) {location.hash=id;return;}
+  tourHash='#'+id;
+  route();
+}
 function route() {
-  if (!location.hash) return location.replace('../');
+  const hash=tourHash || location.hash;
+  if (!hash) return location.replace('../');
   lens=false;inspected=null;
-  const leavingDemo=demo && location.hash!=='#demo';
-  if (!demo && model && location.hash==='#demo') returnState={mode,magic};
-  demo=location.hash==='#demo';
-  checkingExample=location.hash==='#check';
-  practice=pawnLessons.find(item=>location.hash==='#'+item.id);
+  const leavingDemo=demo && hash!=='#demo';
+  if (!demo && model && hash==='#demo') returnState={mode,magic};
+  demo=hash==='#demo';
+  checkingExample=hash==='#check';
+  practice=pawnLessons.find(item=>hash==='#'+item.id);
   showThreat=false;
-  index=checkingExample?checkSession:demo?-2:exercises.findIndex(p=>p.id===location.hash.slice(1));
+  index=checkingExample?checkSession:demo?-2:exercises.findIndex(p=>p.id===hash.slice(1));
   exercise=exercises[index];
   if (practice) index=practice.id;
   lesson=lessons.find(l=>l.exercises.includes(exercise?.id));
@@ -51,6 +59,20 @@ function route() {
     model=sessions.get(index);
   }
   hint=false;
+  routeControls();
+  if (demo && !fallback) mode='orbit';
+  else if (leavingDemo && returnState && !fallback) {
+    magic=returnState.magic;
+    mode=returnState.mode;
+    returnState=undefined;
+  } else if (world && mode==='walk') change('orbit');
+  refresh();
+  if (demo) {
+    change(mode);
+    if (world || fallback) playDemo();
+  } else if (leavingDemo) change(mode,true);
+}
+function routeControls() {
   $('#library').close();
   document.body.classList.toggle('lesson',!!lesson);
   document.body.classList.toggle('practice',!!practice);
@@ -65,17 +87,6 @@ function route() {
     $('#forward').disabled=index===exercises.length-1;
     $('#pick').textContent='選題 '+(lesson.exercises.indexOf(exercise.id)+1)+' / '+lesson.exercises.length;
   }
-  if (demo && !fallback) mode='orbit';
-  else if (leavingDemo && returnState && !fallback) {
-    magic=returnState.magic;
-    mode=returnState.mode;
-    returnState=undefined;
-  } else if (world && mode==='walk') change('orbit');
-  refresh();
-  if (demo) {
-    change(mode);
-    if (world || fallback) playDemo();
-  } else if (leavingDemo) change(mode,true);
 }
 function playDemo() {
   if (!demo) return;
@@ -90,7 +101,7 @@ function playDemo() {
   refresh(true);
 }
 function startDemo() {
-  if (demo) playDemo(); else location.hash='demo';
+  if (demo) playDemo(); else go('demo');
 }
 const warning = danger => side(danger.color)+'王被'+(danger.mate?'將死':'將軍');
 function describeAttack(danger) {
@@ -149,7 +160,6 @@ function headings(danger=model.visibleDanger) {
   $('#walkCoverage').hidden=$('#coverage').hidden || lens;
   $('#coverage').classList.toggle('gold',free && !danger && (flat || !!practice));
   $('#example').hidden=!free || !flat || checkingExample || !!practice || !!danger;
-  $('#pawnLesson').hidden=!free || !!practice || checkingExample || !!danger;
   $('#leaveExample').hidden=!checkingExample && !practice;
   $('#threat').hidden=!drawThreat;
   $('#threat').setAttribute('aria-pressed',String(showThreat));
@@ -329,7 +339,7 @@ function change(view,reset=false) {
   for (const b of buttons) b.setAttribute('aria-pressed',String(b.dataset.mode===view));
   updateGuide();
   world?.change(mode,reset);
-  if (!world && mode!=='flat') ensureWorld();
+  if (!world && mode!=='flat') loading ??= ensureWorld();
 }
 function problem() {
   onFilm(null);
@@ -343,6 +353,7 @@ function problem() {
   if (demo && !model.complete) playDemo();
 }
 function openMap(chapter) {
+  $('#pawnLesson').hidden=!!chapter;
   $('#chapters').hidden=!!chapter;
   $('#exercises').hidden=!chapter;
   $('#all').hidden=!chapter;
@@ -388,7 +399,7 @@ for (const item of pawnLessons) {
   button.dataset.drill=item.id;
   button.onclick=()=>{
     sessions.delete(item.id);
-    if (practice===item) route(); else location.hash=item.id;
+    if (practice===item) route(); else go(item.id);
   };
   $('#practice').append(button);
 }
@@ -439,35 +450,56 @@ $('#magic').onclick=()=>{
   if (mode==='flat') change('orbit');
   refresh();
 };
-$('#help').onclick=()=>{
-  const dialog=$('#instructions');
-  mountTour($('#steps'), {
-    initial:lens?'coverage':checkingExample?'check':mode==='orbit' && magic?'magic':mode,
-    onTry(view) {
-      dialog.close();
-      if (lens) closeLens();
-      if (view==='courses') return openMap();
-      if (view==='coverage') {
-        if (exercise?.choice && !model.complete) {location.hash='start';window.addEventListener('hashchange',openLens,{once:true});return;}
-        return openLens();
-      }
-      if (view==='check') {
-        sessions.delete(checkSession);
-        change('flat');
-        if (checkingExample) route(); else location.hash='check';
-        return;
-      }
-      if (view==='history' || fallback) return change('flat');
-      if (view==='magic') return startDemo();
-      change(view);
+// The guide runs on the real controls, in a private set of Positions. Retain
+// object identities so undo, redo, unfinished exercises and selections survive.
+function guideBoard() {
+  if (tourHash) return;
+  const saved={sessions,model,exercise,index,lesson,practice,hint,mode,magic,demo,
+    demoKey,demoExercise,previous,returnState,checkingExample,showThreat,lens,inspected,filter};
+  const camera=world?.cameraState();
+  const scroll={left:scrollX,top:scrollY,behavior:'instant'};
+  const full=!!document.fullscreenElement;
+  function cleanUp() {
+    world?.skip();
+    for (const d of all('dialog[open]')) d.close();
+  }
+  function prepare(view='flat') {
+    cleanUp();
+    sessions=new Map();
+    tourHash='#start';
+    demo=false;
+    demoKey='n';
+    demoExercise=demonstrations[demoKey];
+    returnState=undefined;
+    magic=false;
+    mode=fallback?'flat':view;
+    route();
+    change(mode,true);
+  }
+  endTour=startTour(boardSteps({prepare,first:mode,ready:()=>loading,fallback,full}),{
+    onNavigate:hash=>go(hash.slice(1)),
+    onExit() {
+      cleanUp();
+      endTour=tourHash=undefined;
+      ({sessions,model,exercise,index,lesson,practice,hint,mode,magic,demo,
+        demoKey,demoExercise,previous,returnState,checkingExample,showThreat,lens,inspected,filter}=saved);
+      if (fallback) {mode='flat';magic=false;}
+      $('#leaveDemo').href=previous;
+      routeControls();
+      refresh();
+      change(mode);
+      if (camera) world?.restoreCamera(camera);
+      if (!full && document.fullscreenElement) document.exitFullscreen();
+      window.scrollTo(scroll);
+      $('#help').focus({preventScroll:true});
     },
   });
-  dialog.showModal();
-};
+}
+$('#help').onclick=guideBoard;
 $('#all').onclick=()=>openMap();
 $('#pick').onclick=()=>openMap(lesson);
-$('#prev').onclick=()=>location.hash=exercises[index-1].id;
-$('#forward').onclick=$('#next').onclick=()=>location.hash=exercises[index+1].id;
+$('#prev').onclick=()=>go(exercises[index-1].id);
+$('#forward').onclick=$('#next').onclick=()=>go(exercises[index+1].id);
 $('#hint').onclick=()=>{hint=!hint;refresh()};
 $('#undo').onclick=()=>{hint=false;inspected=null;model.undo();refresh()};
 $('#redo').onclick=()=>{hint=false;inspected=null;model.redo();refresh(!lens)};
@@ -496,9 +528,9 @@ document.addEventListener('fullscreenchange',()=>{
   $('#screen').title=full?'離開全螢幕':'全螢幕';
   $('#screen').setAttribute('aria-label',$('#screen').title);
 });
-window.addEventListener('hashchange',route);
+window.addEventListener('hashchange',()=>{endTour?.();route()});
 window.addEventListener('keydown',e=>{
-  if (e.altKey || e.ctrlKey || e.metaKey || $('dialog[open]')) return;
+  if (tourHash || e.altKey || e.ctrlKey || e.metaKey || $('dialog[open]')) return;
   if (!$('#film').hidden) {
     if (e.key==='Escape') world?.skip();
     if (e.code==='Space' && e.target.tagName!=='BUTTON') {e.preventDefault();world?.pause();}
@@ -522,19 +554,23 @@ setupSquares();
 route();
 change(mode);
 if (params.get('coverage')==='1' && !demo) openLens();
+if (params.get('tour')==='1' && !demo) {
+  const url=new URL(location.href);
+  url.searchParams.delete('tour');
+  history.replaceState(history.state,'',url);
+  guideBoard();
+}
 async function ensureWorld() {
-  if (loading || fallback) return;
-  loading=true;
   try {
-    const {createWorld}=await import('./world.js?v=realm-5.4');
-    world=await createWorld($('#world'),$('#stage'),tap,onWalk,problem,onFilm);
+    const {createWorld}=await import('./world.js?v=realm-6');
+    // During the camera lesson a drag may end as a tap. Keep the demo position intact.
+    const pick=square=>{if (!tourHash) tap(square)};
+    world=await createWorld($('#world'),$('#stage'),pick,onWalk,problem,onFilm);
     refresh();
     if (mode!=='orbit') change(mode);
     if (demo) playDemo();
   } catch (error) {
     console.warn('無法啟動立體棋盤',error);
     problem();
-  } finally {
-    loading=false;
   }
 }

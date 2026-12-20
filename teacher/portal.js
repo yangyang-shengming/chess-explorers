@@ -1,5 +1,5 @@
 import { icon } from './3d/icons.js?v=realm-4';
-import { mountTour } from './3d/tour.js?v=realm-5.1';
+import { startTour } from './3d/tour.js?v=realm-6';
 
 const crest = `<svg viewBox="0 0 48 54" width="43" height="48" fill="currentColor" aria-hidden="true">
   <path d="M24 1 45 9v16Q45 42 24 53 3 42 3 25V9Zm0 2L5 10v15q0 15 19 26 19-11 19-26V10Z" fill-rule="evenodd"/>
@@ -22,14 +22,8 @@ export const boardRoutes = {
   walk: './3d/?view=walk#start',
   magic: './3d/?fx=1#start',
 };
-const tourRoutes = {
-  ...boardRoutes,
-  magic: './3d/?fx=1#demo',
-  history: boardRoutes.flat,
-  coverage: './3d/?fx=1&coverage=1#block',
-  check: './3d/?view=flat#check',
-  courses: './3d/?view=flat#3A',
-};
+const coverage = './3d/?fx=1&coverage=1#start';
+const demo = './3d/?fx=1#demo';
 const boards = [
   [boardRoutes.flat, '傳統 2D', '俯視全盤，逐格講解走法'],
   [boardRoutes.orbit, '立體 3D', '旋轉棋盤，用第一人稱看攻防'],
@@ -43,37 +37,89 @@ const quick = items => `<div class="gate-links">${items.map(([href,symbol,title,
   `<a href="${href}">${icon(symbol)}<span><strong>${title}</strong><small>${description}</small></span>${icon('right')}</a>`
 ).join('')}</div>`;
 
-export function showPortal(app, key, focus) {
+const homeTour = [
+  ['教師入口', '#overview', '準備一堂課', '依年級、人數和上課時間排出流程。點發光的卡片或「繼續導覽」認識下一個功能。'],
+  ['教師入口', '#stories', '講一個故事', '依課次找故事，用動畫開場，或讓全班先猜下一步。'],
+  ['課堂工具', '#materials', '列印講義', '學生版有六道練習題，教師版附提示與解答。'],
+  ['課堂工具', '#classroom', '課堂工具', '兩人可以共用一台裝置對弈。賽後回看棋步，也能登記實體對局的結果。'],
+  ['課堂工具', '../', '學生闖關', '讓學生從這裡選題，自己在棋盤上練習。'],
+  ['課堂工具', '#guide', '備課導覽', '想複習備課流程，可以從這裡分段看示範。'],
+  ['選棋盤', '#boards', '用棋盤示範', '現在點這張卡，進入選棋盤的畫面。'],
+];
+const pickerTour = [
+  ['示範棋盤', boardRoutes.orbit, '立體 3D', '拖曳棋盤就能換角度，看棋子怎麼互相保護。點發光的卡片或「繼續導覽」。'],
+  ['示範棋盤', boardRoutes.magic, '魔法對戰', '看每枚棋子的招式，帶全班比較它們怎麼走、怎麼吃。'],
+  ['示範捷徑', coverage, '全場攻擊線', '直接打開攻擊線，找找白方和黑方同時盯著哪些格子。'],
+  ['示範捷徑', boardRoutes.walk, '踏上棋盤', '用第一人稱站在棋盤上。點小地圖，就能換個位置觀察。'],
+  ['示範捷徑', demo, '示範吃子', '不用先擺棋。播放吃子動畫，還可以暫停讓全班討論。'],
+  ['示範捷徑', '#home', '回入口', '想換成備課、找故事或印講義，從這裡回教師入口。'],
+  ['開始走棋', boardRoutes.flat, '傳統 2D', '點這張卡，進入俯視棋盤走第一步。稍後也會練習切換 3D。'],
+];
+
+let stopTour;
+function guidePortal(app, picker) {
+  stopTour?.();
+  const steps = picker ? pickerTour : homeTour;
+  const onward = picker ? './3d/?view=flat&tour=1#start' : '#boards/tour';
+  const target = href => '.gate a[href="' + href + '"]';
+  const original = picker ? boardRoutes.flat : '#boards';
+  const card = app.querySelector(target(original));
+  // Only the final card continues the tour. Restore its ordinary route on exit or Back.
+  card.setAttribute('href', onward);
+  stopTour = startTour(steps.map(([group, href, title, text]) => ({
+    target: href === '#home' ? '.gate-head nav a[href="#home"]' : target(href === original ? onward : href),
+    info: href !== original, group, title, text,
+  })), {
+    onExit() {
+      card.setAttribute('href', original);
+      window.removeEventListener('pagehide', stopTour);
+      stopTour = undefined;
+    },
+  });
+  window.addEventListener('pagehide', stopTour, {once:true});
+}
+
+export function showPortal(app, key, focus, destination) {
+  stopTour?.();
   const active = ['', 'home', 'boards', 'tour'].includes(key);
   document.body.classList.toggle('at-gate', active);
   document.querySelector('meta[name="theme-color"]').content = active ? '#0b1631' : '#f4f7f4';
   if (!active) return false;
-  const tour = key === 'tour', picker = key === 'boards';
-  const title = tour ? '新手導覽' : picker ? '選擇示範棋盤' : '今天想做什麼？';
+  const picker = key === 'boards';
+  const title = picker ? '選擇示範棋盤' : '今天想做什麼？';
   const brand = `<a href="#home" class="gate-brand">${crest}<span>棋盤探險隊<small>CHESS EXPLORERS</small></span></a>`;
-  document.title = (tour || picker ? title + '｜' : '') + '棋盤探險隊｜教師入口';
-  app.innerHTML = `<div class="gate${tour ? ' gate-tour' : ''}">
+  document.title = (picker ? title + '｜' : '') + '棋盤探險隊｜教師入口';
+  app.innerHTML = `<div class="gate">
     <header class="gate-head">${brand}<nav aria-label="網站導覽">
-      ${picker || tour ? '<a href="#home">' + icon('left') + '回入口</a>' : '<a href="#guide">' + icon('book') + '備課導覽</a>'}
-      ${tour ? '<a href="#boards">' + icon('cube') + '選棋盤</a>' : '<a href="#tour" class="ch-tour-link">' + icon('compass') + '新手導覽</a>'}
+      ${picker ? '<a href="#home">' + icon('left') + '回入口</a>' : '<a href="#guide">' + icon('book') + '備課導覽</a>'}
+      <a href="${picker ? '#boards/tour' : '#tour'}" class="ch-tour-link">${icon('compass')}新手導覽</a>
     </nav></header>
     <section class="gate-body">
-      <div class="gate-kicker">${tour ? '跟著動畫試一試' : picker ? '棋盤王國' : '教師入口'}</div>
+      <div class="gate-kicker">${picker ? '棋盤王國' : '教師入口'}</div>
       <h1 tabindex="-1">${title}</h1>
-      ${tour ? '<div class="gate-instructions"></div>' : picker ?
+      ${picker ?
         links(boards,'boards') + quick([
-          [tourRoutes.coverage,'coverage','全場攻擊線','找出雙方都盯著的格子'],
+          [coverage,'coverage','全場攻擊線','找出雙方都盯著的格子'],
           [boardRoutes.walk,'walk','踏上棋盤','從小兵的高度看世界'],
-          [tourRoutes.magic,'play','示範吃子','選一枚棋子看它出招'],
+          [demo,'play','示範吃子','選一枚棋子看它出招'],
         ]) : links(destinations,'destinations') + quick(shortcuts)}
     </section>
   </div>`;
-  if (tour) mountTour(app.querySelector('.gate-instructions'), {
-    onTry(view) { location.href = tourRoutes[view]; },
-  });
   if (focus) {
     window.scrollTo(0,0);
     app.querySelector('h1').focus({preventScroll:true});
+  }
+  const guide = app.querySelector?.('.ch-tour-link');
+  if (guide) {
+    guide.onclick = event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      guidePortal(app, picker);
+    };
+    if (key === 'tour' || picker && destination === 'tour') {
+      history.replaceState(history.state, '', picker ? '#boards' : '#home');
+      guidePortal(app, picker);
+    }
   }
   return true;
 }

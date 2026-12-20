@@ -17,7 +17,16 @@ test('空網址先選任務，再選棋盤，備課頁和故事深連結沿用�
       assert.ok(app.innerHTML.includes('href="'+dest+'"'),dest);
     }
     assert.doesNotMatch(app.innerHTML,/<canvas|href=".\/3d\//);
+    const home=app.innerHTML;
+    assert.equal(showPortal(app,'tour'),true);
+    assert.equal(app.innerHTML,home,'新手導覽沿用教師入口的真實按鍵');
     assert.equal(showPortal(app,'boards'),true);
+    assert.match(app.innerHTML,/href="#boards\/tour"/);
+    assert.match(app.innerHTML,/href="\.\/3d\/\?fx=1&coverage=1#start"/);
+    assert.doesNotMatch(app.innerHTML,/#block|小兵練習/);
+    const boards=app.innerHTML;
+    assert.equal(showPortal(app,'boards',false,'tour'),true);
+    assert.equal(app.innerHTML,boards,'棋盤導覽沿用選棋盤的真實按鍵');
     for (const route of Object.values(boardRoutes)) {
       assert.ok(route.endsWith('#start') && app.innerHTML.includes('href="'+route+'"'));
     }

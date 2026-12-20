@@ -10,7 +10,7 @@ import { renderHistoryLibrary, startHistoryLibrary } from './history-library.js?
 import { renderStoryVisual, activateStoryVisual } from '../story-visuals.js?v=pieces-4';
 import { renderOpening, activateOpening } from './opening.js?v=interactive-opening-1';
 import { pieceArt } from '../piece-art.js?v=pieces-4';
-import { showPortal } from './portal.js?v=realm-5.1';
+import { showPortal } from './portal.js?v=realm-6';
 
 const publicSite = new URL('../', import.meta.url).href;
 const prepKey = 'chess-explorers:teacher-prep:v1';
@@ -430,7 +430,7 @@ function route(focus) {
   stopHistory?.();
   stopHistory = undefined;
   const [key, destination] = location.hash.slice(1).split('/');
-  if (showPortal(app, key, focus)) return;
+  if (showPortal(app, key, focus, destination)) return;
   const item = course.lessons.find(({ number }) => key === 'lesson-' + number);
   const page = ['materials', 'classroom', 'stories', 'guide'].includes(key) ? key : 'overview';
   const historyLesson = /^lesson-[1-8]$/.test(destination ?? '') ? Number(destination.slice(7)) : null;

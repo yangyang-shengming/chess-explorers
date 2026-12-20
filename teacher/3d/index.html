@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a122c">
   <title>棋盤王國｜棋盤探險隊</title>
-  <link rel="stylesheet" href="./realm.css?v=realm-5">
-  <link rel="stylesheet" href="./controls.css?v=realm-5">
-  <link rel="stylesheet" href="./tour.css?v=realm-4">
+  <link rel="stylesheet" href="./realm.css?v=realm-6">
+  <link rel="stylesheet" href="./controls.css?v=realm-6">
+  <link rel="stylesheet" href="./tour.css?v=realm-6.1">
   <script type="module">
     if (!location.hash) location.replace('../');
-    else import('./classroom.js?v=realm-5.4');
+    else import('./classroom.js?v=realm-6');
   </script>
 </head>
 <body data-view="orbit">
@@ -32,7 +32,7 @@
     </nav>
     <div class="utility">
       <a id="classic" href="../#overview"><i data-icon="book"></i>備課</a>
-      <button id="help" class="glass" aria-haspopup="dialog"><i data-icon="compass"></i>新手導覽</button>
+      <button id="help" class="glass"><i data-icon="compass"></i>新手導覽</button>
       <button id="screen" class="icon" title="全螢幕" aria-label="全螢幕"><i data-icon="expand"></i></button>
     </div>
   </header>
@@ -54,7 +54,6 @@
         <button id="enter" class="gold"><i data-icon="walk"></i>踏上棋盤<i data-icon="arrow"></i></button>
         <a id="example" hidden href="#check">將軍示範<i data-icon="right"></i></a>
         <a id="leaveExample" hidden href="#start">回原棋盤</a>
-        <a id="pawnLesson" hidden href="#block">小兵練習<i data-icon="right"></i></a>
         <button id="preview" hidden class="gold"><i data-icon="play"></i>示範吃子</button>
         <button id="replay" hidden class="gold"><i data-icon="restart"></i>再看一次</button>
         <a id="leaveDemo" hidden href="#start">回原棋盤</a>
@@ -118,15 +117,16 @@
     </div>
     <div id="filmTrack"></div>
   </section>
-  <dialog id="instructions" aria-labelledby="helpTitle">
-    <div class="dialogHead"><h2 id="helpTitle">棋盤新手導覽</h2><button class="icon close" aria-label="關閉"><i data-icon="close"></i></button></div>
-    <div id="steps"></div>
-  </dialog>
   <dialog id="library" aria-labelledby="chapterTitle">
     <div class="dialogHead"><h2 id="chapterTitle">課程地圖</h2><button class="icon close" aria-label="關閉"><i data-icon="close"></i></button></div>
     <div id="chapters"></div>
     <div id="exercises" hidden></div>
-    <div class="dialogFoot"><button id="all"><i data-icon="left"></i>全部課程</button><a href="#start" class="close" id="explore">自由探索</a><a id="prepare" href="../">教師備課<i data-icon="arrow"></i></a></div>
+    <div class="dialogFoot">
+      <button id="all"><i data-icon="left"></i>全部課程</button>
+      <a href="#start" class="close" id="explore">自由探索</a>
+      <a id="pawnLesson" class="close" href="#block">小兵練習<i data-icon="right"></i></a>
+      <a id="prepare" href="../">教師備課<i data-icon="arrow"></i></a>
+    </div>
   </dialog>
   <dialog id="promotion" aria-labelledby="promotionTitle">
     <div class="dialogHead"><h2 id="promotionTitle">兵要升變成誰？</h2><button class="icon close" aria-label="取消"><i data-icon="close"></i></button></div>

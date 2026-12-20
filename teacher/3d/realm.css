@@ -11,6 +11,8 @@
   font:500 16px/1.6 "Noto Sans TC","Microsoft JhengHei",sans-serif;
 }
 body {
+  --shade:#03244c;
+  --rim:#0c4574;
   margin:0;
   position:relative;
   isolation:isolate;
@@ -21,22 +23,66 @@ body {
   grid-template-columns:minmax(0,1fr);
   grid-template-rows:var(--top) 1fr var(--bottom);
 }
-.sky, .sky::after, #world { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+/* Both skies share the castle artwork and the camera's parallax. The moving
+   boundary stays behind the pieces, including in first person. */
+body[data-turn="b"] { --shade:#240c26; --rim:#68192e }
+.sky, .sky::before, .sky::after, #world { position:absolute; inset:0; pointer-events:none; }
 .sky { z-index:-2; overflow:hidden; background:#152342 }
-.sky::before { content:""; position:absolute; inset:0; background:url("./realm.webp?v=realm-1") 57% 30% /cover no-repeat; transform:translate(var(--x,0),var(--y,0)) scale(var(--zoom,1)) }
-.sky::after {
-  content:"";
-  background:linear-gradient(90deg,rgba(6,12,36,.8),rgba(8,16,45,.51) 25%,transparent 53%),
-             linear-gradient(#060c24af,transparent 19%,transparent 60%,#060c24eb 100%);
-  transition:opacity .5s;
+.sky::before,.sky::after { content:"" }
+.sky::before,body:not(.filming) .sky::after {
+  background-image:var(--light,none),var(--tint,none),url("./realm.webp?v=realm-1");
+  background-position:57% 30%;
+  background-size:cover;
+  background-repeat:no-repeat;
+  background-blend-mode:screen,color,normal;
+  transform:translate(var(--x,0),var(--y,0)) scale(var(--zoom,1));
 }
-#world { z-index:-1; touch-action:none; pointer-events:auto; cursor:grab; }
+body:not(.filming) .sky::before {
+  --light:radial-gradient(ellipse 82% 58% at 55% 24%,#acfbff67,#40b8ff43 51%,transparent);
+  --tint:linear-gradient(#095be0ad,#27b6f8e6 26%,#0a9cdec7 47%,#193490c9 82%);
+  filter:brightness(1.12) saturate(1.13);
+}
+body:not(.filming) .sky::after {
+  --light:radial-gradient(ellipse 71% 39% at 58% 30%,#ff901655,#ff39132e 65%,transparent);
+  --tint:linear-gradient(#551076c9,#d3383ae0 17%,#ff7020e6 31%,#bc234ae0 48%,#52134abd 72%,#2d1748);
+  filter:saturate(1.26);
+  opacity:0;
+}
+body[data-turn="b"]:not(.filming) .sky::after { opacity:1 }
+@media (prefers-reduced-motion:no-preference) {
+  body:not(.filming) .sky::after { transition:opacity .6s }
+  @supports (mask-image:linear-gradient(black,transparent)) {
+    body:not(.filming) .sky::after {
+      opacity:1;
+      mask-image:linear-gradient(101deg,#000 36%,#000e 43%,#0002 57%,transparent 64%);
+      mask-size:400% 100%;
+      mask-position:100% 0;
+      transition:mask-position .88s cubic-bezier(.32,.05,.34,1);
+    }
+    body[data-turn="b"]:not(.filming) .sky::after { mask-position:0 0 }
+    /* The turn has already changed when a capture cutscene starts. */
+    body[data-turn="b"].filming .sky::after { mask-position:100% 0 }
+  }
+}
+/* A separate scrim keeps the white lesson copy legible through the handover.
+   The cinematic has its own lighting in controls.css. */
+body:not(.filming)::before {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  color:var(--shade);
+  background:linear-gradient(90deg,color-mix(in srgb,currentColor 93%,transparent),
+               color-mix(in srgb,currentColor 76%,transparent) 26%,transparent 52%),
+             linear-gradient(color-mix(in srgb,currentColor 81%,transparent),transparent 19% 62%,currentColor);
+}
+@media (prefers-reduced-motion:no-preference) {
+  body::before { transition:color .58s,opacity .5s }
+}
+#world { width:100%; height:100%; z-index:-1; touch-action:none; pointer-events:auto; cursor:grab; }
 #world:active { cursor:grabbing }
 /* When the board fills the viewport, protect the lesson and controls from light squares. */
 body.magnified[data-view="orbit"]:not(.filming)::after {
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:linear-gradient(90deg,#07112cf5,#08102bbd 31%,transparent 47%),
-             linear-gradient(#07112ca8,transparent 14%,transparent 75%,#07112ce6);
+  background:linear-gradient(90deg,var(--shade),color-mix(in srgb,var(--shade) 77%,transparent) 31%,transparent 47%),
+             linear-gradient(var(--shade),transparent 14% 75%,var(--shade));
 }
 [hidden] { display:none !important }
 h1,h2,p { margin:0 }
@@ -47,7 +93,7 @@ button:focus-visible,a:focus-visible { outline:3px solid var(--gold); outline-of
 svg { flex:none }
 header,footer { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; padding:0 var(--gutter); position:relative; pointer-events:none }
 header > *,footer > * { pointer-events:auto }
-header { text-shadow:0 2px 8px #03091e99; align-self:stretch; z-index:1; background:linear-gradient(#08142a80,transparent) }
+header { text-shadow:0 2px 8px #03091e99; align-self:stretch; z-index:1; background:linear-gradient(var(--shade),transparent) }
 header::after {
   content:""; height:1px; position:absolute; bottom:0; left:var(--gutter); right:var(--gutter);
   background:linear-gradient(90deg,#f8db9d55,#f8db9d24 36%,#f8db9d24 62%,#f8db9d55);
@@ -75,7 +121,7 @@ nav .active::before { content:""; width:8px; height:8px; position:absolute; bott
 #magic[aria-pressed="true"] {color:var(--gold);text-shadow:0 0 15px #ffcd6b66}
 #magic[aria-pressed="true"] svg {fill:#ffd78888;filter:drop-shadow(0 0 5px #ffda93)}
 #magic[aria-pressed="true"]::before {content:"";width:6px;height:6px;border-radius:50%;background:#ffda93;position:absolute;bottom:6px}
-.enchanted .sky::before {filter:hue-rotate(19deg) saturate(1.3)}
+.enchanted:not(.filming) .sky {filter:saturate(1.12)}
 #enter:not(.gold) svg:last-child {display:none}
 #preview {order:-1}
 #actions {flex-wrap:wrap}
@@ -109,7 +155,7 @@ body:not(.lesson) #question { white-space:pre-line; min-height:2lh }
 #notice:empty { display:none }
 #walkPrompt { position:absolute; top:12px; left:50%; transform:translateX(-50%); padding:8px 18px; width:max-content; max-width:90%; background:#071332d9; border-radius:12px; text-align:center; font-size:clamp(15px,1.45vw,23px); text-wrap:balance }
 body:not([data-view="walk"]) #walkPrompt, #all:not([hidden]) + #explore { display:none }
-footer { background:linear-gradient(transparent,#02081c80) }
+footer { background:linear-gradient(transparent,var(--shade) 85%,var(--rim)) }
 #turnTools { justify-self:start; gap:3px }
 #turn { display:flex; align-items:center; gap:10px; padding-right:18px; margin-right:8px; border-right:1px solid #ffffff42; line-height:1.3; font-weight:600; white-space:nowrap }
 #turn::before { content:""; width:15px; height:15px; border-radius:50%; background:#fff8dd; border:1px solid #fff4dc; box-shadow:0 0 14px #fdd98577 }
@@ -143,13 +189,12 @@ footer { background:linear-gradient(transparent,#02081c80) }
 #hint { color:var(--gold) }
 #lessonNav { display:flex; align-items:center; gap:6px; margin:3vh 0 0 -12px; font-size:15px }
 #pick { color:#e6eefc; text-decoration:underline; text-underline-offset:5px }
-body[data-view="walk"] .sky::after { opacity:.45 }
+body[data-view="walk"]::before { opacity:.36 }
 body[data-view="walk"] main { display:block }
 body[data-view="walk"] #turnTools > button,body:not([data-view="orbit"]) .camera { visibility:hidden }
 body[data-view="walk"] #brief,body[data-view="walk"] #stage { display:none }
 body[data-view="walk"] #guide { left:50%; right:auto; transform:translateX(-50%); width:max-content; padding:5px 13px; border-radius:20px; background:#060f27b8; color:#fff }
 body[data-view="walk"] #notice { left:50% }
-body[data-view="walk"] footer { background:linear-gradient(transparent,#040923cf) }
 #walkPanel { position:absolute; left:var(--gutter); bottom:8px; width:clamp(144px,13vw,208px); padding:10px; pointer-events:auto; border:1px solid #f7d49b7a; background:#0b1531db; backdrop-filter:blur(10px); border-radius:14px }
 #location { font-size:14px; color:var(--gold); text-align:center; margin-bottom:6px }
 #map { display:grid; grid-template-columns:repeat(8,1fr) }
@@ -259,11 +304,14 @@ dialog h2 { font:800 clamp(22px,2vw,30px)/1.5 var(--serif) }
 }
 @media(max-width:760px) and (orientation:portrait), (max-aspect-ratio: 9/10) {
   :root { --top:68px; --bottom:114px; --gutter:4.2vw }
-  .sky::before { background-position:70% 0; background-size:auto 70%; background-color:#0b1735 }
-  .sky::after { background:linear-gradient(90deg,#081434cc,transparent 90%),linear-gradient(#050d2e96,transparent 20%,#09152f 70%,#060b20) }
-  body[data-view="orbit"] .sky::after {
-    background:radial-gradient(ellipse 95% 28% at 48% 48%,#a7bcff69,transparent 87%),
-      linear-gradient(90deg,#081434cc,transparent 90%),linear-gradient(#050d2e96,transparent 20%,#09152f 70%,#060b20);
+  .sky::before,body:not(.filming) .sky::after {
+    background-position:73% 0;
+    background-size:100% 100%,100% 100%,auto 70%;
+    background-color:var(--rim);
+  }
+  body:not(.filming)::before {
+    background:linear-gradient(108deg,currentColor,color-mix(in srgb,currentColor 65%,transparent) 30%,transparent 60%),
+               linear-gradient(currentColor,transparent 44% 57%,currentColor 76%,var(--rim));
   }
   header { grid-template-columns:auto 1fr auto; gap:14px }
   .brand svg { width:29px }
@@ -301,9 +349,8 @@ dialog h2 { font:800 clamp(22px,2vw,30px)/1.5 var(--serif) }
   .modes svg { width:18px }
   #walkPanel { width:148px; bottom:36px; padding:6px }
   body[data-view="walk"] #guide { bottom:-30px }
-  body[data-view="walk"] .sky::after { opacity:1 }
   body.magnified[data-view="orbit"]:not(.filming)::after {
-    background:linear-gradient(#081029bd,transparent 42%,transparent 75%,#060f29ed 94%);
+    background:linear-gradient(var(--shade),transparent 42% 75%,var(--shade) 94%);
   }
   body[data-view="walk"] #notice { top:0;bottom:auto }
   #chapters,#exercises { grid-template-columns:1fr; gap:6px }

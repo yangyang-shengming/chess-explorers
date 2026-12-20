@@ -1,4 +1,10 @@
 /* High-contrast projection controls. Keep history separate from exercise paging. */
+#library .dialogFoot {flex-wrap:wrap;row-gap:0;column-gap:clamp(10px,3vw,26px)}
+#library #pawnLesson {padding:0 10px;border-radius:9px;background:#ffdb9512;border:1px solid #ffdb955e}
+@media(max-width:440px) {
+  #library .dialogFoot {font-size:14px;column-gap:10px}
+  #library .dialogFoot svg {display:none}
+}
 #help { background:#102345e8; border-color:#e8c17f; color:#ffe3ac }
 #turnTools { gap:7px }
 #turn { padding-right:10px; margin-right:2px; gap:7px }

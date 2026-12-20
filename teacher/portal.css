@@ -53,9 +53,7 @@
 .gate-links small {display:block;font-size:14px;color:#bdcce4}
 .gate-links svg:first-child {width:27px;height:27px;flex:none}
 .gate-links svg:last-child {margin-left:auto;color:#c7d7ee}
-.gate-instructions {width:min(100%,700px);margin:auto;padding:clamp(14px,2.5vw,30px);background:#0a1934ed;border:1px solid #f2ca7a87;border-radius:22px;box-shadow:0 22px 80px #04071680}
-.gate-tour h1 {font-size:clamp(30px,3.5vw,47px);margin-bottom:2.5vh}
-.gate-tour .gate-body {padding:24px 0}
+.gate-card[aria-describedby] {transform:none}
 @media(min-width:741px) and (max-height:675px) {
   .gate-body {padding:18px 0 24px}
   .gate h1 {font-size:38px;margin-bottom:16px}
