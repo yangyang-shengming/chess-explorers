@@ -15,6 +15,11 @@ export function createRegalia(T) {
       color, metalness, roughness, emissive, vertexColors: true, side: T.DoubleSide,
     });
   const gilding = metal(0xffc363, .43, .29, 0x1b0a00);
+  // Neutral enamel shares the metal inlay batch on both sets. Compensate
+  // for the gold base here so the whites never borrow the gems' glow.
+  const goldTint = gilding.color.toArray();
+  const enamel = new T.Color(0xe1e7ee).toArray().map((v, i) => v / goldTint[i]);
+  const catchlight = enamel.map(v => v * 2);
   const palettes = {
     w: {
       gold: gilding, plate: metal(0xffedc9, .13, .29),
@@ -35,12 +40,13 @@ export function createRegalia(T) {
     const joints = [], weights = [];
     for (const { geometry, shade, motion, joint } of parts) {
       const { position, normal } = geometry.attributes;
+      const [red, green, blue] = Array.isArray(shade) ? shade : [shade, shade, shade];
       const start = positions.length / 3;
       for (let i = 0; i < position.count; i++) {
         const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
         positions.push(x / 1000, y / 1000, z / 1000);
         normals.push(normal.getX(i), normal.getY(i), normal.getZ(i));
-        shades.push(shade, shade, shade);
+        shades.push(red, green, blue);
         if (rigged) {
           joints.push(joint, 0, 0, 0);
           weights.push(1, 0, 0, 0);
@@ -141,36 +147,52 @@ export function createRegalia(T) {
     function mask() {
       const [height, depth, spacing, width, yaw] = gaze[type];
       const horse = type === 'n', tower = type === 'r';
-      const angle = horse ? -.13 : type === 'q' ? .17 : .24;
-      const size = width * (horse ? .52 : .37);
+      const angle = horse ? -.08 : .045;
+      const size = width * (horse ? .49 : .39);
       for (const side of [-1, 1]) {
         const pt = (u, v, z) => [
           side * (spacing + width * u * cos(yaw) + (z - 17) * sin(yaw)),
           height + v * size + angle * width * u,
           -depth + width * u * sin(yaw) - (z - 17) * cos(yaw),
         ];
-        const lens = (w, h, z, finish, shade) => {
-          add(finish, surface(14, 5, (u, v) => {
-            const f = 2 * u - 1, t = 2 * v - 1;
-            return pt(w * f, h * (t + .16) * (1 - f * f) ** .7,
-              z + 6 * (1 - f * f) * (1 - t * t));
+        // Fit the iris under a relaxed upper lid. Keep the pupil round,
+        // even though the aperture is much wider than it is tall.
+        const aperture = .89;
+        const lid = x => Math.max(0, 1 - (x / aperture) ** 2) ** .58;
+        const turn = -side * yaw;
+        stud('plate', pt(0, 0, -19), [width * 1.32, size * 1.63, 33], turn, .022);
+        add('plate', surface(16, 4, (u, v) => {
+          const f = 2 * u - 1, t = 2 * v - 1;
+          return pt(1.21 * f, 1.31 * t * (1 - f * f) ** .58, 16 + 6 * (1 - f * f) * (1 - t * t));
+        }), .01);
+        const aim = horse ? -.04 : -.13;
+        const lens = (finish, shade, offset, radius) => {
+          add(finish, surface(24, 5, (u, v) => {
+            const f = 2 * u - 1;
+            const x = radius ? aim + 1.14 * radius * size / width * f : aperture * f;
+            const edge = lid(x);
+            let low = -.86 * edge, high = .67 * edge;
+            if (radius) {
+              const arc = radius * Math.sqrt(1 - f * f);
+              low = Math.max(low, .12 - arc);
+              high = Math.min(high, .12 + arc);
+            }
+            const y = low + v * (high - low);
+            return pt(x, y, offset + 5 * (1 - x * x - y * y));
           }), shade);
         };
-        // Recessed eyelids, a coloured limbus and a bright core. The brow
-        // extends past the aperture so the expression reads in profile.
-        const turn = -side * yaw;
-        stud('plate', pt(0, 0, -19), [width * 1.39, size * 2.08, 33], turn, .012);
-        lens(1.31, 1.69, 16, 'plate', .006);
-        lens(1.05, 1.03, 20, 'silk', 1.9);
-        lens(.91, .76, 24, 'gem', 2.8);
-        stone('gem', pt(-.06, .07, 33), [width * .29, size * .86, 7], turn, 5.1);
-        stone('plate', pt(-.06, .08, 40), [width * .081, size * .57, 3], turn, .003);
-        stud('gem', pt(-.19, .37, 42), [4, 4, 3], turn, 7);
-        const brow = [pt(-1.31, .59, 17), pt(-.41, 1.26, 25),
-          pt(.63, 1.25, 24), pt(1.44, 1.5, 7)];
-        pipe(brow, horse ? 10 : 13, 'gold', 9);
-        pipe([pt(-1.19, -.47, 12), pt(-.3, -1.19, 18), pt(.83, -.94, 14),
-          pt(1.34, -.38, 5)], 6, 'gold', 8);
+        lens('gold', enamel, 23);
+        lens('plate', .02, 25, 1.02);
+        lens('silk', [.58, 1.24, 1.6], 27, .92);
+        lens('plate', .009, 29, .60);
+        // Catchlights sit on the same side of both pupils.
+        const glint = size * .14;
+        stud('gold', pt(aim + side * .085, .28, 34), [glint, glint, 2], turn, catchlight);
+        const brow = [pt(-1.29, .85, 17), pt(-.51, 1.09, 27),
+          pt(.46, 1.15, 27), pt(1.32, .99, 7)];
+        pipe(brow, horse ? 7 : 9, 'gold', 12);
+        pipe([pt(-1.16, -.43, 12), pt(-.38, -1.16, 18), pt(.64, -1.09, 16),
+          pt(1.27, -.45, 5)], 5, 'gold', 10);
         if (!horse && type !== 'p') {
           const base = pt(-.58, -.99, 3);
           blade('plate', base, pt(-.19, -3.48, -3), pt(.31, -1.14, 9).map((n, i) => n - base[i]),

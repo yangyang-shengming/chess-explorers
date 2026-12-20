@@ -1,6 +1,7 @@
 // The opening view is a question, not a solution. The teacher can always
 // choose a different square on the map, without touching the exercise state.
 export const lookouts = {
+  block: ['d5','d4','站在黑兵的位置，正前方的白兵能直接吃掉你嗎？'],
   '1A': ['d2','d6','從車的位置往前看，金色的格子跟你在同一欄嗎？'],
   '1B': ['e1','e4','誰擋在車的正前方？換到主教那一格看看。'],
   '1C': ['c2','f5','沿著斜線看，沿途的格子是什麼顏色？'],

@@ -3,7 +3,7 @@ import {flatArt as pieceArt} from './flat-pieces.js?v=realm-4';
 import {Position, checkExample} from './position.js?v=realm-5.1';
 import {icon} from './icons.js?v=realm-4';
 import {mountTour} from './tour.js?v=realm-5.1';
-import {lookouts} from './lookouts.js?v=realm-1';
+import {lookouts} from './lookouts.js?v=realm-5.4';
 
 import {coverage,pawnReach} from './coverage.js?v=realm-5';
 import {demonstrations,titles} from './demonstrations.js?v=realm-5';
@@ -24,7 +24,7 @@ const checkSession=-3;
 let model, exercise, index, lesson, world, loading, hint=false, mode=startView, fallback=false;
 let magic=params.get('fx')==='1', demo=false, previous='#start', returnState;
 let checkingExample=false, showThreat=false;
-const viewpoint = () => model.complete || model.lastMove ? undefined : lookouts[exercise?.id];
+const viewpoint = () => model.complete || model.lastMove ? undefined : lookouts[exercise?.id ?? practice?.id];
 for (const el of all('[data-icon]')) el.outerHTML=icon(el.dataset.icon);
 for (const el of all('dialog .close')) el.onclick=()=>el.closest('dialog').close();
 
@@ -526,7 +526,7 @@ async function ensureWorld() {
   if (loading || fallback) return;
   loading=true;
   try {
-    const {createWorld}=await import('./world.js?v=realm-5.1');
+    const {createWorld}=await import('./world.js?v=realm-5.4');
     world=await createWorld($('#world'),$('#stage'),tap,onWalk,problem,onFilm);
     refresh();
     if (mode!=='orbit') change(mode);

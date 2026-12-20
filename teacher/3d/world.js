@@ -1,6 +1,6 @@
 import {createPieces} from './pieces.js?v=realm-1';
 import {createBoard} from './board.js?v=realm-1';
-import {createRegalia} from './regalia.js?v=realm-5';
+import {createRegalia} from './regalia.js?v=realm-5.4';
 import {breath,restPose} from './idle.js?v=realm-5';
 import {createAttackOverlay} from './lines3d.js?v=realm-5';
 import {createShatter} from './shatter.js?v=realm-4';

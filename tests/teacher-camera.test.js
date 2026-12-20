@@ -3,6 +3,7 @@ import test from 'node:test';
 import {exercises} from '../course.js?v=realm-1';
 import {Position} from '../teacher/3d/position.js?v=realm-1';
 import {lookouts} from '../teacher/3d/lookouts.js?v=realm-1';
+import {pawnLessons} from '../teacher/3d/field.js';
 import {eye,home,panorama,point,squareAt,step,walkHome} from '../teacher/3d/camera.js?v=realm-1';
 
 test('64 個棋格來回定位，a1 在白方左下，越界不選格',()=>{
@@ -23,7 +24,7 @@ test('64 個棋格來回定位，a1 在白方左下，越界不選格',()=>{
 });
 
 test('所有觀察點能進入棋盤，課堂鏡頭對準指定方向，不改動棋局',()=>{
-  for (const item of exercises) {
+  for (const item of [...exercises,...pawnLessons]) {
     const {chess}=new Position(item);
     const start=chess.fen();
     const v=lookouts[item.id];
@@ -42,6 +43,12 @@ test('所有觀察點能進入棋盤，課堂鏡頭對準指定方向，不改�
       assert.equal(chess.get(walk.square).type,'k');
       assert.equal(chess.get(v[1]).type,'r');
       assert.equal(walkHome(chess,'c1',v).square,'c1');
+    }
+    if (item.id==='block') {
+      assert.equal(walk.square,'d5');
+      assert.equal(v[1],'d4');
+      assert.equal(chess.get(v[1]).color,'w');
+      assert.equal(walkHome(chess,'d4',v).square,'d4');
     }
     assert.equal(chess.fen(),start);
   }
