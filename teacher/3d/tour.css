@@ -1,0 +1,255 @@
+.ch-tour {
+  container-type:inline-size;
+  width:min(100%,660px);
+  margin-inline:auto;
+  color:#eff5ff;
+  font:600 16px/1.55 "Noto Sans TC","Microsoft JhengHei",sans-serif;
+  letter-spacing:normal;
+  text-align:center;
+}
+.ch-tour *, .ch-tour { box-sizing:border-box }
+.ch-tour button {
+  display:inline-flex;
+  flex:none;
+  justify-content:center;
+  align-items:center;
+  gap:6px;
+  min-height:44px;
+  min-width:0;
+  padding:0 12px;
+  cursor:pointer;
+  color:#dbe8ff;
+  background:transparent;
+  border:1px solid transparent;
+  border-radius:10px;
+  font:inherit;
+  white-space:nowrap;
+  appearance:none;
+}
+.ch-tour button:enabled:hover { background:#d7e6ff14; color:#fff0ce }
+.ch-tour button:focus-visible { outline:3px solid #ffda87; outline-offset:2px; z-index:1 }
+.ch-tour button:disabled { opacity:.42; cursor:default }
+.ch-tour .ch-tour-tabs {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:3px;
+  padding:3px;
+  background:#07132d9c;
+  border:1px solid #b4d9ff33;
+  border-radius:14px;
+}
+.ch-tour-tabs button { padding:0 3px; font-size:clamp(13px,3.25cqw,16px) }
+.ch-tour-tabs button[aria-current="step"] {
+  color:#ffdc99;
+  background:linear-gradient(#ffcc772e,#ffbd4d15);
+  border-color:#f6c67e93;
+}
+.ch-tour .ch-tour-window {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  margin:12px 0;
+  border-radius:14px;
+  background:
+    radial-gradient(1.7px 1.7px at 35px 14px,#ffe4b9bd,transparent) 0 0/127px 89px,
+    radial-gradient(1.2px 1.2px at 11px 32px,#c7daffb8,transparent) 0 0/73px 51px,
+    radial-gradient(ellipse at 50% 45%,#51648c,#1b3155 55%,#0b1834 90%);
+  box-shadow:inset 0 0 0 1px #c3dcff29;
+}
+.ch-tour-art > svg {
+  display:block;
+  margin:auto;
+  width:100%;
+  height:clamp(154px,56cqw,228px);
+  text-anchor:middle;
+  overflow:hidden;
+  pointer-events:none;
+  user-select:none;
+}
+.ch-tour-art text { font-weight:700; letter-spacing:0 }
+.ch-tour button.ch-tour-pause {
+  position:absolute;
+  top:7px;
+  right:7px;
+  width:36px;
+  min-height:36px;
+  padding:0;
+  border-radius:50%;
+  color:#ffdd9b;
+  border-color:#f5d29261;
+  background:#081430ba;
+}
+.ch-tour button.ch-tour-pause:hover { background:#243860 }
+.ch-tour .ch-tour-text {
+  min-height:3.25em;
+  font-size:clamp(15px,3.4cqw,17px);
+  text-wrap:balance;
+  line-height:1.62;
+}
+.ch-tour-text b { color:#ffdc99; white-space:nowrap; font-weight:750 }
+.ch-tour-actions {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin-top:12px;
+}
+.ch-tour-actions button { border-color:#c4ddff45; background:#b5caff08 }
+.ch-tour-actions .ch-tour-count {
+  padding:0 7px;
+  color:#c3d5ef;
+  font-size:.9em;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.ch-tour-actions button.ch-tour-try {
+  margin-left:auto;
+  padding:0 22px;
+  background:linear-gradient(#ffe9b6,#edba72);
+  color:#2e2131;
+  font-weight:800;
+  box-shadow:inset 0 0 0 1px #fff0c244,0 2px #946240;
+}
+.ch-tour-actions button.ch-tour-try:enabled:hover { color:#161c31; background:#ffe7b0 }
+@container (max-width:480px) {
+  .ch-tour .ch-tour-tabs svg { display:none }
+  .ch-tour .ch-tour-actions { gap:4px; font-size:14px }
+  .ch-tour-actions button { padding:0 6px; gap:1px }
+  .ch-tour-actions .ch-tour-count { padding:0 3px }
+  .ch-tour-actions button.ch-tour-try { padding:0 10px }
+  .ch-tour button.ch-tour-pause { top:4px; right:4px; width:32px; min-height:32px }
+  .ch-tour .ch-tour-text { min-height:6.5em }
+}
+@container (max-width:315px) {
+  .ch-tour .ch-tour-tabs { gap:1px; padding:2px }
+  .ch-tour .ch-tour-actions button { padding:0 5px }
+  .ch-tour .ch-tour-actions svg { width:14px }
+  .ch-tour .ch-tour-actions button.ch-tour-try { padding:0 9px }
+}
+
+/* Each scene shares a timeline, including the hand and the highlighted square. */
+.ch-tour .ch-tour-motion {
+  transform-origin:0 0;
+  animation-duration:8s;
+  animation-iteration-count:infinite;
+  animation-timing-function:ease-in-out;
+  animation-fill-mode:both;
+}
+.ch-tour-paused .ch-tour-motion { animation-play-state:paused }
+@media (prefers-reduced-motion:reduce) {
+  .ch-tour .ch-tour-motion { animation-delay:-5s }
+}
+@keyframes ch-tour-spin {
+  0%,15%,100% { transform:rotate(-24deg) }
+  31%,94% { transform:rotate(0) }
+}
+@keyframes ch-tour-upright {
+  0%,15%,100% { transform:rotate(24deg) }
+  31%,94% { transform:rotate(0) }
+}
+@keyframes ch-tour-zoom {
+  0%,36%,100% { transform:scale(1) }
+  49%,94% { transform:scale(1.12) }
+}
+@keyframes ch-tour-pinch {
+  0%,32% { transform:translateX(23px); opacity:0 }
+  36% { transform:translateX(23px); opacity:1 }
+  49% { transform:translateX(78px); opacity:1 }
+  53%,100% { transform:translateX(78px); opacity:0 }
+}
+@keyframes ch-tour-drag {
+  0%,12%,35%,100% { opacity:0 }
+  16%,31% { opacity:1 }
+}
+@keyframes ch-tour-route {
+  0%,55%,78%,100% { opacity:0 }
+  58%,75% { opacity:1 }
+}
+@keyframes ch-tour-rook {
+  0%,76%,100% { transform:translateY(0) }
+  83%,94% { transform:translateY(-92px) }
+}
+@keyframes ch-tour-orbit-hand {
+  0%,4% { transform:translate(113px,193px); opacity:1 }
+  7% { transform:translate(111px,196px) scale(.78) }
+  15% { transform:translate(74px,105px); opacity:1 }
+  31% { transform:translate(143px,110px); opacity:1 }
+  34% { transform:translate(143px,110px); opacity:0 }
+  51% { transform:translate(201px,114px); opacity:0 }
+  55% { transform:translate(191px,116px); opacity:1 }
+  58% { transform:translate(191px,119px) scale(.72) }
+  62% { transform:translate(191px,116px) }
+  73% { transform:translate(191px,74px) }
+  76% { transform:translate(191px,76px) scale(.72); opacity:1 }
+  82%,94% { transform:translate(217px,65px); opacity:0 }
+  100% { transform:translate(113px,193px); opacity:1 }
+}
+@keyframes ch-tour-look {
+  0%,30%,100% { transform:translateX(0) }
+  41%,47% { transform:translateX(44px) }
+  66%,91% { transform:translateX(-73px) }
+}
+@keyframes ch-tour-bearing {
+  0%,29%,100% { transform:translateX(0) }
+  33%,47% { transform:translateX(-12px) }
+  66%,91% { transform:translateX(-12px) rotate(42deg) }
+}
+@keyframes ch-tour-pan {
+  0%,41%,71%,100% { opacity:0 }
+  47%,66% { opacity:1 }
+}
+@keyframes ch-tour-walk-hand {
+  0%,4%,100% { transform:translate(218px,193px) }
+  7% { transform:translate(218px,196px) scale(.72) }
+  25%,32% { transform:translate(75px,127px) }
+  29% { transform:translate(75px,127px) scale(.72) }
+  47% { transform:translate(312px,74px) }
+  66% { transform:translate(198px,74px) }
+  81%,91% { transform:translate(109px,195px) }
+  86% { transform:translate(109px,196px) scale(.72) }
+}
+@keyframes ch-tour-pawn {
+  0%,76%,100% { transform:translateY(0) }
+  83%,94% { transform:translateY(-38px) }
+}
+@keyframes ch-tour-flat-hand {
+  0%,8%,100% { transform:translate(321px,191px) }
+  12% { transform:translate(321px,196px) scale(.72) }
+  24% { transform:translate(297px,166px) }
+  44%,52%,61% { transform:translate(214px,128px) }
+  56% { transform:translate(214px,132px) scale(.72) }
+  72% { transform:translate(214px,93px) }
+  76% { transform:translate(214px,95px) scale(.72) }
+  85%,93% { transform:translate(261px,89px) }
+}
+@keyframes ch-tour-switch {
+  0%,11%,96%,100% { opacity:0 }
+  14%,92% { opacity:1 }
+}
+@keyframes ch-tour-magic-hand {
+  0%,7%,16%,88%,100% { transform:translate(147px,23px); opacity:1 }
+  11%,93% { transform:translate(147px,26px) scale(.72) }
+  30%,39% { transform:translate(290px,23px); opacity:1 }
+  35% { transform:translate(290px,26px) scale(.72) }
+  47% { transform:translate(322px,38px); opacity:0 }
+  80% { transform:translate(126px,38px); opacity:0 }
+}
+@keyframes ch-tour-jump {
+  0%,39%,100% { transform:translate(0,0) }
+  51% { transform:translate(34px,-70px) rotate(-10deg) }
+  61%,94% { transform:translate(68px,-62px) }
+}
+@keyframes ch-tour-victim {
+  0%,58%,100% { opacity:1 }
+  61%,94% { opacity:0 }
+}
+@keyframes ch-tour-burst {
+  0%,58% { transform:scale(.1); opacity:0 }
+  62% { transform:scale(.9); opacity:1 }
+  73%,100% { transform:scale(1.5); opacity:0 }
+}
+@keyframes ch-tour-spark {
+  0%,57% { transform:translate(0,0) scale(.1); opacity:0 }
+  60% { opacity:1 }
+  68% { transform:translate(var(--ch-x),var(--ch-y)) rotate(130deg) scale(1); opacity:1 }
+  79%,100% { transform:translate(var(--ch-x),var(--ch-y)) translateY(24px) rotate(280deg) scale(.15); opacity:0 }
+}

@@ -1,5 +1,8 @@
 import {createPieces} from './pieces.js?v=realm-1';
 import {createBoard} from './board.js?v=realm-1';
+import {createRegalia} from './regalia.js?v=realm-2';
+import {createShatter} from './shatter.js?v=realm-2';
+import {actionFor,enact} from './motion.js?v=realm-2';
 import {clamp, eye, home, panorama, point, squareAt, step, walkHome} from './camera.js?v=realm-1';
 
 function loadEngine() {
@@ -22,6 +25,8 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(32,1,.035,300);
   const pieces = new T.Group(), marks = new T.Group();
   const make = createPieces(T);
+  const decorate = createRegalia(T);
+  let models = new Map(), shatter, action, demo=false;
   scene.add(createBoard(T), pieces, marks);
   scene.add(new T.HemisphereLight(0xfff6ef, 0xb6b9ed, 1.43));
   const sun = new T.DirectionalLight(0xffead2,2.04);
@@ -61,6 +66,7 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
   const sky = document.querySelector('.sky');
   const gaze = new T.Vector3();
   let placement='';
+  const defaultOrbit=()=>demo?{angle:.32,elevation:.6,zoom:1}:home();
   const draw = () => {
     if (!frame && mode!=='flat') frame = requestAnimationFrame(render);
   };
@@ -68,6 +74,14 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
     const vertical = width<height && layout.height>layout.width*.8;
     const view = vertical ? {...orbit,angle:orbit.angle+.22,elevation:clamp(orbit.elevation+.28,.15,1.48)} : orbit;
     const p = mode==='walk' ? eye(walk,width/height) : panorama(view,layout,width,height);
+    if (demo && mode==='orbit') {
+      // Frame f3 to g5, while keeping the black king and rook in sight.
+      const focus=[2,.42,-.38];
+      p.position=p.position.map((coord,i)=>focus[i]+coord*.54);
+      p.look=focus;
+      p.offsetX=width/2-layout.left-layout.width/2;
+      p.offsetY=height/2-layout.top-layout.height/2;
+    }
     const target = new T.PerspectiveCamera();
     target.position.set(...p.position);
     target.lookAt(...p.look);
@@ -76,6 +90,7 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
   function fly(duration=0, crossing=false) {
     if (mode==='flat') return;
     const goal = cameraPose();
+    document.body.classList.toggle('magnified',mode==='orbit' && (demo || orbit.zoom>1.11));
     travel = {
       start:performance.now(), duration:reduce.matches?0:duration, goal, crossing,
       pos:camera.position.clone(), rotation:camera.quaternion.clone(), fov:camera.fov,
@@ -116,6 +131,11 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
       sky.style.setProperty('--y',(gaze.y*7*parallax)+'%');
       if (t===1) travel=null;
     }
+    if (action) {
+      action.start ??= now;
+      if (reduce.matches || !action.tick((now-action.start)/1000)) finishAction();
+      renderer.shadowMap.needsUpdate=true;
+    }
     if (jump) {
       const {piece,from,to,start}=jump;
       const t=clamp((now-start)/310,0,1), u=t*t*(3-2*t);
@@ -124,7 +144,7 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
       if (t===1) jump=null;
     }
     renderer.render(scene,camera);
-    if (travel || jump) draw();
+    if (travel || jump || action) draw();
   }
   function resize() {
     if (mode==='flat') return;
@@ -151,26 +171,52 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
     renderer.shadowMap.needsUpdate=true;
     if (mode==='walk') onWalk(walk);
   }
-  function update(model,lights,animate=false,viewpoint) {
+  function finishAction() {
+    action?.finish();
+    action=null;
+    if (jump) {
+      jump.piece.position.set(jump.to.x,0,jump.to.z);
+      jump=null;
+    }
+  }
+  function update(model,lights,animate=false,viewpoint,magic=false,showDemo=false) {
     current=model;
     lookout=viewpoint;
-    const next=model.chess.fen().split(' ')[0];
+    if (demo!==showDemo) {
+      demo=showDemo;
+      orbit=defaultOrbit();
+      if (layout) fly();
+    }
+    const next=model.chess.fen().split(' ')[0]+(magic?'*':'');
     if (placement!==next) {
+      finishAction();
+      const moving=animate && !reduce.matches && mode==='orbit' && model.lastMove;
+      const attack=moving && magic && actionFor(moving,models);
       placement=next;
       pieces.clear();
-      jump=null;
+      models=new Map();
       for (const p of model.chess.board().flat().filter(Boolean)) {
         const piece = at(make(p.type,p.color),p.square);
+        if (magic) decorate(piece,p.type,p.color);
         if (p.type==='n') piece.rotation.y+=1.13;
         piece.userData.square=p.square;
         const contact=at(new T.Mesh(plane,shade),p.square,.003);
         contact.scale.setScalar(p.type==='p'?.86:1.06);
         contact.userData.square=p.square;
         contact.raycast=()=>{};
+        piece.userData.contact=contact;
+        models.set(p.square,piece);
         pieces.add(piece,contact);
-        if (animate && !reduce.matches && mode==='orbit' && p.square===model.lastMove?.to) {
+        if (moving && !magic && p.square===moving.to) {
           jump={piece,from:point(model.lastMove.from),to:point(p.square),start:performance.now()};
         }
+      }
+      if (attack && models.has(attack.to)) {
+        if (!shatter) {
+          shatter=createShatter(T);
+          scene.add(shatter.group);
+        }
+        action=enact(T,scene,shatter,attack,models);
       }
     }
     marks.clear();
@@ -190,9 +236,10 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
     fly(285);
   }
   function change(next, reset=false) {
+    finishAction();
     const before=mode;
     mode=next;
-    if (reset) orbit=home();
+    if (reset) orbit=defaultOrbit();
     if (mode==='flat') return;
     if (mode==='walk' && (reset || !walk || before!=='walk')) {
       walk=walkHome(current.chess,current.selected,lookout);
@@ -208,6 +255,7 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost) {
     fly();
   }
   function pick(x,y) {
+    if (action) return;
     const rect=canvas.getBoundingClientRect();
     ray.setFromCamera({x:(x-rect.left)/width*2-1,y:1-(y-rect.top)/height*2},camera);
     const hit=ray.intersectObjects(pieces.children,true).find(i=>i.object.parent.visible);

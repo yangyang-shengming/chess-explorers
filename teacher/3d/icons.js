@@ -1,5 +1,12 @@
 // Local line icons keep the projection controls available without a font service.
 const icons = {
+  help: '<circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1.2-1 2M12 17v.2"/>',
+  magic: '<path d="m10 4 2.2 6.5L19 13l-6.8 2.3L10 22l-2.3-6.7L1 13l6.7-2.5ZM19 1v6M16 4h6"/>',
+  chart: '<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M12 18v4M8 22h8M7 14l4-4 3 2 3-3"/>',
+  print: '<path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6ZM17 10.5h1"/>',
+  flag: '<path d="M5 22V3c6-4 9 4 16 0v10c-7 4-10-4-16 0"/>',
+  compass: '<circle cx="12" cy="12" r="10"/><path d="m17 7-3 7-7 3 3-7Z"/>',
+  play: '<path d="m6 4 13 8-13 8Z"/>',
   walk: '<path d="M5 18l5-2m-4 5 5-2M4 15C1 9 2 5 5 5c3 0 4 5 4 8zm11-1 4 1m-4 2 3 1m-4-7c0-4 2-9 5-9s4 5 1 11z"/>',
   book: '<path d="M12 6C9 4 5 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-3-1-7-1-10 1v14"/>',
   cube: '<path d="M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5m-9 5v10"/>',

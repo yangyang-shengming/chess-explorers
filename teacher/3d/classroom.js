@@ -1,7 +1,8 @@
 import {exercises, lessons} from '../../course.js?v=realm-1';
 import {pieceArt} from '../../piece-art.js?v=pieces-4';
 import {Position} from './position.js?v=realm-1';
-import {icon} from './icons.js?v=realm-1';
+import {icon} from './icons.js?v=realm-2';
+import {mountTour} from './tour.js?v=realm-2';
 import {lookouts} from './lookouts.js?v=realm-1';
 
 const $ = selector => document.querySelector(selector);
@@ -12,34 +13,87 @@ const startTitle = $('h1').textContent;
 const startIntro = $('#question').innerHTML;
 const sessions = new Map();
 const buttons = all('[data-mode]');
-let model, exercise, index, lesson, world, hint=false, mode='orbit', fallback=false;
+const params=new URLSearchParams(location.search);
+const startView=['flat','walk'].includes(params.get('view'))?params.get('view'):'orbit';
+const demoExercise=exercises.find(p=>p.id==='6B');
+let model, exercise, index, lesson, world, loading, hint=false, mode=startView, fallback=false;
+let magic=params.get('fx')==='1', demo=false, previous='#start', returnState;
 const viewpoint = () => model.complete || model.lastMove ? undefined : lookouts[exercise?.id];
 for (const el of all('[data-icon]')) el.outerHTML=icon(el.dataset.icon);
 for (const el of all('dialog .close')) el.onclick=()=>el.closest('dialog').close();
 
 function route() {
-  index=exercises.findIndex(p=>p.id===location.hash.slice(1));
+  if (!location.hash) return location.replace('../');
+  const leavingDemo=demo && location.hash!=='#demo';
+  if (!demo && model && location.hash==='#demo') returnState={mode,magic};
+  demo=location.hash==='#demo';
+  index=demo?-2:exercises.findIndex(p=>p.id===location.hash.slice(1));
   exercise=exercises[index];
   lesson=lessons.find(l=>l.exercises.includes(exercise?.id));
-  if (!sessions.has(index)) sessions.set(index,new Position(exercise));
-  model=sessions.get(index);
+  if (demo) {
+    model=new Position(demoExercise);
+    magic=!fallback;
+    $('#leaveDemo').href=previous;
+  } else {
+    previous=exercise?'#'+exercise.id:'#start';
+    if (!sessions.has(index)) sessions.set(index,new Position(exercise));
+    model=sessions.get(index);
+  }
   hint=false;
   $('#library').close();
   document.body.classList.toggle('lesson',!!lesson);
-  $('#home').classList.toggle('active',!lesson);
+  $('#home').classList.toggle('active',!lesson && !demo);
   $('#courses').classList.toggle('active',!!lesson);
   $('#classic').href=lesson?'../#lesson-'+lesson.number:'../#overview';
-  $('.chapter span').textContent=lesson?'第 '+lesson.number+' 堂　·　'+exercise.id:'3D 互動教室';
-  $('h1').textContent=exercise?.title || startTitle;
-  document.title=$('h1').textContent+'｜棋盤探險隊';
   $('#lessonNav').hidden=!lesson;
   if (lesson) {
     $('#prev').disabled=index===0;
     $('#forward').disabled=index===exercises.length-1;
     $('#pick').textContent='選題 '+(lesson.exercises.indexOf(exercise.id)+1)+' / '+lesson.exercises.length;
   }
-  if (mode==='walk') change('orbit');
+  if (demo && !fallback) mode='orbit';
+  else if (leavingDemo && returnState && !fallback) {
+    magic=returnState.magic;
+    mode=returnState.mode;
+    returnState=undefined;
+  } else if (world && mode==='walk') change('orbit');
   refresh();
+  if (demo) {
+    change(mode);
+    if (world || fallback) playDemo();
+  } else if (leavingDemo) change(mode,true);
+}
+function playDemo() {
+  if (!demo) return;
+  magic=!fallback;
+  model=new Position(demoExercise);
+  refresh();
+  change(fallback?'flat':'orbit',true);
+  const {from,to}=demoExercise.solution;
+  model.tap(from);
+  model.tap(to);
+  refresh(true);
+}
+function startDemo() {
+  if (demo) playDemo(); else location.hash='demo';
+}
+function headings() {
+  const flat=mode==='flat';
+  $('#magic').hidden=fallback;
+  $('#magic').setAttribute('aria-pressed',String(magic && !flat));
+  document.body.classList.toggle('enchanted',magic && !flat);
+  $('.chapter span').textContent=lesson?'第 '+lesson.number+' 堂　·　'+exercise.id:
+    demo?'吃子示範　·　6B':flat?'2D 互動教室':magic?'3D 魔法動畫':'3D 互動教室';
+  $('h1').textContent=exercise?.title || (demo?'白馬出擊':flat?'俯視棋盤':magic?'魔法對戰':startTitle);
+  document.title=$('h1').textContent+'｜棋盤探險隊';
+  if (demo) $('#question').textContent=model.complete?
+    '白馬吃掉 g5 的黑兵。現在牠同時攻擊哪兩枚棋？':'點白馬，再點 g5 的黑兵。';
+  else if (!lesson) $('#question').innerHTML=flat?'點一枚白棋，再點綠色落點。<br>也可以從課程地圖選題。':
+    magic?'點一枚白棋，再點綠色落點。<br>試試看，吃子時會發生什麼事？':startIntro;
+  $('#preview').hidden=demo || !!lesson || !magic || flat;
+  $('#leaveDemo').hidden=$('#replay').hidden=!demo;
+  $('#enter').hidden=demo || !$('#next').hidden || fallback;
+  $('#enter').classList.toggle('gold', $('#preview').hidden);
 }
 function lights() {
   const result=new Map();
@@ -58,8 +112,7 @@ function lights() {
 }
 function refresh(animate=false) {
   if (lesson) $('#question').textContent=hint?model.hint.text:model.message || model.objective;
-  else $('#question').innerHTML=startIntro;
-  $('#notice').textContent=lesson?'':model.message;
+  $('#notice').textContent=lesson || (demo && model.complete)?'':model.message;
   $('#notice').hidden=mode==='walk';
   $('#guide').hidden=!!$('#notice').textContent && mode!=='walk';
   $('#answers').replaceChildren();
@@ -71,12 +124,12 @@ function refresh(animate=false) {
       $('#answers').append(b);
     }
   }
-  $('#hint').hidden=!model.hint || model.complete;
+  $('#hint').hidden=demo || !model.hint || model.complete;
   $('#hint').setAttribute('aria-pressed',String(hint));
   $('#hint').innerHTML=icon('hint')+(hint?'回題目':'提示');
   $('#next').hidden=!(lesson && model.complete && index<exercises.length-1);
   $('#forward').hidden=!$('#next').hidden;
-  $('#enter').hidden=!$('#next').hidden || fallback;
+  headings();
   $('#undo').disabled=!model.canUndo;
   $('#restart').disabled=!model.canUndo && !model.selected && !model.message;
   $('#turn').textContent=model.complete?'已完成':side(model.chess.turn())+'方走棋';
@@ -101,7 +154,7 @@ function refresh(animate=false) {
     dot.setAttribute('aria-label','站到 '+label);
     if (p) dot.dataset.color=p.color; else delete dot.dataset.color;
   }
-  world?.update(model,highlights,animate,viewpoint());
+  world?.update(model,highlights,animate,viewpoint(),magic,demo);
 }
 
 function tap(square, promotion) {
@@ -150,6 +203,7 @@ function onWalk({square,bearing}) {
 function change(view,reset=false) {
   if (fallback && view!=='flat') return;
   mode=view;
+  headings();
   document.body.dataset.view=view;
   $('#flat').hidden=view!=='flat';
   $('#world').hidden=view==='flat';
@@ -159,14 +213,17 @@ function change(view,reset=false) {
   for (const b of buttons) b.setAttribute('aria-pressed',String(b.dataset.mode===view));
   $('#guide').innerHTML=icon('drag')+(view==='walk'?'拖曳環顧　·　點棋格或按方向鍵移動':'拖曳旋轉　·　點棋走一步');
   world?.change(mode,reset);
+  if (!world && mode!=='flat') ensureWorld();
 }
 function problem() {
   fallback=true;
   world=null;
+  magic=false;
   for(const b of buttons) b.hidden=b.dataset.mode!=='flat';
   $('[data-mode="flat"]').textContent='此裝置以 2D 俯視顯示';
   change('flat');
   refresh();
+  if (demo && !model.complete) playDemo();
 }
 function openMap(chapter) {
   $('#chapters').hidden=!!chapter;
@@ -194,6 +251,26 @@ for (const l of lessons) {
   $('#chapters').append(b);
 }
 $('#courses').onclick=()=>openMap();
+$('#preview').onclick=startDemo;
+$('#replay').onclick=playDemo;
+$('#magic').onclick=()=>{
+  magic=mode==='flat' || !magic;
+  if (mode==='flat') change('orbit');
+  refresh();
+};
+$('#help').onclick=()=>{
+  const dialog=$('#instructions');
+  mountTour($('#steps'), {
+    initial:mode==='orbit' && magic?'magic':mode,
+    onTry(view) {
+      dialog.close();
+      if (fallback) return change('flat');
+      if (view==='magic') return startDemo();
+      change(view);
+    },
+  });
+  dialog.showModal();
+};
 $('#all').onclick=()=>openMap();
 $('#pick').onclick=()=>openMap(lesson);
 $('#prev').onclick=()=>location.hash=exercises[index-1].id;
@@ -202,6 +279,11 @@ $('#hint').onclick=()=>{hint=!hint;refresh()};
 $('#undo').onclick=()=>{hint=false;model.undo();refresh()};
 function restart() {
   $('#reset').close();
+  if (demo) {
+    model=new Position(demoExercise);
+    refresh();
+    return;
+  }
   sessions.delete(index);
   route();
 }
@@ -238,13 +320,20 @@ window.addEventListener('keydown',e=>{
 
 setupSquares();
 route();
-change('orbit');
-try {
-  const {createWorld}=await import('./world.js?v=realm-1');
-  world=await createWorld($('#world'),$('#stage'),tap,onWalk,problem);
-  world.update(model,lights(),false,viewpoint());
-  if (mode!=='orbit') change(mode);
-} catch (error) {
-  console.warn('無法啟動立體棋盤',error);
-  problem();
+change(mode);
+async function ensureWorld() {
+  if (loading || fallback) return;
+  loading=true;
+  try {
+    const {createWorld}=await import('./world.js?v=realm-2');
+    world=await createWorld($('#world'),$('#stage'),tap,onWalk,problem);
+    world.update(model,lights(),false,viewpoint(),magic,demo);
+    if (mode!=='orbit') change(mode);
+    if (demo) playDemo();
+  } catch (error) {
+    console.warn('無法啟動立體棋盤',error);
+    problem();
+  } finally {
+    loading=false;
+  }
 }

@@ -10,6 +10,7 @@ import { renderHistoryLibrary, startHistoryLibrary } from './history-library.js?
 import { renderStoryVisual, activateStoryVisual } from '../story-visuals.js?v=pieces-4';
 import { renderOpening, activateOpening } from './opening.js?v=interactive-opening-1';
 import { pieceArt } from '../piece-art.js?v=pieces-4';
+import { showPortal } from './portal.js?v=realm-2';
 
 const publicSite = new URL('../', import.meta.url).href;
 const prepKey = 'chess-explorers:teacher-prep:v1';
@@ -63,10 +64,10 @@ function openPublic(id, label, outlined = false) {
 }
 
 function openRealm(id = '') {
-  return `<a class="button realm-link" href="./3d/${id ? '#' + id : ''}">
+  return `<a class="button realm-link" href="${id ? './3d/#' + id : '#boards'}">
     <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
       <path d="M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10"/>
-    </svg>${id ? '3D 示範 ' + id : '進入 3D 棋盤王國'}</a>`;
+    </svg>${id ? '3D 示範 ' + id : '選擇示範棋盤'}</a>`;
 }
 
 function inputDone(number, index) {
@@ -429,6 +430,7 @@ function route(focus) {
   stopHistory?.();
   stopHistory = undefined;
   const [key, destination] = location.hash.slice(1).split('/');
+  if (showPortal(app, key, focus)) return;
   const item = course.lessons.find(({ number }) => key === 'lesson-' + number);
   const page = ['materials', 'classroom', 'stories', 'guide'].includes(key) ? key : 'overview';
   const historyLesson = /^lesson-[1-8]$/.test(destination ?? '') ? Number(destination.slice(7)) : null;

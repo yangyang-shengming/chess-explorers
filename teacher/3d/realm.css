@@ -31,6 +31,12 @@ body {
 }
 #world { z-index:-1; touch-action:none; pointer-events:auto; cursor:grab; }
 #world:active { cursor:grabbing }
+/* When the board fills the viewport, protect the lesson and controls from light squares. */
+body.magnified[data-view="orbit"]::after {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(90deg,#07112cf5,#08102bbd 31%,transparent 47%),
+             linear-gradient(#07112ca8,transparent 14%,transparent 75%,#07112ce6);
+}
 [hidden] { display:none !important }
 h1,h2,p { margin:0 }
 button,a { display:inline-flex; align-items:center; justify-content:center; gap:9px; border:0; background:transparent; color:inherit; cursor:pointer; text-decoration:none; padding:0; min-height:42px; font:inherit; transition:color .16s,background-color .16s,box-shadow .2s; white-space:nowrap }
@@ -60,8 +66,19 @@ nav .active::before { content:""; width:8px; height:8px; position:absolute; bott
 .icon:enabled:hover { background:#b7d7ff22 }
 .glass,.camera,.icon { color:#fff9ef }
 .glass { background:#09142e99; border:1px solid #ddedff4d; backdrop-filter:blur(15px); border-radius:99px }
-#classic { padding:0 18px; font-size:15px; font-weight:600 }
+#classic { font-size:15px; font-weight:600 }
 #classic svg { width:18px }
+.brand small {font:600 12px/1.6 "Microsoft JhengHei",sans-serif;letter-spacing:.14em}
+#help {padding:0 15px;font-weight:700;font-size:15px}
+#help svg {color:var(--gold)}
+#magic[aria-pressed="true"] {color:var(--gold);text-shadow:0 0 15px #ffcd6b66}
+#magic[aria-pressed="true"] svg {fill:#ffd78888;filter:drop-shadow(0 0 5px #ffda93)}
+#magic[aria-pressed="true"]::before {content:"";width:6px;height:6px;border-radius:50%;background:#ffda93;position:absolute;bottom:6px}
+.enchanted .sky::before {filter:hue-rotate(19deg) saturate(1.3)}
+#enter:not(.gold) svg:last-child {display:none}
+#preview {order:-1}
+#actions {flex-wrap:wrap}
+#leaveDemo,#enter:not(.gold) {color:var(--gold);font-weight:700}
 main { display:grid; grid-template-columns:33% 1fr; min-height:0; pointer-events:none; position:relative }
 #brief { align-self:center; padding-left:calc(var(--gutter) * 1.5); margin-bottom:2vh; text-shadow:0 3px 22px #040c28; position:relative }
 #brief > * { pointer-events:auto }
@@ -224,6 +241,9 @@ dialog h2 { font:800 clamp(22px,2vw,30px)/1.5 var(--serif) }
   #walkPanel { width:148px; bottom:36px; padding:6px }
   body[data-view="walk"] #guide { bottom:-30px }
   body[data-view="walk"] .sky::after { opacity:1 }
+  body.magnified[data-view="orbit"]::after {
+    background:linear-gradient(#081029bd,transparent 42%,transparent 75%,#060f29ed 94%);
+  }
   body[data-view="walk"] #notice { top:0;bottom:auto }
   #chapters,#exercises { grid-template-columns:1fr; gap:6px }
   #library :is(#chapters,#exercises) > * { padding:8px 12px }
@@ -262,6 +282,28 @@ dialog h2 { font:800 clamp(22px,2vw,30px)/1.5 var(--serif) }
   #answers button { font-size:13px; min-height:32px }
   #hint { font-size:14px }
   .modes svg { display:none }
+}
+@media(max-width:1080px) {
+  #classic {display:none}
+  .brand small {font-size:11px}
+  #help {padding:0 12px}
+}
+@media(max-width:760px) {
+  .brand span {font-size:0}
+  .brand small {font-size:13px;letter-spacing:.03em}
+  .brand svg {width:26px}
+  header {grid-template-columns:auto 1fr auto;gap:12px}
+  nav {gap:16px;justify-content:center;font-size:14px}
+  #magic svg,#help svg,#home,#screen {display:none}
+  #help {font-size:14px;min-height:36px;padding:0 10px}
+  #actions {row-gap:6px}
+  #enter:not(.gold),#leaveDemo {font-size:14px}
+}
+@media(max-width:400px) {
+  header {gap:6px}
+  .brand svg {display:none}
+  nav {gap:12px}
+  #help {padding:0 8px}
 }
 @media(prefers-reduced-motion:reduce) { * { transition:none!important } }
 @media print { body { height:auto; display:block } header,footer,#world { display:none } }
