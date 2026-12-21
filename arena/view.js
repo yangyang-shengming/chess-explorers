@@ -1,4 +1,4 @@
-import {board,animateMove} from './board.js';
+import {board,animateMove} from './board.js?v=3';
 
 // Keep one live renderer for the current view. A late import must never
 // overwrite another game or a switch back to the flat board.

@@ -38,11 +38,6 @@
 .joined strong{font-size:1.3em;color:#ffdf96}
 .joined .btn{margin:14px auto 0}
 .achieved{margin-top:.6em;padding:.5em;border-radius:10px}
-.story-scene{aspect-ratio:2.35;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:.85em 1em;margin-bottom:1em;background-size:cover;background-position:70% 24%;border-radius:12px;text-shadow:0 2px 8px black}
-.story-scene small{letter-spacing:.15em;color:#ffe09a;font-weight:700}
-.story-scene h3{font:900 clamp(23px,4vw,32px)/1.25 var(--serif);margin:5px 0 0}
-.story-scene~.hint{margin:.9em 0}
-.oath{font-size:.94em}
 .teammate{gap:14px;padding:12px 0;border-bottom:1px solid #afc1ef30}
 .teammate img{width:54px;height:54px}
 .teammate strong{color:var(--gold)}
@@ -140,9 +135,6 @@
  .chapter-actions{font-size:14px;gap:.7em;margin-top:3px}
  .chapter-actions span{padding-left:.7em}
  .hero .pick{margin-top:6px}
- .story-nav{gap:7px}
- .story-nav .btn{font-size:14px;padding:.6em}
- .story-nav .gold{flex:1.5}
  .view-switch button{min-width:37px;font-size:13px}
  .log-title h1{font-size:34px}
  .match-line{font-size:14px}
@@ -156,7 +148,6 @@
  .rival .portrait{width:25px;height:25px}
  .view-switch button{min-width:33px}
  #companion button{gap:.32em;font-size:.89em}
- .story-nav .btn{font-size:13px;padding:.5em}
  .task .dashboard{font-size:14px}
  .topic .btn{padding:8px}
 }

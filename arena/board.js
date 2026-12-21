@@ -24,17 +24,19 @@ export function board(game,orientation,{last,selected,arrow,interactive=false,fo
       ${p?'<img draggable="false" alt="" src="'+flatArt(p.color,p.type)+'">':''}
     </${interactive?'button':'span'}>`;
   }).join('');
-  return `<div class="board" role="group" aria-label="西洋棋盤">${cells}${arrow?drawArrow(squares,arrow):''}</div>`;
+  const arrows=Array.isArray(arrow)?arrow:arrow?[arrow]:[];
+  return `<div class="board" role="group" aria-label="西洋棋盤">${cells}${arrows.map(a=>drawArrow(squares,a)).join('')}</div>`;
 }
-function drawArrow(squares,{from,to}){
+function drawArrow(squares,{from,to,blocked=false}){
   const coord=sq=>[squares.indexOf(sq)%8+.5,Math.floor(squares.indexOf(sq)/8)+.5];
   const [x,y]=coord(from);
   const [u,v]=coord(to);
   const len=Math.hypot(u-x,v-y);
   const angle=Math.atan2(v-y,u-x)*180/Math.PI;
-  return `<svg class="advice" aria-hidden="true" viewBox="0 0 8 8"><g transform="translate(${x} ${y}) rotate(${angle})">
-    <path d="M.13 -.064H${len-.45}V-.19L${len-.06} 0 ${len-.45} .19V.064H.13Z" stroke="#f2fff3" stroke-width=".033" fill="#00876c"/>
-  </g></svg>`;
+  const path=blocked?
+    `<path d="M.32 0H${len-.32}" stroke="#b93b23" stroke-width=".105" stroke-linecap="round" stroke-dasharray=".14 .18"/>`:
+    `<path d="M.13 -.064H${len-.45}V-.19L${len-.06} 0 ${len-.45} .19V.064H.13Z" stroke="#f2fff3" stroke-width=".033" fill="#00876c"/>`;
+  return `<svg class="advice" aria-hidden="true" viewBox="0 0 8 8"><g transform="translate(${x} ${y}) rotate(${angle})">${path}</g></svg>`;
 }
 
 export function animateMove(root,move,orientation) {

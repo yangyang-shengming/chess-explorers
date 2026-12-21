@@ -1,16 +1,17 @@
 import {Chess} from '../vendor/chess.js';
-import {levels,levelOf,names,num,side} from './levels.js?v=2';
+import {levels,levelOf,names,num,side} from './levels.js?v=3';
 import {createMusic,trackNames} from './music.js';
-import {icon,scenery} from './art.js?v=2';
+import {icon,scenery} from './art.js?v=3';
 import {newDuel,playMove,undoTurn,canUndo,remember,validEntry,unpack,outcome,mistake,retryFrom} from './duel.js';
 import {chooseMove,stopEngine} from './engine.js';
 import {analyze,keyMoments,lesson} from './review.js';
-import {boardInput} from './board.js';
-import {createView} from './view.js';
-import {dailyPuzzle} from './daily.js';
+import {boardInput} from './board.js?v=3';
+import {createView} from './view.js?v=3';
+import {dailyPuzzle} from './daily.js?v=3';
 import {createGrowth} from './growth.js';
-import {createParty,adviceFrom,feat,companionName} from './companions.js';
-import {today,journal,partyPage,storyPage} from './journal.js';
+import {createParty,adviceFrom,feat,companionName,pinMessage} from './companions.js?v=3';
+import {today,journal,partyPage} from './journal.js?v=3';
+import {dawn,entrance,acknowledge,legend,examplePage,demonstrate} from './prologue.js?v=3';
 import {flatArt} from './figures.js';
 
 const $=s=>document.querySelector(s);
@@ -55,10 +56,11 @@ function dialog(title,body){
   if(!modal.open)modal.showModal();
   modal.scrollTop=0;
 }
+const musicArt=()=>mode==='prologue'?1:levelOf(level).art;
 function soundButton(){
   const control=$('#music');
   if(!control)return;
-  const title=playing?trackNames[levelOf(level).art-1]:'開啟音樂';
+  const title=playing?trackNames[musicArt()-1]:'開啟音樂';
   control.setAttribute('aria-pressed',String(playing));
   control.setAttribute('aria-label',playing?'關閉音樂 · '+title:'開啟音樂');
   control.innerHTML=icon(playing?'sound':'mute')+'<span>'+title+'</span>';
@@ -66,7 +68,7 @@ function soundButton(){
 async function sound(effect){
   if(muted)return;
   const id=++soundRequest;
-  const ok=await audio.play(levelOf(level).art);
+  const ok=await audio.play(musicArt());
   if(id!==soundRequest)return;
   playing=ok;
   soundButton();
@@ -83,17 +85,21 @@ function toggleMusic(){
 }
 function header(){
   document.body.dataset.mode=mode;
-  scene(levelOf(level));
+  const reading=mode==='story'||mode==='prologue';
+  scene(mode==='prologue'?dawn:levelOf(level));
   $('#top').innerHTML=`<div class="brand"><img src="crest.svg" alt=""><div>棋境遠征<small>CHESS ODYSSEY</small></div></div>
     ${mode==='lobby'?`<div class="journey-nav">
+      <button data-do="prologue">${icon('book')}遠征序章</button>
       <button data-do="daily">${icon(stats().today?'check':'sun')}每日挑戰</button>
       <button data-do="growth">${icon('chart')}成長紀錄</button>
       <button data-do="party">${icon('party')}遠征夥伴</button>
     </div>`:''}
     <nav aria-label="遊戲工具">
+      ${mode==='story'?'<button class="btn back-cover" data-do="prologue" aria-label="回序章">'+icon('book')+'<span>回序章</span></button>':''}
       <button id="music" class="btn" data-do="music"></button>
-      ${mode==='lobby'?button('history','<span>對局紀錄</span>','history','history'):button('home','<span>選對手</span>','home','home')}
-      ${tool('help','遊戲說明','help')}
+      ${reading?`<button data-do="home" class="btn skip">直接選對手 ${icon('arrow')}</button>`:
+        (mode==='lobby'?button('history','<span>對局紀錄</span>','history','history'):button('home','<span>選對手</span>','home','home'))+
+        tool('help','遊戲說明','help')}
     </nav>`;
   $('#top .history')?.setAttribute('aria-label','對局紀錄');
   $('#top .home')?.setAttribute('aria-label','選對手');
@@ -172,7 +178,8 @@ function help(){
   const l=levelOf(level);
   dialog('遠征指南',`<div class="hint"><strong>Lv. ${num(level)}　${l.name} · ${l.realm}</strong><p>${l.tip}</p></div>
     <h3>怎麼走棋？</h3><p>白棋先走。點自己的棋子，再點圓點移動、點圓環吃子。王被將軍會亮紅燈，先把王救出來！3D 可以拖曳轉視角，吃子時可略過動畫。切到 2D 就能拖曳棋子或用鍵盤走棋。</p>
-    <h3>怎麼帶夥伴？</h3><p>選關時點書本讀故事。一般對戰贏一次，守關者就會加入。到「遠征夥伴」選一位同行，輪到你時看看他的提醒。再戰同一位夥伴時，他會回到對面。練習和重試局不計戰績。</p>
+    <h3>故事從哪裡開始？</h3><p>點「遠征序章」看黎明之鐘的故事。點守關者頭像讀章節，按「看示範」比較走棋前後的變化。每關都能直接挑戰。</p>
+    <h3>怎麼帶夥伴？</h3><p>一般對戰贏一次，守關者就會加入。到「遠征夥伴」選一位同行，輪到你時看看他的提醒。再戰同一位夥伴時，他會回到對面。練習和重試局不計戰績。</p>
     <h3>每天怎麼練？</h3><p>「每日挑戰」每天換一個棋局。「成長紀錄」整理戰績和常犯錯誤，點「練這題」就能重走自己的棋局。資料存在目前的瀏覽器，清除網站資料會一起清除進度。</p>
     <h3>怎麼再試一次？</h3><p>按「悔棋」回到你出手前。回「選對手」會保留棋譜，在「對局紀錄」可以繼續。</p>
     <h3>怎麼看懂覆盤？</h3><p>走完第一步就能按「AI 覆盤」。選自己的棋步，按「建議走法」或「看最佳路線」看綠色箭頭。按「從這手重試」就能開新局練習，原局會保留在對局紀錄。分析在這台裝置上進行，結果供練習參考。</p>
@@ -265,7 +272,7 @@ function tap(sq,keyboard){
   if(selected===sq)selected=null;
   else if(owns(sq)){
     selected=sq;
-    if(!game.moves({square:sq}).length)notice=game.isCheck()?'這枚棋無法解將，換別的試試。':'這枚棋暫時沒有路，試試別的棋子。';
+    if(!game.moves({square:sq}).length)notice=game.isCheck()?'這枚棋無法解將，換別的試試。':pinMessage(game,sq)||'這枚棋暫時沒有路，試試別的棋子。';
   }else if(!selected)notice='先選一枚自己的'+side(duel.player)[0]+'棋。';
   else {
     const from=selected;
@@ -275,7 +282,7 @@ function tap(sq,keyboard){
       return;
     }
     if(move){commit(move);return}
-    notice=mistake(game,from,sq);
+    notice=pinMessage(game,from,sq)||mistake(game,from,sq);
   }
   render(null,keyboard?sq:null);
 }
@@ -330,10 +337,17 @@ function finish(won){
   const title={win:'挑戰成功！',loss:end.reason==='將死'?'你的王被將死了':'本局惜敗',draw:'平分秋色'}[end.result];
   dialog(won?'新夥伴加入！':title,`<p>Lv. ${num(level)}　${levelOf(level).title} · ${end.reason} · <span class="nowrap">${Math.ceil((records.length-1)/2)} 回合</span></p>
    ${skillMoment?`<p class="achieved">本局用過「${levelOf(level).skill}」 · ${skillMoment}</p>`:''}
-   ${won?`<div class="joined">${portrait(level)}<strong>${companionName(level)}</strong><p>「${levelOf(level).oath}」</p>
-    ${party.active===level?'<strong class="invited">已加入隊伍，下一關見！</strong>':`<button data-ally="${level}" class="btn gold">${icon('party')}帶我同行</button>`}</div>`:''}
+   ${won?`<div class="joined">${portrait(level)}<strong>${companionName(level)} · 鐘聲 ${party.count} / 10</strong><p>「${levelOf(level).oath}」</p>
+    ${party.active===level?'<strong class="invited">已加入隊伍，下一局見！</strong>':`<button data-ally="${level}" class="btn gold">${icon('party')}帶我同行</button>`}</div>`:''}
+   ${end.result==='win'&&duel.practiceFrom==null?nextStory():''}
    <div class="end-buttons">${button('review','AI 覆盤','chart','gold')}${button('again','再來一局','swords')}
    ${end.result==='win' && level<10?button('next','挑戰下一級','arrow'):button('home','選對手','home')}</div>`);
+}
+
+function nextStory(){
+  if(party.count===levels.length)return button('party','讀終章 · 黎明再臨','book','continue-story');
+  const next=level<levels.length?level+1:levels.find(l=>!party.has(l.id)).id;
+  return `<button class="btn continue-story" data-chapter="${next}">${icon('book')}讀第 ${next} 章 · ${levelOf(next).chapter}${icon('right')}</button>`;
 }
 
 function renderReview(motion){
@@ -435,7 +449,20 @@ async function beginReview(game){
   }
 }
 function showParty(){dialog('遠征夥伴　'+party.count+' / 10',partyPage(party,mode==='play'&&!duel.end?level:null))}
-function showStory(){dialog('黎明之鐘',storyPage(levelOf(level),party))}
+function readChapter(id,interacted=true){
+  if(interacted&&mode==='prologue')acknowledge(storage);
+  stop();
+  duel=null;
+  mode=id?'story':'prologue';
+  if(id)level=id;
+  header();
+  main.innerHTML=legend(id,party);
+  window.scrollTo(0,0);
+  if(interacted){
+    main.querySelector('h1').focus({preventScroll:true});
+    sound('select');
+  }
+}
 function showGrowth(){
   stop();mode='growth';header();
   main.innerHTML=journal(stats(),party,shelf);
@@ -538,7 +565,7 @@ function taskTap(sq,keyboard){
     const move=c.game.moves({square:selected,verbose:true}).find(m=>m.to===sq);
     if(move?.promotion)return promote(selected,sq,c.side);
     if(move)return tryTask(move);
-    notice=mistake(c.game,selected,sq);
+    notice=pinMessage(c.game,selected,sq)||mistake(c.game,selected,sq);
   }
   drawTask(null,keyboard?sq:null);
 }
@@ -561,12 +588,26 @@ function tryTask(move){
   if(!stats().saved)toast('這次完成紀錄只保留到關閉分頁。');
 }
 const actions={
-  daily,growth:showGrowth,story:showStory,party:showParty,
+  daily,growth:showGrowth,party:showParty,
+  prologue:()=>readChapter(0),story:()=>readChapter(level),
+  example:()=>{
+    dialog(levelOf(level).skill,examplePage(level));
+    demonstrate(modal,level,false);
+  },
+  demonstrate:()=>demonstrate(modal,level,modal.querySelector('[data-do="demonstrate"]').dataset.after!=='true'),
   repeat:daily,
   hint:()=>{challenge.hintStep=(challenge.hintStep+1)%4;notice='';drawTask()},
   'next-task':()=>drill('all',challenge.id),
-  home:lobby,help,history,music:toggleMusic,dismiss:()=>modal.close(),
-  play:()=>start(newDuel(level,colour==='random'?(Math.random()<.5?'w':'b'):colour)),
+  home:()=>{
+    if(mode==='prologue'||mode==='story')acknowledge(storage);
+    lobby();
+    if(playing)sound();
+  },
+  help,history,music:toggleMusic,dismiss:()=>modal.close(),
+  play:()=>{
+    if(mode==='story')acknowledge(storage);
+    start(newDuel(level,colour==='random'?(Math.random()<.5?'w':'b'):colour));
+  },
   again:()=>start(newDuel(level,duel.player)),
   next:()=>mode==='review'?navigate(review.index+1):start(newDuel(level+1,duel.player)),
   prev:()=>navigate(review.index-1),
@@ -614,7 +655,7 @@ document.addEventListener('click',event=>{
     if(mode==='growth')main.innerHTML=journal(stats(),party,shelf);
     toast(!saved?'無法儲存，暫時只在這個分頁同行。':id?companionName(id)+' 加入遠征！':'夥伴回營地休息了。');
   }else if(d.chapter){
-    level=+d.chapter;updateProfile();showStory();sound('select');
+    readChapter(+d.chapter);
   }else if(d.challenge){
     level=+d.challenge;lobby();sound('select');
   }else if(d.level){
@@ -640,7 +681,15 @@ document.addEventListener('click',event=>{
 });
 document.addEventListener('keydown',e=>{
   if(modal.open || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input'))return;
-  if(mode==='review' && ['ArrowRight','ArrowLeft'].includes(e.key)){
+  if(mode==='story'||mode==='prologue'){
+    if(e.key==='Escape')actions.home();
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+      e.preventDefault();
+      const current=mode==='prologue'?0:level;
+      const next=current+(e.key==='ArrowRight'?1:-1);
+      if(next>=0&&next<=levels.length)readChapter(next);
+    }
+  }else if(mode==='review' && ['ArrowRight','ArrowLeft'].includes(e.key)){
     e.preventDefault();
     navigate(review.index+(e.key==='ArrowRight'?1:-1));
   }else if(mode==='task' && e.key==='Escape' && selected){
@@ -655,11 +704,11 @@ document.addEventListener('keydown',e=>{
     sound('select');
   }
 });
-if(params.get('page')==='daily'){
+const firstPage=entrance(params,storage);
+if(firstPage==='daily'){
   const day=today();
   openTask(dailyPuzzle(day),day,true);
-}else if(params.get('page')==='growth')showGrowth();
-else{
-  lobby();
-  if(params.get('page')==='story')showStory();
-}
+}else if(firstPage==='growth')showGrowth();
+else if(firstPage==='prologue')readChapter(0,false);
+else if(firstPage==='story')readChapter(level,false);
+else lobby();

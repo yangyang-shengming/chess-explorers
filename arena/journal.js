@@ -1,6 +1,6 @@
-import {levels,levelOf,num} from './levels.js?v=2';
-import {companionName} from './companions.js';
-import {icon} from './art.js?v=2';
+import {levels,levelOf,num} from './levels.js?v=3';
+import {companionName} from './companions.js?v=3';
+import {icon} from './art.js?v=3';
 
 export function today(date=new Date()){
   return [date.getFullYear(),num(date.getMonth()+1),num(date.getDate())].join('-');
@@ -9,7 +9,7 @@ export function today(date=new Date()){
 const face=l=>`<img class="portrait" alt="" src="art/face-${l.art}.webp">`;
 
 export function partyPage(party,rival){
-  return `${party.count===10?'<div class="hint"><strong>終章　·　黎明再臨</strong><p>十位夥伴把十道鐘聲放回凹槽。第一束陽光越過村莊，橘貓把披風甩上肩。「明天，換我們來守這座鐘樓吧！」</p></div>':''}
+  return `${party.count===10?'<div class="hint"><strong>終章　·　黎明再臨</strong><p>十位夥伴把棋子放回鐘下。第十聲響起，第一束陽光越過村莊，橘貓把披風甩上肩。「明天，換我們來守這座鐘樓吧！」</p></div>':''}
     <p>打贏一場正式對戰就能招募對手。選一位同行，輪到你走棋時，他會給你觀察局面的提示。</p>
     <div class="team-list">${levels.slice().sort((a,b)=>Number(party.has(b.id))-Number(party.has(a.id))).map(l=>{
       const active=party.active===l.id;
@@ -22,19 +22,6 @@ export function partyPage(party,rival){
           `<small>打贏第 ${l.id} 關</small>`}
       </div>`;
     }).join('')}</div>`;
-}
-
-export function storyPage(l,party){
-  const id=l.id;
-  return `<div class="story-scene" style="background-image:linear-gradient(0deg,#081326,transparent 78%),url('art/${l.art}.webp')">
-    <small>黎明之鐘　·　第 ${id} 章</small><h3>${l.chapter}</h3></div>
-    <p>${l.story}</p><div class="hint"><strong>本關任務　·　${l.skill}</strong><p>${l.mission}</p></div>
-    <p class="oath">${party.has(id)?'「'+l.oath+'」':'打贏這局，'+companionName(id)+' 就能加入隊伍。'}</p>
-    <div class="end-buttons story-nav">
-      <button class="btn" data-chapter="${id-1}" ${id===1?'disabled':''}>上一章</button>
-      <button class="btn gold" data-do="play">${icon('swords')}挑戰本關</button>
-      <button class="btn" data-chapter="${id+1}" ${id===10?'disabled':''}>下一章</button>
-    </div>`;
 }
 
 const pct=(n,d)=>d?Math.round(100*n/d)+'%':'—';

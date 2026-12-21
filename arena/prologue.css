@@ -1,0 +1,175 @@
+/* The same strip of ten seals is both a table of contents and a chess glossary. */
+body:is([data-mode=prologue],[data-mode=story]){
+  --band:clamp(202px,28svh,360px);
+  --seal:clamp(60px,min(6.4vw,10.3svh),136px);
+}
+body:is([data-mode=prologue],[data-mode=story]) :is(#world,#scenes,#scenes img,#world canvas),
+body:is([data-mode=prologue],[data-mode=story]) #world:after{position:absolute}
+body:is([data-mode=prologue],[data-mode=story]) #world{min-height:520px}
+body:is([data-mode=prologue],[data-mode=story]) #scenes img{
+  inset:0;height:max(510px,calc(100svh - var(--band) + 80px));object-position:68% 23%;mask-image:none;
+}
+body:is([data-mode=prologue],[data-mode=story]) #world:after{
+  background:linear-gradient(90deg,#030a20eb 0%,#07132ac9 21%,#09143392 40%,transparent 68%),
+    linear-gradient(#040c21c9,transparent 18%,transparent 53%,#05102633 62%,#061124 83%);
+}
+body[data-mode=prologue] #scenes img{object-position:74% 43%}
+body[data-mode=prologue] #world:after{
+  background:linear-gradient(90deg,#0409219e,#050e2380 25%,transparent 67%),
+    linear-gradient(#050e2399,transparent 18%,transparent 53%,#05102611 65%,#061124 84%);
+}
+body:is([data-mode=prologue],[data-mode=story]) #world canvas{opacity:.6}
+body:is([data-mode=prologue],[data-mode=story]) #top{border-color:#ffd89240}
+nav .skip{border-color:#fada9985;color:#ffedc2}
+.legend{display:flex;flex-direction:column;min-height:calc(100svh - var(--top));padding:0 var(--inset)}
+.legend-stage{flex:1;display:flex;align-items:center;padding:clamp(20px,3.25svh,56px) 0 clamp(22px,3.6svh,59px) 2vw}
+.legend-copy{width:min(49%,820px);text-shadow:0 2px 5px #03091f,0 0 22px #03091f;animation:unfold .48s ease-out}
+.legend-copy h1{outline:none;line-height:1.24;letter-spacing:.065em;margin:.04em 0 .16em -.035em;text-shadow:none;filter:drop-shadow(0 4px 12px #040a21aa)}
+.opening h1{font-size:clamp(72px,min(8.25vw,13svh),165px)}
+.legend-copy .realm{font-size:clamp(15px,min(1.32vw,2.25svh),25px);gap:.7em}
+.legend-copy .realm i{width:4.1em;background:linear-gradient(90deg,#ffda8577,var(--gold))}
+.legend-copy p{font-size:clamp(17px,min(1.46vw,2.5svh),30px);line-height:1.74;color:#fff9ed;letter-spacing:.015em;font-weight:500}
+.opening p+p{margin-top:.55em}
+.opening .play{margin-top:clamp(19px,3.6svh,52px)}
+.legend .play{font-size:clamp(18px,min(1.65vw,2.85svh),32px);padding:.75em 1.24em}
+.chapter h1{font-size:clamp(50px,min(5.7vw,8.6svh),112px)}
+.chapter .realm i{width:2em}
+.chapter p{max-width:26em;line-height:1.65;text-wrap:balance}
+.legend-stage:has(.chapter){padding-block:clamp(12px,2svh,30px)}
+.lesson-preview{
+  text-align:left;margin:clamp(13px,2.3svh,32px) 0;display:grid;grid-template-columns:1fr auto;align-items:center;
+  width:100%;max-width:28em;padding:.57em 1em .68em;border-left:3px solid var(--gold);
+  font-size:clamp(16px,min(1.36vw,2.32svh),26px);background:linear-gradient(90deg,#204273cf,#091935ab);
+  border-radius:0 10px 10px 0;gap:.24em .8em;color:var(--gold);
+}
+.lesson-preview strong{font-size:1.18em;letter-spacing:.07em}
+.lesson-preview span{display:flex;align-items:center;gap:.32em;color:var(--cream);font-size:.9em}
+.lesson-preview span .icon{width:.96em;fill:var(--gold);color:var(--gold)}
+.lesson-preview small{grid-column:1/-1;color:var(--text);line-height:1.5;font-weight:500;font-size:.94em;text-wrap:balance}
+.lesson-preview:hover{filter:brightness(1.24)}
+.leaf-controls,.leaf-controls button{display:flex;align-items:center}
+.leaf-controls{gap:clamp(14px,2vw,42px)}
+.leaf-controls button:not(.play){color:var(--cream);font-size:clamp(15px,min(1.24vw,2svh),24px);min-height:44px;gap:.3em;text-shadow:0 2px 6px #02091c}
+.leaf-controls button:not(.play):hover{color:var(--gold)}
+.leaf-controls .play .icon:last-child{margin:0}
+.trail{position:relative;min-height:var(--band);padding:0 0 clamp(16px,3svh,48px);text-align:center;isolation:isolate}
+.trail:before{content:"";position:absolute;inset:-6svh calc(0px - var(--inset)) 0;background:linear-gradient(transparent,#061023b5 25%,#061125 67%);z-index:-1}
+.trail h2{display:flex;align-items:center;justify-content:center;color:#ffe3a7;gap:.58em;
+  font-size:clamp(18px,min(1.6vw,2.8svh),34px);letter-spacing:.13em;text-shadow:0 1px 6px #010714}
+.trail h2:before,.trail h2:after{content:"";height:1px;background:linear-gradient(90deg,transparent,#ffd899ae);flex:1}
+.trail h2:after{transform:rotate(180deg)}
+.trail h2 .icon{fill:#ffe6aa;width:.88em}
+.trail p{color:#d4ddee;font-size:clamp(14px,min(1.14vw,1.95svh),22px);margin:.38em auto 0;line-height:1.45;text-shadow:0 1px 4px #040e26}
+.continue-story{margin:12px 0 0;width:100%;white-space:normal;text-align:left;color:#ffe6a6;font-size:1em}
+.waypoints{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));margin-top:clamp(13px,2.4svh,36px)}
+.waypoints button{position:relative;display:flex;flex-direction:column;align-items:center;border-radius:10px;animation:unfold .5s both}
+.waypoints button:not(:last-child):after{content:"";position:absolute;inset:calc(var(--seal)/2) -50% auto 50%;height:1px;z-index:-1;background:linear-gradient(90deg,#b99a63,#f9da8e,#b99a63);opacity:.55}
+.waypoints button:not(:last-child):before{content:"";position:absolute;left:100%;top:calc(var(--seal)/2);height:6px;width:6px;transform:translate(-50%,-50%) rotate(45deg);background:#efc579;box-shadow:0 0 9px #ecb250}
+.seal{width:var(--seal);height:var(--seal);position:relative;margin-bottom:clamp(9px,1.28svh,18px);padding:3px;
+  border:1px solid #ddc48e;border-radius:50%;background:#061229;box-shadow:0 2px 16px #020517;transition:transform .24s,box-shadow .24s}
+.seal img{display:block;object-fit:cover;width:100%;height:100%;border-radius:50%}
+.seal b{position:absolute;left:1%;bottom:-2%;width:1.8em;height:1.8em;display:grid;place-items:center;font:700 clamp(11px,min(1vw,1.6svh),18px)/1 Georgia,serif;background:#0d1a31;border:1px solid #ecc57e;border-radius:50%;color:#ffdc95}
+.seal .icon{position:absolute;top:0;right:-3%;fill:#f0b843;filter:drop-shadow(0 2px 3px #000);color:#fff2b6}
+.waypoints strong{font-size:clamp(14px,min(1.23vw,2.15svh),25px);line-height:1.4;letter-spacing:.04em}
+.specialty{color:#f2cf90;font-size:clamp(13px,min(1.08vw,1.9svh),22px);line-height:1.5;margin-top:.1em;font-weight:500}
+.waypoints :is([aria-current],button:hover,button:focus-visible) .seal{transform:translateY(-4px);box-shadow:0 0 0 2px #ffdc8a,0 0 20px #f6b436a8}
+.waypoints [aria-current] strong{color:#ffda83}
+.waypoints [aria-current] b{background:#ffdf90;color:#251800}
+@keyframes unfold{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.sample-board{width:min(100%,46svh,415px);aspect-ratio:1;margin:1em auto;border:2px solid #eecb80;border-radius:5px}
+.sample-board .square{touch-action:pan-y;font-size:clamp(9px,2.7cqw,14px)}
+.sample-board .advice{animation:veil .35s .18s both}
+.example .sample-line{min-height:3.3em;color:#fff3d5}
+.example .end-buttons{margin-top:10px}
+.example .end-buttons button{padding-inline:.45em}
+dialog:has(.example){max-height:95svh}
+@media(max-width:1200px){
+  [data-mode=lobby] .journey-nav{gap:10px}
+  [data-mode=lobby] .journey-nav button{font-size:14px}
+  [data-mode=lobby] #top nav .btn span{display:none}
+  [data-mode=lobby] #top nav .btn{width:40px;min-height:40px;padding:0}
+  .legend-copy{width:52%}
+  .legend-copy p{font-size:clamp(16px,1.59vw,19px)}
+}
+@media(max-width:960px),(max-aspect-ratio: 6/5){
+  body:is([data-mode=prologue],[data-mode=story]){--band:336px;--seal:clamp(56px,8.5vw,83px)}
+  .waypoints{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:1em}
+  .waypoints button:nth-child(5):before,.waypoints button:nth-child(5):after{display:none}
+  .legend-copy{width:59%}
+  .trail:before{top:-55px}
+  .legend-stage{padding-left:0}
+  .legend .play{font-size:18px}
+  .chapter h1{font-size:46px}
+  .chapter p{font-size:16px}
+  .opening h1{font-size:62px}
+  body:is([data-mode=prologue],[data-mode=story],[data-mode=lobby]) .brand{font-size:22px}
+}
+@media(max-width:820px){
+  [data-mode=lobby] #top{flex-wrap:wrap;height:calc(var(--top) + 42px);align-content:space-evenly;padding-top:5px}
+  .journey-nav{order:3;flex-basis:100%;justify-content:space-around;gap:4px}
+  [data-mode=lobby] .journey-nav button{font-size:clamp(12px,3.54vw,16px);gap:.25em}
+  .lobby{min-height:calc(100svh - var(--top) - 42px)}
+}
+@media(max-width:720px),(max-aspect-ratio: 3/4){
+  body:is([data-mode=prologue],[data-mode=story]){--band:auto;--seal:clamp(46px,13.2vw,80px)}
+  body:is([data-mode=prologue],[data-mode=story]) #scenes img{inset:0;height:clamp(282px,38svh,520px);object-position:84% center;mask-image:linear-gradient(black 62%,transparent)}
+  body[data-mode=prologue] #scenes img{object-position:94% center}
+  body:is([data-mode=prologue],[data-mode=story]) #world:after{background:linear-gradient(#041025a8,transparent 100px,transparent 200px,#071125 415px)}
+  body:is([data-mode=prologue],[data-mode=story]) #top{border-color:transparent}
+  nav .back-cover{width:38px;min-height:38px;padding:0}
+  nav .back-cover span{display:none}
+  nav .skip{width:auto;min-height:38px;padding:0 .85em;font-size:14px;gap:.35em}
+  .legend-stage,.legend-stage:has(.chapter){padding:clamp(142px,20svh,320px) 0 20px;align-items:flex-end}
+  .legend-copy{width:100%;max-width:640px;margin:auto}
+  .legend-copy h1{font-size:clamp(42px,11.8vw,70px);margin:.06em 0 .18em}
+  .legend-copy .realm{font-size:14px;letter-spacing:.08em}
+  .legend-copy p{font-size:clamp(15px,3.86vw,20px);line-height:1.58;letter-spacing:0}
+  .opening p+p{margin-top:.42em}
+  .legend .play{padding: .74em 1em;font-size:18px}
+  .opening .play{width:100%;margin-top:18px}
+  .lesson-preview{margin:14px 0;width:100%;max-width:none;font-size:15px}
+  .leaf-controls{gap:8px;justify-content:space-between}
+  .leaf-controls button:not(.play){font-size:14px;gap:.14em}
+  .trail{padding-bottom:18px}
+  .trail:before{top:-10px}
+  .trail h2{letter-spacing:.06em;gap:.44em;font-size:18px}
+  .trail p{text-wrap:balance}
+  .waypoints{row-gap:16px;margin-top:16px}
+  .waypoints strong{font-size:clamp(12px,3.3vw,18px);letter-spacing:0}
+  .specialty{font-size:clamp(11.5px,3.15vw,16px);margin-top:.14em;white-space:nowrap}
+  .seal{padding:2px;margin-bottom:7px}
+  .seal b{font-size:10px}
+}
+@media(max-width:500px){
+  .trail p span{display:block}
+  [data-mode=lobby] .journey-nav .icon{display:none}
+  .example .end-buttons{gap:8px}
+  .example .btn{font-size:14px;padding: .55em .44em}
+  .waypoints button:before{display:none}
+  body:is([data-mode=prologue],[data-mode=story],[data-mode=lobby]) .brand{font-size:18px}
+}
+@media(max-width:365px){
+  .opening br{display:none}
+  .opening p{text-wrap:balance}
+  .specialty{font-size:10.7px}
+  .waypoints strong{font-size:11.4px}
+  .legend .play{font-size:16px;padding:.85em .74em}
+  .leaf-controls button:not(.play){font-size:13px}
+  body:is([data-mode=prologue],[data-mode=story],[data-mode=lobby]) .brand{font-size:16px}
+  nav .skip{font-size:13px;padding:0 .62em}
+  nav .skip .icon{display:none}
+}
+@media(max-height:490px) and (min-width:600px){
+  dialog:has(.example){width:min(92%,735px);padding:12px 18px}
+  .example{display:grid;grid-template-columns:min(42%,70svh) 1fr;gap:10px 16px;align-items:center}
+  .sample-board{grid-column:1;grid-row:1/4;width:100%;margin:0}
+  .example .end-buttons{gap:7px}
+  .example .end-buttons button{font-size:14px}
+}
+@media(max-height:690px) and (min-width:961px){
+  .legend-stage{padding:14px 0 18px 2vw}
+  .chapter h1{font-size:47px}
+  .legend-copy p{font-size:16px}
+  .lesson-preview{margin:10px 0;padding:.46em .8em}
+  .trail{padding-bottom:14px;min-height:0}
+}

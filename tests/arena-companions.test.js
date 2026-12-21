@@ -144,7 +144,7 @@ test('each chapter notices its position and rewards its own chess motif without 
     [4, 'e4 e5 Nf3 Nc6 Bc4 Bc5', 'O-O', /可以王車易位/, /王車易位/],
     [5, '8/2q5/5k2/8/8/2N5/8/1K6 w - - 0 1', 'Nd5+', /c3.*同時攻擊/, /c7.*f6|f6.*c7/],
     [6, 'e4 f6', 'Qh5+', /d1.*將軍/, /h5.*將軍/],
-    [7, 'e4 d6 Nf3 Nc6', 'Bb5', /f1.*釘住/, /釘住.*c6/],
+    [7, 'e4 d6 Nf3 Nc6', 'Bb5', /f1.*絕對牽制/, /絕對牽制.*c6/],
     [8, '7k/8/R7/8/8/8/8/6K1 w - - 0 1', 'Ra7', /h8.*出口/, /封住.*[gh]7/],
     [9, 'e4 d5', 'e5', /e4.*d5/, /e4.*脫險/],
     [10, 'f3 e5 g4', 'Qh4#', /d8.*一步將死/, /將死/],

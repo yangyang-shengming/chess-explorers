@@ -67,7 +67,7 @@ export function scenery(){
   const canvas=document.querySelector('#world canvas');
   const ctx=canvas.getContext('2d');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  let level=0,frame,last=0,w=0,h=0,flames;
+  let level=-1,frame,last=0,w=0,h=0,flames;
   const motes=Array.from({length:90},()=>[Math.random(),Math.random(),Math.random(),Math.random()]);
   function draw(ms) {
     if (document.hidden || !ctx) return;
