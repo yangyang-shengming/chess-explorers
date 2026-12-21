@@ -90,3 +90,60 @@ test('同一組立體標記能在雙方、單方、焦點及關閉間切換，�
   }
   overlay.dispose();
 });
+
+test('立體熱點圖依格子著色，空格依雙方控制數畫點，棋子遮住色塊',()=>{
+  const overlay=createAttackOverlay(T);
+  const [mesh,behind]=overlay.group.children;
+  const {geometry}=mesh, {color,position}=geometry.attributes;
+  const heat=new Map([
+    ['d4',{square:'d4',w:1,b:2,fill:'#e58659',occupied:false}],
+    ['c5',{square:'c5',w:1,b:1,fill:'#af92c6',occupied:true}],
+  ]);
+  overlay.update({heat,svg:'',rays:[],markers:[],focus:'a1'});
+  assert.equal(behind.visible,false);
+  assert.equal(mesh.material.depthTest,true);
+  const vertices=(square,hex)=>{
+    const {x,z}=point(square), hits=[];
+    for (let i=0;i<geometry.drawRange.count;i++) {
+      const dx=position.getX(i)-x,dz=position.getZ(i)-z;
+      if (Math.max(Math.abs(dx),Math.abs(dz))>=.5) continue;
+      if (hex && new T.Color().fromBufferAttribute(color,i).getHex()!==hex) continue;
+      hits.push([dx,dz]);
+    }
+    return hits;
+  };
+  assert.equal(vertices('d4',0xe58659).length,6);
+  assert.equal(vertices('c5',0xaf92c6).length,6);
+  assert.equal(vertices('c5').length,6);
+  const blue=vertices('d4',0x006dd8),orange=vertices('d4',0xe24911);
+  assert.ok(blue.length>0);
+  assert.equal(orange.length,2*blue.length);
+  assert.ok(vertices('a1',0xffcf48).length>0);
+  assert.equal(vertices('e5').length,0);
+  overlay.dispose();
+});
+
+test('立體熱點圖按格子資料與焦點更新，切回攻擊線還原遮蔽處描線',()=>{
+  const overlay=createAttackOverlay(T);
+  const [mesh,behind]=overlay.group.children;
+  const {geometry}=mesh, {position}=geometry.attributes;
+  const show=(change={},focus)=>{
+    const cell={square:'d4',w:1,b:0,occupied:false,fill:'#82b4ee',...change};
+    overlay.update({heat:new Map([['d4',cell]]),svg:'',rays:[],markers:[],focus});
+    return position.version;
+  };
+  const version=show();
+  overlay.update(null);
+  assert.equal(show(),version);
+  assert.ok(overlay.group.visible);
+  assert.equal(show({},'d4'),version+1);
+  assert.equal(show({w:2,b:1},'d4'),version+2);
+  assert.equal(show({w:2,b:1,occupied:true},'d4'),version+3);
+  assert.equal(show({w:2,b:1,occupied:true,fill:'#0647aa'},'d4'),version+4);
+  overlay.update(coverage(example(),'both','d4'));
+  assert.ok(behind.visible);
+  assert.ok(geometry.drawRange.count>0);
+  assert.equal(show(),version+6);
+  assert.equal(behind.visible,false);
+  overlay.dispose();
+});

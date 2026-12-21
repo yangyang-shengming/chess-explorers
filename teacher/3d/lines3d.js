@@ -9,9 +9,9 @@ export function createAttackOverlay(T) {
   const ink={w:new T.Color(0x006dd8),b:new T.Color(0xe24911)};
   const ivory=new T.Color(0xfffbe9), gold=new T.Color(0xffcf48), edge=new T.Color(0x653817);
   const geometry=new T.BufferGeometry();
-  // Each square can originate eight outlined arrows and carry one ring
-  // (or two smaller dots). Only the written portion is uploaded on changes.
-  const capacity=64*(8*18+32*12)+8*12;
+  // At most one controller from each of eight rays and eight knight squares.
+  // A heat tile with 16 outlined pips needs more vertices than the arrow view.
+  const capacity=64*(6+16*8*6)+8*12;
   const coords=new T.BufferAttribute(new Float32Array(capacity*3),3).setUsage(T.DynamicDrawUsage);
   const colors=new T.BufferAttribute(new Float32Array(capacity*4),4).setUsage(T.DynamicDrawUsage);
   geometry.setAttribute('position',coords);
@@ -23,12 +23,15 @@ export function createAttackOverlay(T) {
   material.forceSinglePass=true;
   const behind=material.clone();
   behind.depthFunc=T.GreaterDepth;
-  for (const paint of [material,behind]) {
+  function addPass(paint) {
     const mesh=new T.Mesh(geometry,paint);
     mesh.renderOrder=6;
     mesh.raycast=()=>{};
     group.add(mesh);
+    return mesh;
   }
+  addPass(material);
+  const trace=addPass(behind);
 
   let count=0,previous;
   function vertex([x,z],color,alpha) {
@@ -59,10 +62,28 @@ export function createAttackOverlay(T) {
       triangle(color,xy(base-pad,-head),xy(base-pad,head),xy(tip+pad*1.6,0),alpha);
     }
   }
-  function dot(x,z,color,radius) {
-    const at=(r,i)=>[x+r*Math.cos(i*Math.PI/8),z+r*Math.sin(i*Math.PI/8)];
+  function dot(x,z,color,radius,n=16) {
+    const at=(r,i)=>[x+r*Math.cos(i*Math.PI*2/n),z+r*Math.sin(i*Math.PI*2/n)];
     for (const r of [radius+.021,radius]) {
-      for (let i=0;i<16;i++) triangle(r===radius?color:ivory,[x,z],at(r,i),at(r,i+1));
+      for (let i=0;i<n;i++) triangle(r===radius?color:ivory,[x,z],at(r,i),at(r,i+1));
+    }
+  }
+  const tint=new T.Color();
+  function tile({square,fill,occupied,w,b}) {
+    const {x,z}=point(square), r=.467;
+    tint.set(fill);
+    triangle(tint,[x-r,z-r],[x+r,z-r],[x-r,z+r],.93);
+    triangle(tint,[x+r,z-r],[x+r,z+r],[x-r,z+r],.93);
+    if (occupied) return;
+    // One pip per controlling piece, readable from either end of the board.
+    const rows=Math.ceil(w/4)+Math.ceil(b/4), gap=Math.min(.20,.78/rows);
+    let rowZ=z-(rows-1)*gap/2;
+    for (const [color,total] of [[ink.b,b],[ink.w,w]]) {
+      for (let start=0;start<total;start+=4) {
+        const size=Math.min(4,total-start);
+        for (let i=0;i<size;i++) dot(x+(i-(size-1)/2)*gap,rowZ,color,gap*.34,8);
+        rowZ+=gap;
+      }
     }
   }
   function ring(square,w,b,focus=false) {
@@ -88,11 +109,16 @@ export function createAttackOverlay(T) {
   }
   function update(data) {
     group.visible=!!data;
-    if (!data || (previous?.svg===data.svg && previous.focus===data.focus)) return;
-    previous=data;
-    const {markers,rays,focus}=data;
+    if (!data) return;
+    const {markers,rays,focus,heat}=data;
+    const key=heat ? JSON.stringify([...heat.values()]) : data.svg;
+    if (previous && previous.key===key && previous.focus===focus) return;
+    previous={key,focus};
     count=0;
+    // Let pieces occlude tiles completely, even at eye level.
+    trace.visible=!heat;
     behind.opacity=focus ? .55 : .26;
+    if (heat) for (const cell of heat.values()) tile(cell);
     if (focus) ring(focus,false,false,true);
     for (const m of markers) if (m.occupied) ring(m.square,m.w,m.b);
     for (const ray of rays) arrow(ray,focus);

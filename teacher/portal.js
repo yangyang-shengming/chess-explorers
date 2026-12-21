@@ -49,7 +49,7 @@ const homeTour = [
 const pickerTour = [
   ['示範棋盤', boardRoutes.orbit, '立體 3D', '拖曳棋盤就能換角度，看棋子怎麼互相保護。點發光的卡片或「繼續導覽」。'],
   ['示範棋盤', boardRoutes.magic, '魔法對戰', '看每枚棋子的招式，帶全班比較它們怎麼走、怎麼吃。'],
-  ['示範捷徑', coverage, '全場攻擊線', '直接打開攻擊線，找找白方和黑方同時盯著哪些格子。'],
+  ['示範捷徑', coverage, '攻擊線與熱點圖', '用攻擊線找出哪些棋子盯著同一格，再切到熱點圖，比較雙方各有幾枚。'],
   ['示範捷徑', boardRoutes.walk, '踏上棋盤', '用第一人稱站在棋盤上。點小地圖，就能換個位置觀察。'],
   ['示範捷徑', demo, '示範吃子', '不用先擺棋。播放吃子動畫，還可以暫停讓全班討論。'],
   ['示範捷徑', '#home', '回入口', '想換成備課、找故事或印講義，從這裡回教師入口。'],
@@ -99,7 +99,7 @@ export function showPortal(app, key, focus, destination) {
       <h1 tabindex="-1">${title}</h1>
       ${picker ?
         links(boards,'boards') + quick([
-          [coverage,'coverage','全場攻擊線','找出雙方都盯著的格子'],
+          [coverage,'coverage','攻擊線與熱點圖','比較每格的控制數'],
           [boardRoutes.walk,'walk','踏上棋盤','從小兵的高度看世界'],
           [demo,'play','示範吃子','選一枚棋子看它出招'],
         ]) : links(destinations,'destinations') + quick(shortcuts)}

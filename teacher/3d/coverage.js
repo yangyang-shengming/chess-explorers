@@ -65,8 +65,48 @@ export function pawnReach(chess,square) {
   return diagram(chess,attackPaths(chess,piece.color).filter(p=>p.from===square),square);
 }
 
+function pathsFor(chess,filter) {
+  return (filter==='both'?['w','b']:[filter]).flatMap(c=>attackPaths(chess,c));
+}
+
+// The signed margin determines the tint. Counts stay exact even on the
+// darkest squares. Tied attacks are distinct from untouched board squares.
+const blue=['#90ccff','#469fed','#1e75cc','#1656a5','#103d80'];
+const orange=['#ffc396','#ff904e','#ee6427','#c74415','#9f300c'];
+const tie='#b99bee';
+function heatColor(w,b) {
+  if (w===b) return tie;
+  const scale=w>b?blue:orange;
+  return scale[Math.min(Math.abs(w-b),scale.length)-1];
+}
+
+export function heatLegend(filter) {
+  if (filter==='both') return [
+    ['白方多',blue.slice().reverse()],['平手',[tie]],['黑方多',orange],['無人',[]],
+  ];
+  const scale=filter==='w'?blue:orange;
+  return scale.map((color,i)=>[(i+1)+(i===scale.length-1?' 枚以上':' 枚'),[color]]);
+}
+
+// Unlike a focused arrow diagram, inspecting a cell must keep the full
+// position visible. Each piece has exactly one path to a given square.
+export function heatmap(chess,filter='both',focus) {
+  const controls=new Map(), heat=new Map();
+  for (const path of pathsFor(chess,filter)) {
+    for (const s of path.squares) {
+      if (!controls.has(s)) controls.set(s,[]);
+      controls.get(s).push(path);
+    }
+  }
+  for (const [square,items] of controls) {
+    const w=items.filter(p=>p.color==='w').length, b=items.length-w;
+    heat.set(square,{square,w,b,fill:heatColor(w,b),occupied:!!chess.get(square)});
+  }
+  return {controls,heat,focus,svg:'',markers:[],rays:[]};
+}
+
 export function coverage(chess,filter,focus) {
-  const paths=(filter==='both'?['w','b']:[filter]).flatMap(c=>attackPaths(chess,c));
+  const paths=pathsFor(chess,filter);
   const incoming=paths.filter(p=>p.squares.includes(focus));
   const outgoing=paths.filter(p=>p.from===focus);
   const map=diagram(chess,focus?[...outgoing,...incoming]:paths,focus);

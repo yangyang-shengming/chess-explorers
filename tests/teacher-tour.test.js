@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {boardSteps} from '../teacher/3d/board-tour.js';
 import {positionNote} from '../teacher/3d/tour.js';
 import {Position} from '../teacher/3d/position.js';
-import {coverage} from '../teacher/3d/coverage.js';
+import {coverage,heatmap} from '../teacher/3d/coverage.js';
 import {exercises} from '../course.js';
 
 const html=readFileSync(new URL('../teacher/3d/index.html',import.meta.url),'utf8');
@@ -51,6 +51,11 @@ test('導覽可以真正換手、重播、找出黑兵的控制格，再解開�
   assert.equal(board.chess.turn(),'b');
   const map=coverage(new Position().chess,'b',attacked);
   assert.deepEqual(map.controls.get(attacked).map(p=>p.from).sort(),['d7','f7']);
+  const heatStep=steps.findIndex(s=>s.target==='#heat');
+  assert.ok(heatStep>steps.findIndex(s=>square(s)===attacked));
+  assert.deepEqual(steps.slice(heatStep+1,heatStep+3).map(s=>s.target),['#filter [data-side="both"]','#lines']);
+  const cell=heatmap(new Position().chess,'both',attacked).heat.get(attacked);
+  assert.deepEqual([cell.w,cell.b],[0,2]);
   const task=new Position(exercises.find(p=>p.id==='3A'));
   task.tap(bishop);
   task.tap(block);

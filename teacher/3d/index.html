@@ -7,10 +7,11 @@
   <title>棋盤王國｜棋盤探險隊</title>
   <link rel="stylesheet" href="./realm.css?v=realm-6">
   <link rel="stylesheet" href="./controls.css?v=realm-6">
+  <link rel="stylesheet" href="./heat.css?v=realm-7">
   <link rel="stylesheet" href="./tour.css?v=realm-6.1">
   <script type="module">
     if (!location.hash) location.replace('../');
-    else import('./classroom.js?v=realm-6');
+    else import('./classroom.js?v=realm-7');
   </script>
 </head>
 <body data-view="orbit">
@@ -49,7 +50,7 @@
       <div id="answers"></div>
       <div id="demoChoices" hidden role="group" aria-label="選擇魔法示範"></div>
       <div id="actions">
-        <button id="coverage" class="gold"><i data-icon="coverage"></i>顯示全場攻擊線</button>
+        <button id="coverage" class="gold"><i data-icon="coverage"></i>攻擊線與熱點圖</button>
         <button id="threat" hidden class="gold" aria-pressed="false"><i data-icon="eye"></i><span>顯示將軍線</span></button>
         <button id="enter" class="gold"><i data-icon="walk"></i>踏上棋盤<i data-icon="arrow"></i></button>
         <a id="example" hidden href="#check">將軍示範<i data-icon="right"></i></a>
@@ -66,14 +67,19 @@
         <button id="forward" class="step" title="下一題" aria-label="下一題">下一題<i data-icon="right"></i></button>
       </div>
     </section>
-    <section id="lens" hidden aria-label="全場攻擊線">
-      <div class="chapter">攻防觀察</div>
-      <h1>全場攻擊線</h1>
+    <section id="lens" hidden aria-label="攻防觀察">
+      <h1>攻防觀察</h1>
+      <div id="lensMode" role="group" aria-label="觀察方式">
+        <button id="lines"><i data-icon="coverage"></i>全場攻擊線</button>
+        <button id="heat"><i data-icon="heat"></i>熱點圖</button>
+      </div>
       <div id="filter" class="glass" role="group" aria-label="篩選攻擊方">
         <button data-side="both">雙方</button><button data-side="w">白方</button><button data-side="b">黑方</button>
       </div>
-      <p id="inspector" aria-live="polite"></p>
+      <div id="heatKey" hidden></div>
+      <div id="inspector" aria-live="polite" aria-atomic="true"></div>
       <p id="lensHelp">圓點是控制格，箭頭指向攻擊方向。<br>保護同伴也會畫線，和綠色落點不同。</p>
+      <p id="heatHelp" hidden>保護隊友也算控制。<br>控制一格，不一定能走到那裡。</p>
       <button id="leaveLens" class="gold"><i data-icon="left"></i>回到走棋</button>
     </section>
     <div id="stage">
@@ -84,7 +90,7 @@
     <div id="notice" role="status"></div>
     <div id="walkPrompt" hidden></div>
     <div id="walkPanel" hidden>
-      <button id="walkCoverage"><i data-icon="coverage"></i>顯示全場攻擊線</button>
+      <button id="walkCoverage"><i data-icon="coverage"></i>攻擊線與熱點圖</button>
       <div id="location"></div>
       <div id="map" aria-label="點格子換位置"></div>
     </div>
