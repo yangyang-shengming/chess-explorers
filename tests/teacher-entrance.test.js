@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {showPortal,boardRoutes} from '../teacher/portal.js';
-import {actionFor,enact,impact} from '../teacher/3d/motion.js';
+import {actionFor,enact} from '../teacher/3d/motion.js';
 import {createPieces} from '../teacher/3d/pieces.js';
 import {createRegalia} from '../teacher/3d/regalia.js';
 import {createShatter} from '../teacher/3d/shatter.js';
@@ -67,7 +67,7 @@ test('六種棋子共十二種造型可命中、破碎、落位，切換視角�
     motion.tick(.25);
     assert.equal(victim.parent,scene);
     assert.equal(effect.group.visible,false);
-    motion.tick(motion.duration*impact+.01);
+    motion.tick(1.14);
     assert.equal(victim.parent,null);
     assert.equal(effect.group.visible,true);
     assert.ok(actor.position.toArray().every(Number.isFinite));

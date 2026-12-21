@@ -6,7 +6,7 @@ import {demonstrations,titles} from '../teacher/3d/demonstrations.js';
 import {Position} from '../teacher/3d/position.js';
 import {point} from '../teacher/3d/camera.js';
 import {duelShot,marchShot} from '../teacher/3d/cinema.js';
-import {actionFor,enact,impact,sprint} from '../teacher/3d/motion.js';
+import {actionFor,enact,duelStart,impact,sprint} from '../teacher/3d/motion.js';
 import {createPieces} from '../teacher/3d/pieces.js';
 import {createRegalia} from '../teacher/3d/regalia.js';
 import {createShatter} from '../teacher/3d/shatter.js';
@@ -46,7 +46,7 @@ function checkView(frame,subject) {
     assert.ok([...view.position,...view.look,view.fov,view.exit].every(Number.isFinite));
     assert.ok(view.fov>0 && view.fov<180 && view.position[1]>0);
     if (subject) {
-      assert.equal(view.subject,subject);
+      assert.ok(view.subject===subject,'特寫鏡頭應對準指定的棋子');
       const camera=new T.PerspectiveCamera(view.fov,aspect,.01,100);
       camera.position.set(...view.position);
       camera.lookAt(...view.look);
@@ -120,7 +120,7 @@ test('黑白兵都在正前方架盾，朝正確的斜前方突刺，過路兵�
     assert.equal(frame.flank,flank);
     assert.equal(frame.enPassant,target!==to);
     for (const t of [.39,.52,impact]) {
-      motion.tick(t*motion.duration);
+      motion.tick((t-duelStart)/(1-duelStart)*motion.duration);
       const {x,z}=player.position;
       assert.ok(Math.abs((x-a.x)*(b.z-a.z)-(z-a.z)*(b.x-a.x))<.0001);
       if (t===.39) {
@@ -158,7 +158,7 @@ for (const id of ['walk','p','n','r','b','q','k']) test('魔法示範｜'+titles
   const scene=new T.Scene(), player=piece(chess,to), rest=player.quaternion.clone();
   const spells=createSpells(T), shards=createShatter(T);
   scene.add(player,spells.group,shards.group);
-  const play=()=>enact(T,scene,shards,action,new Map([[to,player]]),spells);
+  const play=(demo=false)=>enact(T,scene,shards,action,new Map([[to,player]]),spells,{demo});
   function finish(motion) {
     motion.finish();
     const {x,z}=point(to);
@@ -166,19 +166,25 @@ for (const id of ['walk','p','n','r','b','q','k']) test('魔法示範｜'+titles
     assert.ok(!victim?.parent && !shards.group.visible && !spells.group.visible);
     assert.ok(Math.abs(Math.min(...feet(player)))<.012);
   }
-  const motion=play(), tick=t=>motion.tick(t*motion.duration);
+  const motion=play(true), tick=t=>motion.tick(t*motion.duration);
   tick(0);
   const start=point(from);
   assert.ok(player.position.equals(new T.Vector3(start.x,0,start.z)));
   if (victim) {
-    tick(.07); checkView(motion.frame,player);
-    tick(.21); checkView(motion.frame,victim);
-    tick(.53); checkView(motion.frame);
+    assert.equal(motion.duration,3);
+    motion.tick(.15); checkView(motion.frame,player);
+    motion.tick(.45); checkView(motion.frame,victim);
+    motion.tick(.6);
+    assert.equal(motion.frame.t,duelStart);
+    assert.ok(!duelShot(motion.frame,16/9).subject);
+    motion.tick(1.43); checkView(motion.frame);
     assert.ok(spells.group.visible);
     if (type==='n') assert.ok(player.position.y>0);
-    tick(impact-.001);
+    // The demo has the same contact frame as live play, 600 ms later.
+    const contact=.6+2.4*(impact-duelStart)/(1-duelStart);
+    motion.tick(contact-.001);
     assert.ok(victim.parent===scene && !shards.group.visible);
-    tick(impact+.001);
+    motion.tick(contact+.001);
     assert.ok(!victim.parent && shards.group.visible);
     assert.ok(shards.group.position.equals(victim.position));
   } else {
@@ -206,7 +212,20 @@ for (const id of ['walk','p','n','r','b','q','k']) test('魔法示範｜'+titles
   assert.ok(!shards.group.visible && !spells.group.visible);
   assert.ok(player.position.distanceTo(new T.Vector3(point(to).x,0,point(to).z))<.001);
   finish(motion);
-  for (const t of [.41,impact+.04]) {
+  if (victim) {
+    const match=play();
+    assert.equal(match.duration,2.4);
+    assert.equal(match.frame.t,duelStart);
+    assert.equal(match.frame.played,0);
+    for (const seconds of [0,.15,.45,.6,1.13,1.14,1.8,2.4]) {
+      assert.equal(match.tick(seconds),seconds<2.4);
+      assert.ok(!duelShot(match.frame,16/9).subject);
+      assert.ok(Math.abs(match.frame.played-seconds/2.4)<1e-6);
+      assert.equal(!!victim.parent,match.frame.t<impact);
+    }
+    finish(match);
+  }
+  for (const t of [.32,.65]) {
     const interrupted=play();
     assert.ok(interrupted.tick(t*interrupted.duration));
     finish(interrupted);

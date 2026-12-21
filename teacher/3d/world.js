@@ -4,11 +4,11 @@ import {createRegalia} from './regalia.js?v=realm-5.4';
 import {breath,restPose} from './idle.js?v=realm-5';
 import {createAttackOverlay} from './lines3d.js?v=realm-8';
 import {createShatter} from './shatter.js?v=realm-4';
-import {actionFor,enact,sprint} from './motion.js?v=realm-5';
+import {actionFor,enact,sprint,duelStart,pawnStrike} from './motion.js?v=realm-9';
 import {clamp, eye, home, panorama, point, squareAt, step, walkHome} from './camera.js?v=realm-1';
 
 import {createSpells} from './spells.js?v=realm-5';
-import {duelShot,marchShot} from './cinema.js?v=realm-5';
+import {duelShot,marchShot} from './cinema.js?v=realm-9';
 
 function loadEngine() {
   // Use the same MIT-licensed Three.js build as the insect workshop.
@@ -187,7 +187,7 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost, onFilm) 
     // Keep a clear sightline in a crowded position. During a march, only
     // hide the pieces between the tracking camera and the pawn.
     // In the overhead shot, show why the pawn must strike around its shield.
-    const guarded=victim && frame.type==='p' && t>=.28 && t<.46 && frame.from[0]+frame.to[1];
+    const guarded=victim && frame.type==='p' && t>=duelStart && t<pawnStrike && frame.from[0]+frame.to[1];
     for (const child of pieces.children) {
       const inFront=!victim && (child.position.x-frame.a.x)*(shot.position[0]-frame.a.x)>0
         && Math.abs(child.position.z-player.position.z)<1.6;
@@ -382,7 +382,7 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost, onFilm) 
           spells=createSpells(T);
           scene.add(spells.group);
         }
-        action=enact(T,scene,shatter,attack,models,spells);
+        action=enact(T,scene,shatter,attack,models,spells,{demo:!!showDemo});
         action.film=!!attack.victim || attack.type==='p';
         action.elapsed=0;
         action.paused=false;

@@ -1,6 +1,7 @@
 import {clamp,point} from './camera.js?v=realm-1';
 
-export const impact = .62;
+// Cue points on the shared choreography, independent of playback speed.
+export const duelStart = .28, pawnStrike = .46, impact = .62;
 const smooth = x => x*x*(3-2*x);
 const pi = Math.PI;
 
@@ -97,7 +98,7 @@ function pose(type,t,length,capture) {
   return p;
 }
 
-export function enact(T,scene,shatter,action,models,spells) {
+export function enact(T,scene,shatter,action,models,spells,{demo=false}={}) {
   const {from,to,type,actor,castle,victim}=action;
   const destination=models.get(to);
   const promoting=actor && destination.name[1]!==type;
@@ -114,8 +115,16 @@ export function enact(T,scene,shatter,action,models,spells) {
   const pawn=type==='p', dash=pawn && !victim && length===2;
   const enPassant=!!victim && pawn && target.z!==b.z;
   const flank=pawn && victim ? ((b.x-a.x)*(player.name[0]==='w'?1:-1)>0?'右':'左') : null;
-  const duration=victim ? 4.5 : dash ? 1.68 : pawn ? 1.24 : type==='n' ? 1 : .81;
-  const frame={a,b,from,to,target,type,player,victim,t:0,length,sprint:dash,progress:0,enPassant,flank};
+  // Keep the reverse shots for demonstrations. Actual captures start at
+  // the guard / wind-up, with the same choreography through landing.
+  const intro=victim && demo ? .6 : 0;
+  const duration=victim ? intro+2.4 : dash ? 1.68 : pawn ? 1.24 : type==='n' ? 1 : .81;
+  function phase(seconds) {
+    if (!victim) return seconds/duration;
+    if (seconds<intro) return duelStart*seconds/intro;
+    return duelStart+(1-duelStart)*(seconds-intro)/(duration-intro);
+  }
+  const frame={a,b,from,to,target,type,player,victim,t:phase(0),played:0,length,sprint:dash,progress:0,enPassant,flank};
   let passed;
   if (dash) {
     passed=new T.Mesh(new T.RingGeometry(.29,.38,4).rotateX(-pi/2),
@@ -151,7 +160,9 @@ export function enact(T,scene,shatter,action,models,spells) {
     if (rook) move(rook,rookEnd.x,0,rookEnd.z);
   }
   function tick(seconds) {
-    const t=frame.t=clamp(seconds/duration,0,1);
+    seconds=clamp(seconds,0,duration);
+    frame.played=seconds/duration;
+    const t=frame.t=seconds===duration?1:phase(seconds);
     const p=pose(type,t,length,!!victim);
     if (passed) passed.material.opacity=ramp(t,.16,.28)*(1-ramp(t,.89,1));
     // En passant still travels diagonally to the passed square. Turn to
@@ -189,7 +200,7 @@ export function enact(T,scene,shatter,action,models,spells) {
         shatter.update((t-impact)*4);
       }
     }
-    return t<1;
+    return seconds<duration;
   }
   return {tick,finish,duration,frame};
 }
