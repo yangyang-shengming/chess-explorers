@@ -6,7 +6,7 @@ import { activityGuides, teachingResearch } from './activity-guide.js?v=interact
 import { stories } from './stories.js?v=2';
 import { demoMotion } from './demo-motion.js?v=interactive-opening-1';
 import { renderGuide, startGuide } from './guide.js?v=pieces-4';
-import { renderHistoryLibrary, startHistoryLibrary } from './history-library.js?v=unified-1';
+import { renderHistoryLibrary, startHistoryLibrary } from './history-library.js?v=library-1';
 import { renderStoryVisual, activateStoryVisual } from '../story-visuals.js?v=pieces-4';
 import { renderOpening, activateOpening } from './opening.js?v=interactive-opening-1';
 import { pieceArt } from '../piece-art.js?v=pieces-4';
@@ -453,7 +453,7 @@ function route(focus) {
     section.focus({ preventScroll: true });
   } else if (focus) {
     window.scrollTo(0, 0);
-    const title = app.querySelector('h1');
+    const title = app.querySelector('[data-route-title]') ?? app.querySelector('h1');
     title.tabIndex = -1;
     title.focus({ preventScroll: true });
   }
