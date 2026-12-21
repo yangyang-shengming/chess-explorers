@@ -1,6 +1,6 @@
 import {Chess} from '../vendor/chess.js';
 import {levels,levelOf,names,num,side} from './levels.js?v=5';
-import {createMusic,trackNames} from './music.js?v=5';
+import {createMusic,trackNames} from './music.js?v=6';
 import {icon,scenery} from './art.js?v=5';
 import {newDuel,playMove,undoTurn,canUndo,remember,validEntry,unpack,outcome,mistake,retryFrom} from './duel.js?v=5';
 import {chooseMove,stopEngine} from './engine.js?v=5';
@@ -13,22 +13,24 @@ import {createParty,adviceFrom,feat,companionName,pinMessage} from './companions
 import {today,journal,partyPage} from './journal.js?v=5';
 import {dawn,entrance,acknowledge,legend,epilogue,runOpening,examplePage,demonstrate} from './prologue.js?v=5';
 import {flatArt} from './figures.js';
-import {awakenedKing,bossWin,bossBar,updateBossBar,phasePicker,reveal} from './boss.js?v=1';
+import {awakenedKing,bossWin,bossBar,updateBossBar,phasePicker,reveal} from './boss.js?v=2';
+import {previewStorage,previewPage,finalMove} from './preview.js?v=1';
 
 const $=s=>document.querySelector(s);
 const main=$('#content'), modal=$('dialog'), audio=createMusic(), scene=scenery();
 const archiveKey='chess-odyssey:games:1';
 const resultNames={win:'勝利',loss:'惜敗',draw:'和棋'};
 const params=new URLSearchParams(location.search);
+const developer=params.get('dev')==='awakening';
 const initial=levelOf(Number(params.get('level')));
 let shelf=[],level=initial.id,colour='w',mode='lobby',duel,selected,notice='',thinking=false;
 let muted=false,playing=false,soundRequest=0,work,review,toastTimer,flip=false,promotion;
 let storage,challenge,background,unavailable=false,animation=0,skillMoment='',partnerLine='';
-let closeOpening,guided=false,trial=false;
+let closeOpening,guided=false,trial=false,previewFen;
 try {
-  storage=localStorage;
-  muted=localStorage.getItem('chess-odyssey:mute')==='1';
-  const data=JSON.parse(localStorage.getItem(archiveKey));
+  storage=developer?previewStorage():localStorage;
+  muted=storage.getItem('chess-odyssey:mute')==='1';
+  const data=JSON.parse(storage.getItem(archiveKey));
   if(Array.isArray(data))shelf=data.filter(validEntry).slice(0,20);
 } catch {}
 const growth=createGrowth(storage),party=createParty(storage,shelf);
@@ -56,7 +58,7 @@ function save() {
     if(Array.isArray(latest))shelf=latest.filter(validEntry).slice(0,20);
   }catch{}
   shelf=remember(shelf,duel);
-  try {localStorage.setItem(archiveKey,JSON.stringify(shelf))}
+  try {storage.setItem(archiveKey,JSON.stringify(shelf))}
   catch {toast('裝置無法儲存，這局只保留到關掉分頁。')}
 }
 const button=(key,title,glyph='',cls='',disabled=false)=>`<button data-do="${key}" class="btn ${cls}" ${disabled?'disabled':''}>${glyph?icon(glyph):''}${title}</button>`;
@@ -67,19 +69,23 @@ function dialog(title,body){
   if(!modal.open)modal.showModal();
   modal.scrollTop=0;
 }
-const musicArt=()=>mode==='prologue'?1:secondForm?11:levelOf(level).art;
-function soundButton(){
-  const control=$('#music');
-  if(!control)return;
-  const title=playing?trackNames[musicArt()-1]:'開啟音樂';
-  control.setAttribute('aria-pressed',String(playing));
-  control.setAttribute('aria-label',playing?'關閉音樂 · '+title:'開啟音樂');
-  control.innerHTML=icon(playing?'sound':'mute')+'<span>'+title+'</span>';
+function musicArt(){
+  if(mode==='prologue')return 1;
+  if(secondForm||(modal.open&&modal.querySelector('.reveal')))return 11;
+  return levelOf(level).art;
 }
-async function sound(effect){
+function soundButton(){
+  const title=playing?trackNames[musicArt()-1]:'開啟音樂';
+  for(const control of document.querySelectorAll('[data-do=music]')){
+    control.setAttribute('aria-pressed',String(playing));
+    control.setAttribute('aria-label',playing?'關閉音樂 · '+title:'開啟音樂');
+    control.innerHTML=icon(playing?'sound':'mute')+'<span>'+title+'</span>';
+  }
+}
+async function sound(effect,options){
   if(muted)return;
   const id=++soundRequest;
-  const ok=await audio.play(musicArt());
+  const ok=await audio.play(musicArt(),options);
   if(id!==soundRequest)return;
   playing=ok;
   soundButton();
@@ -88,7 +94,7 @@ async function sound(effect){
 }
 function toggleMusic(){
   muted=playing;
-  try{localStorage.setItem('chess-odyssey:mute',muted?'1':'0')}catch{}
+  try{storage.setItem('chess-odyssey:mute',muted?'1':'0')}catch{}
   if(muted){
     soundRequest++;
     playing=false;audio.pause();soundButton();
@@ -100,6 +106,15 @@ function header(){
   const reading=mode==='story'||mode==='prologue';
   if(mode!=='lobby')secondForm=(mode==='play'||mode==='review')&&duel.awakened;
   setScene();
+  if(developer){
+    $('#top').innerHTML=`<div class="brand"><img src="crest.svg" alt=""><div>開發者模式<small>不影響正式存檔</small></div></div>
+      <nav aria-label="試播工具">
+        ${mode==='preview'?'':'<button id="music" class="btn" data-do="music"></button>'+button('home','回試播','left')}
+        <a class="btn" href="?level=10">回正式版</a>
+      </nav>`;
+    soundButton();
+    return;
+  }
   $('#top').innerHTML=`<div class="brand"><img src="crest.svg" alt=""><div>棋境遠征<small>CHESS ODYSSEY</small></div></div>
     ${mode==='lobby'?`<div class="journey-nav">
       <button data-do="prologue">${icon('book')}遠征序章</button>
@@ -133,7 +148,16 @@ function stop(){
   modal.close();
   $('#toast').classList.remove('show');
 }
+function previewHome(){
+  stop();
+  soundRequest++;audio.pause();playing=false;
+  mode='preview';level=10;duel=null;
+  header();
+  main.innerHTML=previewPage();
+  window.scrollTo(0,0);
+}
 function lobby(){
+  if(developer)return previewHome();
   guided=false;
   stop();
   duel=null;
@@ -259,7 +283,12 @@ function render(motion,focus){
   const checked=game.isCheck() && !end;
   $('#turn').textContent=turnText();
   $('#turn').className=checked?'alarm':'';
+  const finishing=developer&&!end&&!duel.awakened&&game.fen()===previewFen;
+  if(finishing&&!selected)$('#grid [data-square=h5]')?.classList.add('cue-square');
+  if(finishing&&selected==='h5')$('#grid [data-square=f7]')?.classList.add('cue-square');
   const detail=notice || (end?'用 AI 覆盤，找出這局的關鍵一手。':
+    finishing&&!selected?'點亮起的白后（h5），準備將死魔王。':
+    finishing&&selected==='h5'?'吃掉 f7 的黑兵，看看魔王的血條！':
     selected ? '已選 '+names[game.get(selected).type]+' '+selected+'，點亮起的格子走棋。':
     duel.practiceFrom===records.length-1?'回到第 '+Math.ceil(records.length/2)+' 回合。試試另一手，原局已保留。':
     last ? side(last.color)+' · '+names[last.piece]+' '+last.from+' → '+last.to :
@@ -270,7 +299,7 @@ function render(motion,focus){
   log.scrollTop=log.scrollHeight;
   $('#actions').innerHTML=`${end?button('again','再來一局','swords'):button('undo','悔棋','undo','',!canUndo(duel))}
     ${button('review','AI 覆盤','chart','gold',records.length<2)}
-    ${end?button('home','選對手','home'):button('quit','認輸','flag','',records.length<2)}`;
+    ${end?button('home',developer?'回試播':'選對手','home'):button('quit','認輸','flag','',records.length<2)}`;
   if(trial)guideMove();else companion();
   return done;
 }
@@ -386,12 +415,28 @@ function award(){
   autoReview();
   return won;
 }
+function showAwakening(won){
+  const replay=modal.open;
+  const controls=developer
+    ?button('preview','重播動畫','undo')+button('music','開啟音樂','mute')
+    :button('review','AI 覆盤','chart')+button('home','稍後再戰','home');
+  dialog(won||developer?'第十關通關！':'再次擊敗終極魔王！',reveal(won,party,developer)+
+    '<div class="end-buttons">'+controls+'</div>'+(developer?'':nextStory()));
+  // Align the first downbeat with the new purple bar, even on repeat plays.
+  soundButton();
+  sound('awaken',{restart:true,delay:.69});
+  if(replay)modal.querySelector('[data-do=preview]')?.focus({preventScroll:true});
+}
+modal.addEventListener('close',()=>{
+  if(modal.open||!modal.querySelector('.reveal'))return;
+  if(mode==='preview'){
+    soundRequest++;audio.pause();playing=false;
+  }else if(mode==='play'&&!secondForm&&duel.end&&playing)sound();
+});
 function finish(won){
   const {end,records}=duel;
   if(bossWin(duel)&&!duel.awakened){
-    audio.effect('awaken');
-    dialog(won?'第十關通關！':'再次擊敗終極魔王！',reveal(won,party)+
-      '<div class="end-buttons">'+button('review','AI 覆盤','chart')+button('home','稍後再戰','home')+'</div>'+nextStory());
+    showAwakening(won);
     return;
   }
   audio.effect(end.result);
@@ -404,7 +449,7 @@ function finish(won){
     ${party.active===level?'<strong class="invited">已加入隊伍，下一局見！</strong>':`<button data-ally="${level}" class="btn gold">${icon('party')}帶我同行</button>`}</div>`:''}
    ${end.result==='win'&&duel.practiceFrom==null&&!duel.awakened?nextStory():''}
    <div class="end-buttons">${button('review','AI 覆盤','chart','gold')}${button('again','再來一局','swords')}
-   ${end.result==='win' && level<10?button('next','挑戰下一級','arrow'):button('home','選對手','home')}</div>`);
+   ${end.result==='win' && level<10?button('next','挑戰下一級','arrow'):button('home',developer?'回試播':'選對手','home')}</div>`);
 }
 
 function nextStory(){
@@ -665,6 +710,22 @@ function selectRival(id,awake=false){
   sound(secondForm?'awaken':'select');
 }
 const actions={
+  preview:()=>{
+    if(!developer)return;
+    if(!modal.open){
+      muted=false;
+      duel=finalMove();
+      playMove(duel,'Qxf7#');
+      party.enlist(duel);
+    }
+    showAwakening(true);
+  },
+  lastMove:()=>{
+    if(!developer)return;
+    const position=finalMove();
+    previewFen=position.game.fen();
+    start(position);
+  },
   daily,growth:showGrowth,party:showParty,
   prologue:()=>readChapter(0,true,false),story:()=>readChapter(level),
   guide:()=>readChapter(0,true,true),ending:()=>readChapter(levels.length+1),
@@ -713,7 +774,7 @@ const actions={
     for(const {move} of duel.records.slice(1))if(move.color===duel.player&&!skillMoment)skillMoment=feat(level,move);
     save();render();
   },
-  quit:()=>dialog('要認輸嗎？','<p>這局會記為惜敗。想休息一下，也可以選「保留進度」離開。</p><div class="end-buttons">'+button('dismiss','繼續下棋','play','gold')+button('home','保留進度','home')+button('resign','確定認輸','flag')+'</div>'),
+  quit:()=>dialog('要認輸嗎？',(developer?'<p>試戰不影響正式戰績。</p>':'<p>這局會記為惜敗。想休息一下，也可以選「保留進度」離開。</p>')+'<div class="end-buttons">'+button('dismiss','繼續下棋','play','gold')+button('home',developer?'回試播':'保留進度','home')+button('resign','確定認輸','flag')+'</div>'),
   resign:()=>{
     if(duel.end)return;
     work?.abort();stopEngine();thinking=false;selected=null;notice='';
@@ -790,7 +851,12 @@ document.addEventListener('keydown',e=>{
   }
 });
 const firstPage=entrance(params,storage);
-if(firstPage==='daily'){
+if(developer){
+  document.title='魔王覺醒試播｜棋境遠征';
+  document.body.dataset.preview='';
+  new Image().src='art/awakened.webp';
+  previewHome();
+}else if(firstPage==='daily'){
   const day=today();
   openTask(dailyPuzzle(day),day,true);
 }else if(firstPage==='growth')showGrowth();

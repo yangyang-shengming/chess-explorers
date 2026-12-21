@@ -39,7 +39,7 @@ export function phasePicker(awake,defeated){
   </div>`;
 }
 
-export function reveal(won,party){
+export function reveal(won,party,preview=false){
   return `<section class="reveal">
     <div class="eclipse">
       <div class="realm">${icon('crown')} 隱藏挑戰</div>
@@ -51,6 +51,6 @@ export function reveal(won,party){
     <p>「你打碎了影子，卻漏算了一步。<br>我的王冠裡，還藏著一盤棋。」</p>
     <button data-do="duelBoss" class="btn duel-boss">${icon('swords')}迎戰覺醒魔王${icon('arrow')}</button>
     <small>另開新局 · 最高棋力 · 每手思考約 3 秒</small>
-    <p class="earned">${won?'終極魔王加入隊伍 · 鐘聲 '+party.count+' / 10':'第十關已通過'}<br>可回第 10 級再戰，輸了也保留通關紀錄。</p>
+    <p class="earned">${preview?'開發者模式 · 試播和試戰都不影響正式存檔':(won?'終極魔王加入隊伍 · 鐘聲 '+party.count+' / 10':'第十關已通過')+'<br>可回第 10 級再戰，輸了也保留通關紀錄。'}</p>
   </section>`;
 }
