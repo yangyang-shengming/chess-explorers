@@ -1,0 +1,123 @@
+/* The chapter strip stays visible while the bell lights up the ten portraits. */
+.tale-tabs,.tale-actions,.guide-link,.tale-star,.lesson-row,.try-first{display:flex;align-items:center}
+.tale-tabs{gap:clamp(12px,1.52vw,30px);width:fit-content;margin:0 0 .85em}
+.tale-tabs button{position:relative;min-height:40px;font-size:clamp(15px,1.22vw,22px);line-height:1.6;color:#c7cfe4;text-shadow:0 2px 8px #020715}
+.tale-tabs [data-act]{padding:0 .12em .4em}
+.tale-tabs [data-act]:before,.tale-tabs [data-act]:after{content:"";position:absolute;height:2px;bottom:0;left:0;right:0;border-radius:4px;background:#fce0b044}
+.tale-tabs [data-act]:after{background:#ffdc88;box-shadow:0 0 8px #f7bf54;transform-origin:left;opacity:0}
+.tale-tabs button:is(:hover,[aria-pressed=true]){color:#ffde95}
+.tale-tabs [aria-pressed=true]:after{opacity:1}
+.rolling .tale-tabs [aria-pressed=true]:after{animation:act-time 6.5s linear both}
+@keyframes act-time{from{transform:scaleX(.01)}}
+.tale-tabs [data-cinema]{display:grid;place-items:center;border:1px solid #ffdf9b78;background:#05143299;color:#ffe3a3;min-height:0;height:2.45em;width:2.45em;border-radius:50%}
+.tale-tabs .icon{width:1em;height:1em;stroke-width:2.7}
+.opening h1{margin-bottom:.08em}
+.tale-caption{min-height:5em;max-width:35em}
+.tale-caption p{animation:unfold .52s both;text-wrap:balance}
+.tale-caption p+p{animation-delay:.24s;margin-top:.1em}
+.tale-actions{gap:1.4em;margin-top:clamp(16px,2.75svh,44px)}
+.opening .tale-actions .play{margin:0;width:auto}
+.guide-link{min-height:46px;font-size:clamp(16px,min(1.4vw,2.5svh),26px);gap:.45em;color:#ffe4a9;text-shadow:0 2px 7px #030612;white-space:nowrap}
+.guide-link:hover,.try-first:hover{color:white;filter:drop-shadow(0 0 6px #ffc653)}
+.guide-link .icon{width:1.43em;height:1.43em}
+.tale-star{position:absolute;z-index:2;top:clamp(138px,19.4svh,27vw);left:69.2%;transform:translate(-50%,-50%);flex-direction:column;color:#ffedb2;gap:.75em;font-size:clamp(15px,1.3vw,26px)}
+.tale-star[hidden],.try-move[hidden]{display:none}
+.tale-star i{width:2.8em;height:2.8em;background:radial-gradient(#fff8d9 4%,#f5b52e44 40%,#64331096);display:grid;place-items:center;position:relative;border:2px solid #fff3b8;border-radius:50%;box-shadow:0 0 24px 4px #ffaf32,0 0 6px 2px #fff}
+.tale-star .icon{fill:#fffbe6;color:#fffbe6;filter:drop-shadow(0 0 5px #ffa933);width:1.55em;height:1.55em}
+.tale-star span,.ending-link{background:#07122ae6;border:1px solid #ffe591;border-radius:2em;color:#ffedba;box-shadow:0 2px 12px #0611258a;padding:.45em .96em;white-space:nowrap}
+.tale-star:hover i{background:#e69321cf;box-shadow:0 0 24px 6px #ffd469,0 0 0 3px white}
+.tale-star span{animation:whisper 2.1s ease-in-out infinite}
+@keyframes whisper{50%{transform:translateY(4px)}}
+.legend[data-act="1"] .tale-star{top:clamp(238px,44svh,37vw);left:80%}
+.legend[data-act="1"] .tale-star i{background:#102145c4}
+.legend[data-act="1"] .tale-star i,.legend[data-act="1"] .tale-star span{animation:unfold .55s ease-out both}
+body:has(.legend[data-act="1"]) #scenes{animation:dusk 1.6s ease-out both}
+@keyframes dusk{from{filter:brightness(1.16)}to{filter:saturate(.8) brightness(.68) hue-rotate(9deg)}}
+body:has(.legend[data-act="2"]) #world:after{background:linear-gradient(90deg,#03102afc,#051532c9 29%,transparent 68%),linear-gradient(#051023a8,transparent 26%,transparent 44%,#061125 83%)}
+body:has(.legend[data-act="2"]) #scenes img{object-position:75% 29%}
+.tale-star i:before,.tale-star i:after,.beacon .seal:after,.lit:before,.ending-link:before,.try-move:before{
+  content:"";position:absolute;inset:-3px;border:2px solid #ffdf82;border-radius:inherit;pointer-events:none;animation:ring 1.8s ease-out infinite;
+}
+.tale-star i:after{animation-delay:-.9s}
+@keyframes ring{0%{opacity:.95}to{inset:-1.2em;opacity:0}}
+.waypoints .beacon .seal{border-color:#fff8c2;box-shadow:0 0 0 2px #ffc042,0 0 23px 6px #ffb338a1;transform:translateY(-4px)}
+.waypoints .beacon strong{color:#fff0bd;text-shadow:0 0 14px #ffaf38}
+.waypoints [aria-current] .seal{box-shadow:0 0 0 1px #ffdc8a}
+.guided .leaf-controls [data-chapter]:last-child{color:#ffe6a2;text-shadow:0 0 10px #ffac3866}
+.guided .leaf-controls [data-chapter]:last-child .icon{animation:follow 1.5s ease-in-out infinite}
+@keyframes follow{50%{transform:translateX(4px);filter:drop-shadow(0 0 5px #ffcf56)}}
+.waypoints .beacon .seal:before{content:"";position:absolute;top:-.5em;left:50%;width:.78em;height:.78em;background:#fff8c3;transform:translateX(-50%) rotate(45deg);border:1px solid #ffcf54;box-shadow:0 0 12px 3px #ffbd29}
+.ending-link,.try-move,.lit{position:relative;box-shadow:0 0 16px #ffac3566}
+.legend .ending-link{font-size:.95em;color:var(--gold)}
+.lesson-row{gap:.7em;max-width:35em}
+.try-first{align-self:stretch;margin:clamp(13px,2.3svh,32px) 0;flex-direction:column;justify-content:center;gap:.3em;color:#ffdc97;border:1px solid #ffcf7c88;background:#152340d9;border-radius:10px;white-space:nowrap;flex:none;padding:.5em .8em;font-size:clamp(15px,1.16vw,24px)}
+.try-first .icon{width:1.65em;height:1.65em}
+.finale .trail .btn{margin:1em auto}
+.finale .chapter p+p{margin-top:.7em}
+.example .try-move{border:1px solid #ffda85;color:#ffdc90}
+[data-trial] :is(.view-switch,[data-do=flip],[data-do=quit],[data-do=undo]){display:none}
+[data-trial] .square.lit{z-index:1;box-shadow:0 0 20px 7px #e99c21,inset 0 0 0 .7cqw white;background:#ffc94c;outline:3px solid #ffde74;outline-offset:0}
+[data-trial] .square.lit:before{font-size:3cqw;border-color:#ffcb38}
+[data-trial] .square.lit.target:after{background:#086b4c;border:2px solid white;inset:29%}
+[data-trial] #companion strong{color:#ffe29a}
+[data-trial] .suggest{border-color:#a7ffe7;box-shadow:0 0 12px #62ffc055}
+[data-mode=lobby] #top nav .nav-guide{font-size:clamp(14px,1.05vw,21px);width:auto;height:auto;padding:.52em .92em;color:#ffe3a1;border-color:#ffdd95aa}
+@media(max-width:1400px){
+ [data-mode=lobby] #top nav{gap:8px}
+ [data-mode=lobby] #top .journey-nav{gap:1.1vw}
+ [data-mode=lobby] #top nav .btn span{display:none}
+ [data-mode=lobby] #top nav .btn:not(.nav-guide){padding:0;width:40px;min-height:40px}
+}
+@media(min-width:821px) and (max-width:1000px){
+ [data-mode=lobby] .journey-nav .icon{display:none}
+ [data-mode=lobby] #top nav .nav-guide .icon{display:none}
+ [data-mode=lobby] #top .brand{font-size:20px}
+}
+@media(max-width:960px),(max-aspect-ratio:6/5){
+ .tale-actions{gap:1.1em}
+ .tale-caption{min-height:4.8em}
+ .tale-star{left:75%;top:154px}
+ .legend[data-act="1"] .tale-star{left:84%;top:306px}
+ .try-first{padding:.4em}
+}
+@media(max-width:720px),(max-aspect-ratio:3/4){
+ .tale-tabs{margin:0 0 .5em;gap:1.15em}
+ .tale-tabs button{font-size:15px;min-height:36px}
+ .tale-caption{min-height:4.5em}
+ .tale-actions{margin-top:13px}
+ .guide-link{font-size:16px;gap:.32em}
+ .tale-star,.legend[data-act="1"] .tale-star{top:clamp(131px,16svh,218px);font-size:14px;left:62%;gap:.43em}
+ .legend[data-act="1"] .tale-star{left:77%}
+ body:has(.legend[data-act="2"]) #world:after{background:linear-gradient(#061129b0,transparent 100px,transparent 164px,#071125 337px)}
+ body:has(.legend[data-act="2"]) #scenes img{object-position:86% 16%}
+ .lesson-row{gap:.44em}
+ .lesson-row:has(.try-first) .lesson-preview{padding:.5em .7em;gap:.25em .5em}
+ .lesson-row .try-first{font-size:14px;margin:14px 0;padding:.38em}
+ .try-first .icon{width:1.4em;height:1.4em}
+ .example .end-buttons{flex-wrap:wrap}
+ .example .end-buttons .btn{flex:auto}
+ .example .end-buttons .btn:has(+.try-move:not([hidden])){display:none}
+}
+@media(max-width:465px){
+ [data-mode=lobby] #top nav .nav-guide{font-size:13px;padding:.45em .6em}
+ [data-mode=lobby] #top .nav-guide .icon{display:none}
+ [data-mode=lobby] #top nav{gap:5px}
+ [data-mode=lobby] #top nav .btn:not(.nav-guide),[data-mode=lobby] #top nav .tool{width:34px;min-height:36px}
+}
+@media(max-width:385px){
+ [data-mode=lobby] .brand small{display:none}
+ [data-mode=lobby] #top .brand{font-size:14px;letter-spacing:0}
+ [data-mode=lobby] #top .brand img{height:1.75em}
+ .tale-actions{gap:.85em}
+ .tale-tabs{gap:1em}
+ .tale-tabs button,.guide-link{font-size:14px}
+ .legend .chapter .realm{letter-spacing:0;gap:.38em}
+ .lesson-row .lesson-preview{font-size:14px}
+ .leaf-controls .ending-link{padding:0 .65em}
+}
+@media(max-height:690px) and (min-width:961px){
+ .legend .opening h1{font-size:clamp(54px,10svh,72px)}
+ .opening .tale-actions{margin-top:9px}
+ .tale-tabs{margin-bottom:8px}
+ .lesson-row .try-first{margin:10px 0}
+}

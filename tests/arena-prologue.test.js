@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {statSync} from 'node:fs';
 import {levels} from '../arena/levels.js';
-import {dawn,entrance,acknowledge,legend,examplePage,demonstrate} from '../arena/prologue.js';
+import {acts,dawn,entrance,acknowledge,legend,epilogue,examplePage,demonstrate} from '../arena/prologue.js';
 import {companionName} from '../arena/companions.js';
 
 test('new readers open the prologue once, existing destinations bypass it and it remains replayable',()=>{
@@ -17,11 +17,31 @@ test('new readers open the prologue once, existing destinations bypass it and it
   acknowledge(storage);
   assert.equal(route(''),'lobby');
   assert.equal(route('page=prologue'),'prologue');
+  assert.equal(route('page=guide'),'guide');
   assert.equal(route('page=story&level=7'),'story');
   const locked={getItem(){throw Error()},setItem(){throw Error()}};
   assert.doesNotThrow(()=>acknowledge(locked));
   assert.equal(entrance(new URLSearchParams(),locked),'prologue');
   assert.equal(entrance(new URLSearchParams('level=5'),null),'lobby');
+});
+
+test('the bell invites a tap, then each character points to the next, even before any wins',()=>{
+  const party={has:()=>false,count:0};
+  assert.deepEqual(acts.map(a=>a.action),['敲響大鐘','誰在敲門？','翻開第一章']);
+  assert.match(legend(0,party),/data-do="guide"/);
+  const intro=legend(0,party,true);
+  assert.match(intro,/data-cinema="advance"/);
+  assert.equal((intro.match(/data-act="/g)||[]).length,3);
+  for(const {id} of levels){
+    const text=legend(id,party,true);
+    const lights=[...text.matchAll(/data-chapter="(\d+)"\s+class="beacon"/g)].map(m=>+m[1]);
+    assert.deepEqual(lights,id===10?[]:[id+1]);
+    if(id<10)assert.ok(text.includes('點發光的「'+companionName(id+1)+'」'));
+    else assert.match(text,/data-do="ending"/);
+    assert.equal(text.includes('data-do="tryMove"'),id===1);
+  }
+  assert.match(epilogue(party),/黎明再臨/);
+  assert.match(epilogue(party),/夥伴 0 \/ 10/);
 });
 
 test('the prologue shows all ten characters with their real missions, even without a victory',()=>{

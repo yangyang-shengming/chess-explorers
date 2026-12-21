@@ -296,6 +296,15 @@ function arrange(level, orchestra) {
   }
 
   function effect(type, at) {
+    if(type==='knock'){
+      for(const delay of [0,.17,.45])drum('w',at+delay,1.9);
+      return;
+    }
+    if(type==='chimes'){
+      note('glass',pitch(0),at,1.6,1.6);
+      for(let i=0;i<10;i++)note('glass',pitch([4,7,9,11,14][i%5]),at+.15+i*.147,.52,.65);
+      return;
+    }
     if (type==='move' || type==='capture') {
       drum('w',at,1.55);
       if (type==='capture') {
