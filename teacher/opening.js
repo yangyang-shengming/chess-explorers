@@ -1,4 +1,4 @@
-const prompts = [
+export const prompts = [
   {
     title: '玩過哪些棋？',
     question: 'Have you played chess?',
@@ -29,7 +29,7 @@ const prompts = [
   },
 ];
 
-const comparePositions = [
+export const comparePositions = [
   { label: 'A 局', fen: '7k/6Q1/5K2/8/8/8/8/8 b - - 0 1', pieces: '白王 f6、白后 g7、黑王 h8' },
   { label: 'B 局', fen: '7k/6Q1/4K3/8/8/8/8/8 b - - 0 1', pieces: '白王 e6、白后 g7、黑王 h8' },
 ];
