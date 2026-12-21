@@ -2,6 +2,7 @@
 
 依照西洋棋入門課綱 v4 製作的八堂課。第一堂依序練車、主教、皇后，第二堂依序練王、馬、兵。可點棋子再點落點、看提示、重試，最後與同伴共用棋盤對弈和復盤。
 
+- [學生對戰站・棋境遠征](https://yangyang-shengming.github.io/chess-explorers/arena/)
 - [學生闖關](https://yangyang-shengming.github.io/chess-explorers/)
 - [教師備課](https://yangyang-shengming.github.io/chess-explorers/teacher/)
 - [直接開第 3A 題](https://yangyang-shengming.github.io/chess-explorers/#3A)
@@ -11,6 +12,14 @@
 - [學生版六題闖關講義](https://yangyang-shengming.github.io/chess-explorers/student-handout.pdf)
 
 `teacher/` 是同一個網站的備課區，提供 60／90 分鐘排課、動畫、提示和解答，並連到教學區的闖關與班級登記。兩區共用根目錄的故事資料和圖解。第一堂另有可逐題揭曉的雙語破冰投影，以及無投影時的口語稿與實體擺棋。
+
+## 棋境遠征
+
+[獨立學生對戰站](arena/)採用自己的介面與棋盤，沒有教師入口、課程資料、帳號或配對。十關全開放，可用 `?level=1` 至 `?level=10` 指定對手，例如[直接挑戰終極魔王](arena/?level=10)。點選對手或開始對戰就能播放該關原創音樂，喇叭可靜音。十張奇幻場景與角色以 AI 繪製，原創配樂透過 Web Audio 即時合成。
+
+- 第 1–4 級分別練習移動、追吃、安全與發展。第 5–10 級使用現有 Stockfish 19 Lite，逐級提高棋力與思考預算，第十級每步約一秒。這些等級沒有對應正式積分。引擎載入失敗時會提示並改由第 4 級走該步。
+- 點擊或拖曳走棋。下過一手就能「AI 覆盤」，點棋譜、拖曳進度或用左右鍵換步。按「建議走法」看原局上的綠色箭頭。按「從這手重試」可從自己出手前另開一局，走出新的一手後分開記錄。
+- 引擎在本機執行。對局紀錄只存在這個瀏覽器，最多 20 局，清除網站資料會一併清掉。共用裝置的使用者都能看到這些棋譜。
 
 ## 一鍵上課
 
