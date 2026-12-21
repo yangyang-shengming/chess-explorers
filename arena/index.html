@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#081325">
+  <title>棋境遠征｜西洋棋 AI 對戰</title>
+  <meta name="description" content="選一位守關者，展開西洋棋冒險。從新手入門到終極魔王，挑戰十級 AI，和棋力引擎一起覆盤。">
+  <link rel="icon" href="crest.svg" type="image/svg+xml">
+  <link rel="preload" href="art/1.webp" as="image">
+  <link rel="stylesheet" href="arena.css?v=1">
+  <script type="module" src="arena.js?v=1"></script>
+</head>
+<body>
+  <div id="world" aria-hidden="true"><div id="scenes"></div><canvas></canvas></div>
+  <div id="app"><header id="top"></header><main id="content"><p class="loading">正在展開棋境…</p></main></div>
+  <dialog aria-labelledby="dialog-title"></dialog>
+  <div id="toast" role="status"></div>
+  <noscript>請開啟 JavaScript 來進行西洋棋對戰。</noscript>
+</body>
+</html>
