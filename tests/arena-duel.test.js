@@ -77,6 +77,26 @@ test('save and resume keep special move history',()=>{
     assert.equal(unpack(pack(duel)).game.fen(),duel.game.fen());
   }
 });
+test('awakened mode survives archiving, resuming and retrying without upgrading legacy games',()=>{
+  const duel=newDuel(10,'b',true);
+  for(const san of ['f3','e5','g4'])playMove(duel,san);
+  const [entry]=JSON.parse(JSON.stringify(remember([],duel)));
+  const resumed=unpack(entry);
+  assert.equal(resumed.awakened,true);
+  playMove(resumed,'Qh4#');
+  assert.equal(resumed.end.result,'win');
+  const retry=unpack(pack(retryFrom(resumed,4)));
+  assert.equal(retry.awakened,true);
+  assert.equal(retry.practiceFrom,3);
+  assert.equal(retry.game.fen(),duel.game.fen());
+  assert.throws(()=>newDuel(9,'w',true),RangeError);
+  for(const patch of [{level:9},{awakened:'true'},{awakened:null},{practiceFrom:4},{practiceFrom:-1}]){
+    assert.equal(validEntry({...entry,...patch}),false);
+    assert.throws(()=>unpack({...entry,...patch}));
+  }
+  delete entry.awakened;
+  assert.equal(unpack(entry).awakened,false);
+});
 test('history limits, deduplication and malformed saved data',()=>{
   const duel=match('w','e4');
   let list=[];

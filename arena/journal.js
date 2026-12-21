@@ -1,6 +1,6 @@
-import {levels,levelOf,num} from './levels.js?v=3';
-import {companionName} from './companions.js?v=3';
-import {icon} from './art.js?v=3';
+import {levels,levelOf,num} from './levels.js?v=5';
+import {companionName} from './companions.js?v=5';
+import {icon} from './art.js?v=5';
 
 export function today(date=new Date()){
   return [date.getFullYear(),num(date.getMonth()+1),num(date.getDate())].join('-');
@@ -74,6 +74,7 @@ export function journal(s,party,shelf){
           return `<button class="match-line" data-challenge="${l.id}"><span>${face(l)} <small>${num(l.id)}</small> ${l.title}</span>
             <b>${r.wins}</b><b>${r.draws}</b><b>${r.losses}</b>${icon('right')}</button>`;
         }).join('')}
+        ${party.has(10)?`<p class="achieved"><strong>${party.defeatedAwakened?'已擊敗覺醒魔王':'覺醒魔王已解鎖'}</strong><br>覺醒戰不計入主線統計。到「對局紀錄」就能覆盤。</p>`:''}
       </section>
     </div>
     <p class="fine">資料只保存在這台裝置的瀏覽器。戰績依對戰難度統計，含認輸，不含重試或練習。好棋率和錯題採最近 ${s.analyzed} 局覆盤中你走的棋（上限 100 局，含未完局），「最佳一手」「漂亮好棋」「穩穩走」都算好棋。這是練習紀錄，不代表正式棋力積分。</p>

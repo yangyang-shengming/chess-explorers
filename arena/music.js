@@ -54,6 +54,11 @@ const scores = [
     melody: '0--.4.42 1--35--- 4.207--- 5--73-5- 7--.3.52 6--83--- 1.538-75 4--10---',
     figure: '0.404.70', rhythm: 'D.ddD.td', voices: ['ah', 'horn', 'organ'],
   },
+  {
+    title: '黑日加冕', tonic: 60, scale: [0, 1, 3, 5, 7, 8, 11], bpm: 140, roots: '01543014',
+    melody: '7--4.57- 8--.7-4- 5-428-75 4--.1--- 3-504-37 7-428-64 1--3.421 4-6-7---',
+    figure: '047.0474', rhythm: 'D.tdD.dt', voices: ['horn', 'hammer', 'ah'],
+  },
 ];
 export const trackNames = scores.map(s => s.title);
 
@@ -234,7 +239,7 @@ function arrange(level, orchestra) {
   const beat = 30/bpm;
   const meter = figure.length;
   const pitch = i => tonic + scale[i%7] + 12*Math.floor(i/7);
-  const boss = level===10;
+  const boss = level>=10;
   const weight = boss ? .92 : level===7 ? .52 : level>4 ? .79 : .58;
   const highArpeggio = level===1 || level===7;
 
@@ -296,6 +301,15 @@ function arrange(level, orchestra) {
   }
 
   function effect(type, at) {
+    if(type==='awaken'){
+      drum('D',at,1.2);
+      for(const [i,degree] of [0,4,7,9,11].entries()){
+        note('glass',pitch(degree),at+.48+i*.14,.85,1.1);
+      }
+      drum('D',at+1.3,1.55);
+      note('organ',pitch(0)-12,at+1.3,1.3,1);
+      return;
+    }
     if(type==='knock'){
       for(const delay of [0,.17,.45])drum('w',at+delay,1.9);
       return;
@@ -372,7 +386,7 @@ export function createMusic() {
       studio ??= makeStudio(ctx);
       if (track?.level!==level) {
         track?.fade();
-        const section = orchestra(ctx,studio,level===10 ? .8 : 1);
+        const section = orchestra(ctx,studio,level>=10 ? .8 : 1);
         track = { ...arrange(level,section),level,index:0,next:ctx.currentTime+.048 };
       }
       pump();

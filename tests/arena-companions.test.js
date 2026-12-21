@@ -15,8 +15,8 @@ function memory(initial) {
   };
 }
 
-function finished(level, player = 'b') {
-  const duel = newDuel(level, player);
+function finished(level, player = 'b', awakened = false) {
+  const duel = newDuel(level, player, awakened);
   for (const san of ['f3','e5','g4','Qh4#']) playMove(duel, san);
   return duel;
 }
@@ -106,6 +106,46 @@ test('legacy wins follow the character through the chapter reorder and are only 
   assert.equal(reloaded.count, 2);
   assert.equal(reloaded.active, 5);
   assert.equal(reloaded.has(4), false);
+});
+
+test('only a regular tenth win unlocks the boss, an awakened win earns a separate lasting trophy', () => {
+  const storage = memory();
+  const normal = finished(10);
+  const awakened = finished(10, 'b', true);
+  const party = createParty(storage, [
+    pack(awakened), {...pack(normal), practiceFrom:0}, {...pack(normal), moves:['f2f3']},
+  ]);
+  assert.equal(party.enlist(awakened), false);
+  assert.equal(party.has(10), false);
+  assert.equal(party.defeatedAwakened, false);
+  assert.equal(party.enlist(normal), true);
+  const older = createParty(storage, []);
+  assert.equal(older.has(10), true);
+  const trial = retryFrom(awakened, 4);
+  playMove(trial, 'Qh4#');
+  const draw = newDuel(10, 'w', true);
+  for (let i = 0; i < 2; i++) for (const san of ['Nf3','Nf6','Ng1','Ng8']) playMove(draw, san);
+  for (const game of [trial, draw, finished(10, 'w', true), newDuel(10, 'w', true)]) {
+    assert.equal(party.enlist(game), false);
+    assert.equal(party.defeatedAwakened, false);
+  }
+  assert.equal(party.enlist(awakened), false);
+  assert.equal(party.defeatedAwakened, true);
+  assert.equal(party.count, 1);
+  assert.equal(party.active, 10);
+  older.choose(null);
+  const restored = createParty(storage, []);
+  assert.equal(restored.count, 1);
+  assert.equal(restored.defeatedAwakened, true);
+});
+
+test('legacy tenth wins and parties can challenge the awakened king without receiving the trophy', () => {
+  const old = pack(finished(10));
+  delete old.awakened;
+  for (const party of [createParty(memory(), [old]), createParty(memory('{"members":[10]}'), [])]) {
+    assert.equal(party.has(10), true);
+    assert.equal(party.defeatedAwakened, false);
+  }
 });
 
 test('an older tab saving progress preserves companions unlocked in the other tab', () => {

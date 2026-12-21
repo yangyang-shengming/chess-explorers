@@ -41,9 +41,9 @@ function simulate(t, response) {
   return workers;
 }
 
-test('the first four opponents play legal moves locally and never mutate the input board', async t => {
+test('all ten story opponents play legal moves locally and never mutate the input board', async t => {
   const workers = simulate(t, null);
-  for (let level = 1; level <= 4; level++) {
+  for (let level = 1; level <= 10; level++) {
     const game = gameAfter('e4', 'd5', 'exd5');
     const before = game.fen();
     const move = await chooseMove(game, level);
@@ -54,40 +54,78 @@ test('the first four opponents play legal moves locally and never mutate the inp
   assert.equal(workers.length, 0);
 });
 
+test('the first three opponents develop an appetite for captures gradually', async t => {
+  const game = gameAfter('e4','d5');
+  const capture = { from: 'e4', to: 'd5' };
+  let roll = .2;
+  t.mock.method(Math, 'random', () => roll);
+  assert.notDeepEqual(await chooseMove(game, 1), capture);
+  assert.deepEqual(await chooseMove(game, 2), capture);
+  roll = .55;
+  assert.notDeepEqual(await chooseMove(game, 2), capture);
+  assert.deepEqual(await chooseMove(game, 3), capture);
+});
+
+test('story levels gradually notice losing trades, castling and loose pieces', async t => {
+  let roll = .95;
+  t.mock.method(Math, 'random', () => roll);
+  const pawn = new Chess('4k3/8/4p3/3p4/8/8/8/3QK3 w - - 0 1');
+  const rook = new Chess('4k3/8/4p3/3r4/8/8/8/3QK3 w - - 0 1');
+  const trap = {from:'d1',to:'d5'};
+  assert.deepEqual(await chooseMove(pawn, 4), trap);
+  assert.notDeepEqual(await chooseMove(pawn, 5), trap);
+  assert.deepEqual(await chooseMove(rook, 5), trap);
+  assert.notDeepEqual(await chooseMove(rook, 6), trap);
+  const loose = new Chess('4k3/8/4p3/3R4/8/8/8/4K2R w K - 0 1');
+  assert.deepEqual(await chooseMove(loose, 7), {from:'e1', to:'g1'});
+  assert.equal((await chooseMove(loose, 8)).from, 'd5');
+  roll = .13;
+  assert.deepEqual(await chooseMove(rook, 8), trap);
+  assert.notDeepEqual(await chooseMove(rook, 9), trap);
+  roll = .06;
+  assert.deepEqual(await chooseMove(rook, 10), trap, 'the story boss can also overlook a recapture');
+});
+
+test('the story boss looks for a defense to Scholar’s Mate on an attentive turn', async t => {
+  t.mock.method(Math, 'random', () => .55);
+  for (const level of [9, 10]) {
+    const game = gameAfter('e4','e5','Qh5','Nc6','Bc4');
+    game.move(await chooseMove(game, level));
+    assert.equal(game.moves().includes('Qxf7#'), level === 9);
+  }
+});
+
 test('novices sometimes miss a mate, stronger local levels finish the game', async t => {
   t.mock.method(Math, 'random', () => 0.41);
   const game = gameAfter('f3', 'e5', 'g4');
   const mate = { from: 'd8', to: 'h4' };
   assert.notDeepEqual(await chooseMove(game, 1), mate);
-  assert.deepEqual(await chooseMove(game, 3), mate);
-  assert.deepEqual(await chooseMove(game, 4), mate);
+  for (let level = 3; level <= 10; level++) assert.deepEqual(await chooseMove(game, level), mate);
 });
+
+const awakened = { awakened: true };
 
 test('checkmate, repetition and invalid levels do not start a search', async t => {
   const workers = simulate(t, null);
-  assert.equal(await chooseMove(gameAfter('f3', 'e5', 'g4', 'Qh4#'), 10), null);
+  assert.equal(await chooseMove(gameAfter('f3', 'e5', 'g4', 'Qh4#'), 10, awakened), null);
   const repeated = gameAfter(...Array(2).fill(['Nf3', 'Nf6', 'Ng1', 'Ng8']).flat());
-  assert.equal(await chooseMove(repeated, 10), null);
+  assert.equal(await chooseMove(repeated, 10, awakened), null);
   await assert.rejects(chooseMove(new Chess(), 11), RangeError);
+  await assert.rejects(chooseMove(new Chess(), 9, awakened), RangeError);
   assert.equal(workers.length, 0);
 });
 
-test('higher levels increase skill and thinking time, preserving history and reusing the engine', async t => {
+test('only the awakened boss uses full skill with three seconds and no depth cap, even on a low roll', async t => {
+  t.mock.method(Math, 'random', () => .01);
   const workers = simulate(t, 'info depth 5\nbestmove b8c6 ponder f1c4');
   const game = gameAfter('e4', 'e5', 'Nf3');
-  for (let level = 5; level <= 10; level++) {
-    assert.deepEqual(await chooseMove(game, level), { from: 'b8', to: 'c6' });
+  for (let i=0;i<2;i++) {
+    assert.deepEqual(await chooseMove(game, 10, awakened), { from: 'b8', to: 'c6' });
   }
   assert.equal(workers.length, 1);
   const commands = workers[0].commands;
-  const skills = commands.filter(c => c.startsWith('setoption')).map(c => Number(c.split(' ').at(-1)));
-  const times = commands.filter(c => c.startsWith('go ')).map(c => Number(c.split(' ')[2]));
-  for (const series of [skills, times]) {
-    assert.equal(series.length, 6);
-    assert.ok(series.every((value, i) => !i || value > series[i-1]));
-  }
-  assert.equal(skills.at(-1), 20);
-  assert.match(commands.at(-1), /^go movetime \d+$/);
+  assert.deepEqual(commands.filter(c => c.startsWith('setoption')), Array(2).fill('setoption name Skill Level value 20'));
+  assert.deepEqual(commands.filter(c => c.startsWith('go ')), Array(2).fill('go movetime 3000'));
   assert.ok(commands.includes('position fen ' + new Chess().fen() + ' moves e2e4 e7e5 g1f3'));
   assert.deepEqual(game.history(), ['e4','e5','Nf3']);
   stopEngine();
@@ -97,13 +135,13 @@ test('higher levels increase skill and thinking time, preserving history and reu
 test('underpromotion survives the coordinate conversion', async t => {
   simulate(t, 'bestmove a7a8n');
   const game = new Chess('7k/P7/8/8/8/8/8/4K3 w - - 0 1');
-  assert.deepEqual(await chooseMove(game, 8), { from: 'a7', to: 'a8', promotion: 'n' });
+  assert.deepEqual(await chooseMove(game, 10, awakened), { from: 'a7', to: 'a8', promotion: 'n' });
 });
 
 test('an undo while waiting cannot apply or substitute a move on a different position', async t => {
   simulate(t, 'bestmove b8c6');
   const game = gameAfter('e4');
-  const search = chooseMove(game, 10, { onFallback: assert.fail });
+  const search = chooseMove(game, 10, awakened);
   game.undo();
   await assert.rejects(search, { name: 'AbortError' });
   assert.equal(game.fen(), new Chess().fen());
@@ -112,13 +150,13 @@ test('an undo while waiting cannot apply or substitute a move on a different pos
 test('aborted, superseded and explicitly stopped searches never send fallback moves', async t => {
   const workers = simulate(t, null);
   const controller = new AbortController();
-  const options = { signal: controller.signal, onFallback: assert.fail };
-  const first = chooseMove(new Chess(), 9, options);
+  const options = { signal: controller.signal, ...awakened };
+  const first = chooseMove(new Chess(), 10, options);
   controller.abort();
   await assert.rejects(first, { name: 'AbortError' });
-  await assert.rejects(chooseMove(new Chess(), 1, options), { name: 'AbortError' });
-  const second = chooseMove(new Chess(), 10, { onFallback: assert.fail });
-  const third = chooseMove(new Chess(), 7, { onFallback: assert.fail });
+  await assert.rejects(chooseMove(new Chess(), 1, {signal:controller.signal}), { name: 'AbortError' });
+  const second = chooseMove(new Chess(), 10, awakened);
+  const third = chooseMove(new Chess(), 10, awakened);
   await assert.rejects(second, { name: 'AbortError' });
   stopEngine();
   await assert.rejects(third, { name: 'AbortError' });
@@ -126,17 +164,14 @@ test('aborted, superseded and explicitly stopped searches never send fallback mo
   assert.ok(workers.every(w => w.closed));
 });
 
-test('engine failures and illegal engine output fall back to a legal move and notify the caller', async t => {
+test('engine failures and illegal moves never downgrade the awakened boss', async t => {
   const workers = simulate(t, 'bestmove e7e4');
   const game = gameAfter('f3', 'e5', 'g4');
-  const errors = [];
-  const options = { onFallback: error => errors.push(error) };
-  for (let i=0;i<2;i++) {
-    if (i===1) globalThis.Worker = undefined;
-    assert.deepEqual(await chooseMove(game, 8, options), { from: 'd8', to: 'h4' });
-  }
+  await assert.rejects(chooseMove(game, 10, awakened), /走法/);
   assert.ok(workers[0].closed);
-  assert.equal(errors.length, 2);
+  globalThis.Worker = undefined;
+  await assert.rejects(chooseMove(game, 10, awakened), /Stockfish/);
+  assert.deepEqual(await chooseMove(game, 10), { from: 'd8', to: 'h4' });
 });
 
 // The vendored .js file targets classic workers. Force its Node adapter to
@@ -164,9 +199,8 @@ test('bundled Stockfish WASM plays an opening and finds mate at full skill', {
     postMessage(command) { this.thread.postMessage(command); }
     terminate() { this.thread.terminate(); }
   });
-  const options = { onFallback: assert.fail };
   const game = new Chess();
-  assert.ok(game.move(await chooseMove(game, 5, options)));
+  assert.ok(game.move(await chooseMove(game, 10, awakened)));
   const mate = gameAfter('f3', 'e5', 'g4');
-  assert.equal(mate.move(await chooseMove(mate, 10, options)).san, 'Qh4#');
+  assert.equal(mate.move(await chooseMove(mate, 10, awakened)).san, 'Qh4#');
 });

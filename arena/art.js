@@ -68,7 +68,7 @@ export function scenery(){
   const canvas=document.querySelector('#world canvas');
   const ctx=canvas.getContext('2d');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  let level=-1,frame,last=0,w=0,h=0,flames;
+  let level=-1,art,frame,last=0,w=0,h=0,flames;
   const motes=Array.from({length:90},()=>[Math.random(),Math.random(),Math.random(),Math.random()]);
   function draw(ms) {
     if (document.hidden || !ctx) return;
@@ -101,13 +101,14 @@ export function scenery(){
   return l=>{
     document.body.style.setProperty('--gold',l.gold);
     document.body.style.setProperty('--light',l.light);
-    if(level===l.id)return;
+    if(art===l.art)return;
+    art=l.art;
     level=l.id;
     document.body.dataset.level=level;
     const img=new Image();
     img.alt='';
     img.onload=()=>{
-      if(level!==l.id)return;
+      if(art!==l.art)return;
       const prev=scenes.lastElementChild;
       scenes.replaceChildren(...(prev?[prev]:[]),img);
       if(prev)setTimeout(()=>prev.remove(),560);

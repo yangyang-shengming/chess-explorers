@@ -10,9 +10,12 @@ export function outcome(game,player,resigned=false) {
   return null;
 }
 
-export function newDuel(level,player) {
+const validMode=(level,awakened=false)=>awakened===false || (awakened===true && level===10);
+
+export function newDuel(level,player,awakened=false) {
+  if(!validMode(level,awakened))throw new RangeError('只有第 10 級可以挑戰覺醒魔王。');
   const game=new Chess();
-  return {level,player,game,id:Date.now(),records:[{fen:game.fen()}],end:null};
+  return {level,player,awakened,game,id:Date.now(),records:[{fen:game.fen()}],end:null};
 }
 export function playMove(duel,input) {
   if (duel.end) throw new Error('對局已結束');
@@ -27,7 +30,7 @@ export function canUndo(duel) {
 }
 export function retryFrom(original,index) {
   if(original.records[index]?.move?.color!==original.player) throw new Error('請選自己的走法');
-  const trial=newDuel(original.level,original.player);
+  const trial=newDuel(original.level,original.player,original.awakened);
   for(const {move} of original.records.slice(1,index)) playMove(trial,move);
   trial.practiceFrom=index-1;
   return trial;
@@ -40,26 +43,26 @@ export function undoTurn(duel) {
   } while (duel.game.turn()!==duel.player);
 }
 export function pack(duel) {
-  const {id,level,player,records,end}=duel;
-  return {id,level,player,moves:records.slice(1).map(r=>r.move.lan),result:end?.result,quit:end?.reason==='你已認輸',practiceFrom:duel.practiceFrom};
+  const {id,level,player,awakened,records,end}=duel;
+  return {id,level,player,awakened,moves:records.slice(1).map(r=>r.move.lan),result:end?.result,quit:end?.reason==='你已認輸',practiceFrom:duel.practiceFrom};
 }
 export function validEntry(r) {
   return r && Number.isSafeInteger(r.id) && r.id>0 && r.id<8640000000000000
     && Number.isInteger(r.level) && r.level>=1 && r.level<=10 && ['w','b'].includes(r.player)
+    && validMode(r.level,r.awakened)
     && Array.isArray(r.moves) && r.moves.every(m=>typeof m==='string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m))
+    && (r.practiceFrom==null || (Number.isInteger(r.practiceFrom) && r.practiceFrom>=0 && r.practiceFrom<=r.moves.length))
     && (r.result===undefined || ['win','loss','draw'].includes(r.result));
 }
 export function unpack(entry) {
   if (!validEntry(entry)) throw new Error('無法讀取棋局');
-  const duel=newDuel(entry.level,entry.player);
+  const duel=newDuel(entry.level,entry.player,entry.awakened);
   duel.id=entry.id;
   for (const m of entry.moves) {
     playMove(duel,{from:m.slice(0,2),to:m.slice(2,4),promotion:m[4]});
   }
   if (entry.quit && !duel.end) duel.end=outcome(duel.game,duel.player,true);
-  if (Number.isInteger(entry.practiceFrom) && entry.practiceFrom>=0 && entry.practiceFrom<duel.records.length) {
-    duel.practiceFrom=entry.practiceFrom;
-  }
+  if(entry.practiceFrom!=null)duel.practiceFrom=entry.practiceFrom;
   return duel;
 }
 export function remember(list,duel) {
