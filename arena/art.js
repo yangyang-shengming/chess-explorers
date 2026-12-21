@@ -1,4 +1,6 @@
 const paths={
+  sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
+  party:'M12 13a5 5 0 1 0 0-10 5 5 0 1 0 0 10ZM3 21a9 8 0 0 1 18 0M21 4v6m-3-3h6',
   swords:'M3 3l5 1 12 12-4 4L4 8zM14 21l7-7m-3 4 4 4M14.5 7.5 18 4l4-1-1 5-3.5 3.5M9 15l-5 5m-2 2 2-2m-2-6 8 8',
   sound:'M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14',
   mute:'M3 9h4l5-4v14l-5-4H3zM17 10l5 5m-5 0 5-5',
@@ -109,7 +111,7 @@ export function scenery(){
       scenes.replaceChildren(...(prev?[prev]:[]),img);
       if(prev)setTimeout(()=>prev.remove(),560);
     };
-    img.src='art/'+level+'.webp';
+    img.src='art/'+l.art+'.webp';
     restart();
   };
 }
