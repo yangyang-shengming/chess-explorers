@@ -1,17 +1,17 @@
 import {Chess} from '../vendor/chess.js';
 import {levels,levelOf,names,num,side} from './levels.js?v=3';
-import {createMusic,trackNames} from './music.js';
-import {icon,scenery} from './art.js?v=3';
+import {createMusic,trackNames} from './music.js?v=4';
+import {icon,scenery} from './art.js?v=4';
 import {newDuel,playMove,undoTurn,canUndo,remember,validEntry,unpack,outcome,mistake,retryFrom} from './duel.js';
 import {chooseMove,stopEngine} from './engine.js';
 import {analyze,keyMoments,lesson} from './review.js';
 import {boardInput} from './board.js?v=3';
-import {createView} from './view.js?v=3';
+import {createView} from './view.js?v=4';
 import {dailyPuzzle} from './daily.js?v=3';
 import {createGrowth} from './growth.js';
 import {createParty,adviceFrom,feat,companionName,pinMessage} from './companions.js?v=3';
 import {today,journal,partyPage} from './journal.js?v=3';
-import {dawn,entrance,acknowledge,legend,examplePage,demonstrate} from './prologue.js?v=3';
+import {dawn,entrance,acknowledge,legend,epilogue,runOpening,examplePage,demonstrate} from './prologue.js?v=4';
 import {flatArt} from './figures.js';
 
 const $=s=>document.querySelector(s);
@@ -23,6 +23,7 @@ const initial=levelOf(Number(params.get('level')));
 let shelf=[],level=initial.id,colour='w',mode='lobby',duel,selected,notice='',thinking=false;
 let muted=false,playing=false,soundRequest=0,work,review,toastTimer,flip=false,promotion;
 let storage,challenge,background,unavailable=false,animation=0,skillMoment='',partnerLine='';
+let closeOpening,guided=false,trial=false;
 try {
   storage=localStorage;
   muted=localStorage.getItem('chess-odyssey:mute')==='1';
@@ -31,7 +32,8 @@ try {
 } catch {}
 const growth=createGrowth(storage),party=createParty(storage,shelf);
 growth.seed(shelf);
-const view=createView({tap,toast,storage});
+const normalView=createView({tap,toast,storage});
+let view=normalView;
 const stats=()=>growth.snapshot(today());
 function toast(line) {
   const box=$('#toast');
@@ -40,6 +42,7 @@ function toast(line) {
   toastTimer=setTimeout(()=>box.classList.remove('show'),3400);
 }
 function save() {
+  if(trial)return;
   try {
     const latest=JSON.parse(storage.getItem(archiveKey));
     if(Array.isArray(latest))shelf=latest.filter(validEntry).slice(0,20);
@@ -85,6 +88,7 @@ function toggleMusic(){
 }
 function header(){
   document.body.dataset.mode=mode;
+  document.body.toggleAttribute('data-trial',trial);
   const reading=mode==='story'||mode==='prologue';
   scene(mode==='prologue'?dawn:levelOf(level));
   $('#top').innerHTML=`<div class="brand"><img src="crest.svg" alt=""><div>棋境遠征<small>CHESS ODYSSEY</small></div></div>
@@ -95,9 +99,10 @@ function header(){
       <button data-do="party">${icon('party')}遠征夥伴</button>
     </div>`:''}
     <nav aria-label="遊戲工具">
+      ${mode==='lobby'?button('guide','新手導覽','compass','nav-guide'):''}
       ${mode==='story'?'<button class="btn back-cover" data-do="prologue" aria-label="回序章">'+icon('book')+'<span>回序章</span></button>':''}
       <button id="music" class="btn" data-do="music"></button>
-      ${reading?`<button data-do="home" class="btn skip">直接選對手 ${icon('arrow')}</button>`:
+      ${trial?button('endTrial','回故事','left','skip'):reading?`<button data-do="home" class="btn skip">直接選對手 ${icon('arrow')}</button>`:
         (mode==='lobby'?button('history','<span>對局紀錄</span>','history','history'):button('home','<span>選對手</span>','home','home'))+
         tool('help','遊戲說明','help')}
     </nav>`;
@@ -106,6 +111,7 @@ function header(){
   soundButton();
 }
 function stop(){
+  closeOpening?.();closeOpening=null;
   work?.abort();
   background?.abort();
   animation++;
@@ -119,6 +125,7 @@ function stop(){
   $('#toast').classList.remove('show');
 }
 function lobby(){
+  guided=false;
   stop();
   duel=null;
   mode='lobby';
@@ -178,7 +185,7 @@ function help(){
   const l=levelOf(level);
   dialog('遠征指南',`<div class="hint"><strong>Lv. ${num(level)}　${l.name} · ${l.realm}</strong><p>${l.tip}</p></div>
     <h3>怎麼走棋？</h3><p>白棋先走。點自己的棋子，再點圓點移動、點圓環吃子。王被將軍會亮紅燈，先把王救出來！3D 可以拖曳轉視角，吃子時可略過動畫。切到 2D 就能拖曳棋子或用鍵盤走棋。</p>
-    <h3>故事從哪裡開始？</h3><p>點「遠征序章」看黎明之鐘的故事。點守關者頭像讀章節，按「看示範」比較走棋前後的變化。每關都能直接挑戰。</p>
+    <h3>故事從哪裡開始？</h3><p>點「新手導覽」，跟著亮光敲響黎明之鐘，再找橘貓。第一章按「看示範」和「走一步看結果」，就能親手試走和覆盤。</p>
     <h3>怎麼帶夥伴？</h3><p>一般對戰贏一次，守關者就會加入。到「遠征夥伴」選一位同行，輪到你時看看他的提醒。再戰同一位夥伴時，他會回到對面。練習和重試局不計戰績。</p>
     <h3>每天怎麼練？</h3><p>「每日挑戰」每天換一個棋局。「成長紀錄」整理戰績和常犯錯誤，點「練這題」就能重走自己的棋局。資料存在目前的瀏覽器，清除網站資料會一起清除進度。</p>
     <h3>怎麼再試一次？</h3><p>按「悔棋」回到你出手前。回「選對手」會保留棋譜，在「對局紀錄」可以繼續。</p>
@@ -189,6 +196,7 @@ function help(){
 }
 function start(game){
   stop();
+  if(!trial)guided=false;
   duel=game;level=duel.level;mode='play';
   for(const {move} of duel.records.slice(1))if(move.color===duel.player&&!skillMoment)skillMoment=feat(level,move);
   header();
@@ -237,7 +245,7 @@ function render(motion,focus){
     selected ? '已選 '+names[game.get(selected).type]+' '+selected+'，點亮起的格子走棋。':
     duel.practiceFrom===records.length-1?'回到第 '+Math.ceil(records.length/2)+' 回合。試試另一手，原局已保留。':
     last ? side(last.color)+' · '+names[last.piece]+' '+last.from+' → '+last.to :
-    player==='w'?'點棋再點落點。3D 拖曳轉視角，2D 可拖棋。':'白棋先走，準備接招！');
+    trial?'我們來搶棋盤中央的格子。':player==='w'?'點棋再點落點。3D 拖曳轉視角，2D 可拖棋。':'白棋先走，準備接招！');
   $('#message').innerHTML=`<h2 class="${checked?'alarm':''}">${turnText()}</h2><p>${detail}</p>`;
   const log=$('#moves');
   log.innerHTML=moves(records,records.length-1,false);
@@ -245,8 +253,33 @@ function render(motion,focus){
   $('#actions').innerHTML=`${end?button('again','再來一局','swords'):button('undo','悔棋','undo','',!canUndo(duel))}
     ${button('review','AI 覆盤','chart','gold',records.length<2)}
     ${end?button('home','選對手','home'):button('quit','認輸','flag','',records.length<2)}`;
-  companion();
+  if(trial)guideMove();else companion();
   return done;
+}
+// Reuse the actual board, move rules, opponent and analysis. Keep this short
+// lesson out of the archive, recruit list, growth stats and camera preferences.
+function guideMove(){
+  const ready=duel.records.length>2;
+  const waiting=duel.records.length===2;
+  const square=selected?'e4':'e2';
+  const hint=ready?'橘貓回了一手！點發光的「AI 覆盤」，看看剛才那一步。':
+    waiting?'白兵站上中心了，換橘貓走棋。':selected?'點發光的 e4，讓白兵前進兩格，搶下中心。':'先點發光的白兵。牠就在白王前面的 e2。';
+  $('#companion').innerHTML='<strong>橘貓帶路 · 練習不計戰績</strong><p>'+hint+'</p>';
+  const reviewButton=$('#actions [data-do=review]');
+  reviewButton.disabled=!ready;
+  const target=ready?reviewButton:waiting?null:$('#grid [data-square="'+square+'"]');
+  if(target){
+    target.classList.add('lit');
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'nearest',behavior:'instant'});
+  }
+}
+function endTrial(){
+  if(!trial)return;
+  stop();
+  trial=false;
+  view=normalView;
+  readChapter(1);
 }
 function companion(){
   const id=party.active;
@@ -267,6 +300,10 @@ function owns(sq){return mode==='task'?(!challenge.done&&challenge.game.get(sq)?
 function tap(sq,keyboard){
   if(mode==='task')return taskTap(sq,keyboard);
   if(!playable())return;
+  if(trial&&(duel.records.length>1||sq!==(selected?'e4':'e2'))){
+    toast(duel.records.length>1?'點「AI 覆盤」看看第一步。':'試試發光的 '+(selected?'e4':'e2')+'。');
+    return;
+  }
   const game=duel.game;
   notice='';
   if(selected===sq)selected=null;
@@ -286,7 +323,7 @@ function tap(sq,keyboard){
   }
   render(null,keyboard?sq:null);
 }
-boardInput(main,{tap,canDrag:owns,drag:(from,to)=>{if(owns(from)){selected=from;tap(to)}},position:orientation});
+boardInput(main,{tap,canDrag:s=>!trial&&owns(s),drag:(from,to)=>{if(owns(from)){selected=from;tap(to)}},position:orientation});
 function commit(input){
   const move=playMove(duel,input);
   selected=null;notice=partnerLine='';
@@ -371,7 +408,7 @@ function renderReview(motion){
   ${note.best?`<button class="suggest" data-do="advice" aria-pressed="${!!planned}">
     ${icon(planned?'undo':'sparkle')}<span>${planned?'看實際走法':note.actual===note.best?'看最佳路線':'建議走法'} <b>${planned?note.actual:note.best}</b></span>${icon('right')}</button>`:''}`;
   $('#phase').textContent=planned?'建議 · '+note.best:'實際走法';
-  $('#practice').hidden=who!=='你';
+  if(!trial)$('#practice').hidden=who!=='你';
   const strip=$('#review-list');
   strip.querySelector('.active')?.classList.remove('active');
   const cell=strip.querySelector('[data-ply="'+index+'"]');
@@ -413,13 +450,15 @@ async function beginReview(game){
       <div id="moments"></div>
       <div id="review-list">${moves(records,review.index,true)}</div>
       <div class="actions">
-        <button id="practice" data-do="practice" class="btn">${icon('undo')}從這手重試</button>
-        ${duel.end?button('again','再戰一局','swords','gold'):button('return','繼續對戰','play','gold')}
+        ${trial?button('endTrial','回故事，找下一位夥伴','book','gold'):
+          `<button id="practice" data-do="practice" class="btn">${icon('undo')}從這手重試</button>`+
+          (duel.end?button('again','再戰一局','swords','gold'):button('return','繼續對戰','play','gold'))}
       </div>
     </div></section></div>`;
   $('#seek').addEventListener('input',e=>navigate(+e.target.value));
   window.scrollTo(0,0);
   renderReview();
+  if(trial)$('#analysis').scrollIntoView({block:'nearest'});
   try {
     const grades=await analyze(records,{signal:controller.signal,onMove(grade,i,total){
       if(controller.signal.aborted)return;
@@ -430,7 +469,7 @@ async function beginReview(game){
     if(controller.signal.aborted)return;
     review.grades=grades;
     unavailable=false;
-    growth.review(duel,grades);
+    if(!trial)growth.review(duel,grades);
     const moments=keyMoments(records,grades,player);
     const mine=grades.filter((g,i)=>g && records[i].move.color===player);
     const good=mine.filter(m=>['top','excellent','good'].includes(m.kind)).length;
@@ -440,7 +479,7 @@ async function beginReview(game){
       $('#moments').innerHTML='<strong>值得重看</strong>'+moments.map(i=>`<button class="jump" data-ply="${i}">第 ${Math.ceil(i/2)} 回合</button>`).join('');
       if(!review.interacted)review.index=moments[0];
     }
-    if(duel.practiceFrom==null)$('#analysis').insertAdjacentHTML('beforeend','<button data-do="growth">成長紀錄 ›</button>');
+    if(!trial&&duel.practiceFrom==null)$('#analysis').insertAdjacentHTML('beforeend','<button data-do="growth">成長紀錄 ›</button>');
     renderReview();
   }catch(error){
     if(controller.signal.aborted)return;
@@ -449,18 +488,22 @@ async function beginReview(game){
   }
 }
 function showParty(){dialog('遠征夥伴　'+party.count+' / 10',partyPage(party,mode==='play'&&!duel.end?level:null))}
-function readChapter(id,interacted=true){
+function readChapter(id,interacted=true,guide=guided){
   if(interacted&&mode==='prologue')acknowledge(storage);
   stop();
+  guided=guide;
   duel=null;
-  mode=id?'story':'prologue';
-  if(id)level=id;
+  const last=id>levels.length;
+  mode=id&&!last?'story':'prologue';
+  if(id&&!last)level=id;
   header();
-  main.innerHTML=legend(id,party);
+  main.innerHTML=last?epilogue(party):legend(id,party,guided);
+  if(!id)closeOpening=runOpening(main.firstElementChild,{guided,scene,
+    sound:(effect,clicked)=>{if(clicked)sound(effect);else audio.effect(effect)}});
   window.scrollTo(0,0);
   if(interacted){
     main.querySelector('h1').focus({preventScroll:true});
-    sound('select');
+    sound(last?'win':'select');
   }
 }
 function showGrowth(){
@@ -589,7 +632,14 @@ function tryTask(move){
 }
 const actions={
   daily,growth:showGrowth,party:showParty,
-  prologue:()=>readChapter(0),story:()=>readChapter(level),
+  prologue:()=>readChapter(0,true,false),story:()=>readChapter(level),
+  guide:()=>readChapter(0,true,true),ending:()=>readChapter(levels.length+1),
+  tryMove:()=>{
+    trial=true;
+    view=createView({tap,toast,flatOnly:true});
+    start(newDuel(1,'w'));
+  },
+  endTrial,
   example:()=>{
     dialog(levelOf(level).skill,examplePage(level));
     demonstrate(modal,level,false);
@@ -638,6 +688,7 @@ document.addEventListener('click',event=>{
   const btn=event.target.closest('button');
   if(!btn || btn.disabled)return;
   const d=btn.dataset;
+  if(trial&&!d.square&&!d.ply&&!['music','review','endTrial','advice','prev','next'].includes(d.do))return;
   if(d.view){
     view.switchTo(d.view==='3d');
   }else if(d.drill){
@@ -681,13 +732,14 @@ document.addEventListener('click',event=>{
 });
 document.addEventListener('keydown',e=>{
   if(modal.open || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input'))return;
+  if(trial&&e.key==='Escape'){endTrial();return}
   if(mode==='story'||mode==='prologue'){
     if(e.key==='Escape')actions.home();
     if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
       e.preventDefault();
-      const current=mode==='prologue'?0:level;
+      const current=mode==='story'?level:main.querySelector('.finale')?levels.length+1:0;
       const next=current+(e.key==='ArrowRight'?1:-1);
-      if(next>=0&&next<=levels.length)readChapter(next);
+      if(next>=0&&next<=levels.length+1)readChapter(next);
     }
   }else if(mode==='review' && ['ArrowRight','ArrowLeft'].includes(e.key)){
     e.preventDefault();
@@ -710,5 +762,6 @@ if(firstPage==='daily'){
   openTask(dailyPuzzle(day),day,true);
 }else if(firstPage==='growth')showGrowth();
 else if(firstPage==='prologue')readChapter(0,false);
+else if(firstPage==='guide')readChapter(0,false,true);
 else if(firstPage==='story')readChapter(level,false);
 else lobby();

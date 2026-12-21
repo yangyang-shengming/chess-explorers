@@ -115,7 +115,7 @@ test('visibility, sounds, switching under load, mute and disposal follow playbac
   assert.equal(contexts.length,0);
   await music.play(1);
   const ctx=contexts[0];
-  for (const cue of ['select','start','move','capture','check','win','loss','draw']) {
+  for (const cue of ['select','start','move','capture','check','win','loss','draw','knock','chimes']) {
     const before=ctx.active.size;
     music.effect(cue);
     assert.ok(ctx.active.size>before);

@@ -2,9 +2,10 @@ import {board,animateMove} from './board.js?v=3';
 
 // Keep one live renderer for the current view. A late import must never
 // overwrite another game or a switch back to the flat board.
-export function createView({tap,toast,storage}){
+export function createView({tap,toast,storage,flatOnly=false}){
   let three=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   try{const stored=storage?.getItem('chess-odyssey:board');if(stored)three=stored==='3d'}catch{}
+  if(flatOnly)three=false;
   let stage,request,last;
   function close(){
     request=null;
