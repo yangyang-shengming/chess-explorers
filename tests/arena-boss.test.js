@@ -5,6 +5,21 @@ import {newDuel, playMove, undoTurn, retryFrom} from '../arena/duel.js';
 import {bossWin, strengthLeft, awakenedKing, reveal, phasePicker} from '../arena/boss.js';
 import {createParty} from '../arena/companions.js';
 import {previewStorage,finalMove,previewPage} from '../arena/preview.js';
+import {sceneAt} from '../arena/cinema.js';
+
+test('the false ending conceals the second life until the heartbeats have finished',()=>{
+  const opening=reveal(true,{count:10});
+  assert.match(opening,/data-stage="victory"/);
+  assert.match(opening,/class="return-copy" hidden/);
+  assert.match(opening,/class="cinema-options" inert/);
+  assert.deepEqual(sceneAt(2.74),{stage:'victory',fraction:0});
+  for(const t of [2.75,3.35,3.98,4.59])assert.deepEqual(sceneAt(t),{stage:'blackout',fraction:0});
+  for(const t of [4.6,5.2])assert.deepEqual(sceneAt(t),{stage:'summoning',fraction:0});
+  assert.ok(Math.abs(sceneAt(7.3).fraction-.5)<.001);
+  assert.equal(sceneAt(9.39).stage,'summoning');
+  assert.deepEqual(sceneAt(9.4),{stage:'charged',fraction:1});
+  assert.deepEqual(sceneAt(10.6),{stage:'ready',fraction:1});
+});
 
 test('the developer shortcut and manual final move lead to the same checkmate in an isolated party',()=>{
   const sandbox=previewStorage();

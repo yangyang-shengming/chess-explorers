@@ -39,18 +39,44 @@ export function phasePicker(awake,defeated){
   </div>`;
 }
 
-export function reveal(won,party,preview=false){
-  return `<section class="reveal">
-    <div class="eclipse">
-      <div class="realm">${icon('crown')} 隱藏挑戰</div>
-      <h3>覺醒魔王</h3>
-      <div class="second-life" aria-label="第一條血量歸零，第二條血量全滿">
-        <div class="life"><i></i></div><div class="life"><i></i></div>
+// The controls and the opponent stay hidden until the second life is full.
+export function reveal(won,party,preview=false,controls=''){
+  const reward=won?'終極魔王加入隊伍 · 鐘聲 '+party.count+' / 10':'你再次擊敗了終極魔王';
+  return `<section class="reveal" data-stage="victory">
+    <span id="dialog-title" role="status">第十關通關！</span>
+    <div class="cinema-art dawn-bell" aria-hidden="true"></div>
+    <div class="cinema-art night-king" aria-hidden="true"></div>
+    <canvas class="corona" aria-hidden="true"></canvas>
+    <div class="cinema-tools">
+      <button class="btn" data-do="skipReveal">略過 ${icon('right')}</button>
+      <button class="tool" data-do="music" aria-label="音樂"></button>
+      <button class="tool" data-do="dismiss" aria-label="關閉">${icon('close')}</button>
+    </div>
+    <div class="cinema-copy">
+      <div class="victory-copy">
+        <div class="cinema-mark">${icon('crown')} VICTORY</div>
+        <h2 tabindex="-1" autofocus>第十關通關！</h2>
+        <p>${preview?'你將死了終極魔王！':reward}</p>
+      </div>
+      <div class="return-copy" hidden>
+        <div class="cinema-mark">${icon('crown')} 隱藏挑戰 <i></i> 黑日王座</div>
+        <h2 tabindex="-1">覺醒魔王</h2>
+        <p>「你打碎了影子，卻漏算了一步。<br>　我的王冠裡，還藏著一盤棋。」</p>
+        <div class="cinema-options" inert>
+          <button data-do="duelBoss" class="btn duel-boss">${icon('swords')}迎戰覺醒魔王${icon('arrow')}</button>
+          <small>另開新局 · 最高棋力 · 每手思考約 3 秒</small>
+          <div class="cinema-links">${controls}</div>
+          <p class="earned">${preview?'開發者模式 · 試戰不影響正式存檔':'第十關已通關，輸了也保留通關紀錄。'}</p>
+        </div>
       </div>
     </div>
-    <p>「你打碎了影子，卻漏算了一步。<br>我的王冠裡，還藏著一盤棋。」</p>
-    <button data-do="duelBoss" class="btn duel-boss">${icon('swords')}迎戰覺醒魔王${icon('arrow')}</button>
-    <small>另開新局 · 最高棋力 · 每手思考約 3 秒</small>
-    <p class="earned">${preview?'開發者模式 · 試播和試戰都不影響正式存檔':(won?'終極魔王加入隊伍 · 鐘聲 '+party.count+' / 10':'第十關已通過')+'<br>可回第 10 級再戰，輸了也保留通關紀錄。'}</p>
+    <div class="summon-line" hidden>
+      <div>「你打碎了影子，卻漏算了一步。」</div>
+      <div>「我的王冠裡，還藏著一盤棋。」</div>
+    </div>
+    <div class="second-life">
+      <div class="life-label"><strong>終極魔王</strong><b>16 / 16</b></div>
+      <div class="life"><i></i></div><div class="life"><i></i></div>
+    </div>
   </section>`;
 }
