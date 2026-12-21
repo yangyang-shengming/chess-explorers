@@ -1,5 +1,5 @@
 import {Chess} from '../vendor/chess.js';
-import {levelOf,levels,names} from './levels.js?v=2';
+import {levelOf,levels,names} from './levels.js?v=3';
 
 const partyKey='chess-odyssey:party:1';
 const valid=id=>Number.isInteger(id)&&id>=1&&id<=10;
@@ -46,6 +46,20 @@ const pieces=(game,color)=>game.board().flat().filter(p=>p?.color===color);
 const exposed=(game,color)=>pieces(game,color).filter(p=>p.type!=='k'&&game.isAttacked(p.square,rival(color)));
 const label=p=>p.square+' 的'+names[p.type];
 const king=(game,color)=>pieces(game,color).find(p=>p.type==='k');
+// A pinned piece can sometimes move along the line. Only explain an attempted
+// departure if uncovering the ray would leave the player's own king in check.
+export function pinMessage(game,from,to){
+  const piece=game.get(from);
+  if(!piece||piece.type==='k'||piece.color!==game.turn()||game.isCheck())return '';
+  const open=new Chess(game.fen());
+  open.remove(from);
+  if(!open.isCheck())return '';
+  if(to){
+    open.put(piece,to);
+    if(!open.isCheck())return '';
+  }
+  return '這是絕對牽制！'+from+' 的'+names[piece.type]+'正替王擋住攻擊，不能離開這條線。';
+}
 function pinned(game,square,color) {
   const enemy=rival(color);
   const k=king(game,enemy).square;
@@ -90,13 +104,13 @@ export function feat(id,m){
     case 5:{
       const after=new Chess(m.after);
       const targets=pieces(after,enemy).filter(p=>after.attackers(p.square,m.color).includes(m.to));
-      return targets.length>=2?'同時盯住 '+targets.slice(0,2).map(p=>p.square).join(' 和 '):'';
+      return targets.length>=2?'捉雙，同時盯住 '+targets.slice(0,2).map(p=>p.square).join(' 和 '):'';
     }
     case 6:return /[+#]$/.test(m.san)?'從 '+m.to+' 發動將軍':'';
     case 7:{
       if(!'brq'.includes(m.promotion||m.piece))return '';
       const p=pinned(new Chess(m.after),m.to,m.color);
-      return p?'釘住 '+label(p):'';
+      return p?'絕對牽制，'+label(p)+'必須替王擋住攻擊線':'';
     }
     case 8:{
       const after=new Chess(m.after);
@@ -114,9 +128,9 @@ const voices=[
   '別只顧著追我。把背包交給有人守的棋子吧！',
   '從天上看得清楚，吃子前記得往後多看一步。',
   '想住進城堡？先看看王和車中間還有誰。',
-  '兩隻獵物，一次出擊。馬的 L 形最會偷襲！',
+  '兩隻獵物，一次出擊。馬跳一次就能捉雙，這招叫馬叉！',
   '劍先別拔。你將軍之後，對方會往哪裡逃？',
-  '沿直線或斜線找找看，誰替王擋住了光？',
+  '試試絕對牽制。沿直線或斜線找找看，誰替王擋住了光？',
   '讓冰牆慢慢靠近。先數一數對方的王還有幾個出口。',
   '想像現在輪到他。他最想動你哪一枚棋？',
   '最後一招要大家合作。將軍、封路，還要有人保護出手的棋。',
@@ -151,7 +165,7 @@ export function adviceFrom(id,game){
   if([5,6,7,10].includes(id)){
     const m=moves.find(m=>feat(id,m));
     if(m)return ['我發現','看仔細，'][id%2]+m.from+' 的'+names[m.piece]+' 有機會'+
-      ({5:'同時攻擊兩枚棋',6:'將軍',7:'釘住護衛',10:'一步將死'})[id]+'。你能找出落點嗎？';
+      ({5:'捉雙，同時攻擊兩枚棋',6:'將軍',7:'形成絕對牽制',10:'一步將死'})[id]+'。你能找出落點嗎？';
   }
   return voices[id-1];
 }
