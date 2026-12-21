@@ -1,0 +1,102 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { activityPages, countdown, destination, liveLink, livePlan } from '../teacher/live-model.js';
+import { lobby, navigation, panel, shell, stage } from '../teacher/live-view.js';
+import { gradeBands } from '../teacher/timing.js';
+import { classSizes } from '../teacher/planner.js';
+
+test('class links reproduce all eight schedules across devices and fall back safely', () => {
+  for (let n=1;n<=8;n++) for (const duration of [60,90]) for (const {id:audience} of gradeBands) {
+    for (const {id:size} of classSizes) for (const track of ['screen','board']) {
+      const options={duration,audience,size};
+      const plan=livePlan('#live/'+n+'/go',options,track);
+      assert.equal(plan.active,true);
+      assert.equal(plan.rows.at(-1).end,duration);
+      const end=plan.rows.at(-1);
+      plan.index=plan.rows.length-1;
+      plan.page=activityPages(end,track).at(-1);
+      assert.deepEqual(livePlan(liveLink(plan)),plan);
+    }
+  }
+  const setup=livePlan('#live/99/foo/-99/<bad>/22-none-unknown');
+  assert.equal(setup.active,false);
+  assert.equal(setup.index,0);
+  assert.equal(setup.lesson.number,1);
+  assert.doesNotMatch(lobby(setup),/<bad>/);
+  assert.equal(livePlan('#live/1/board/4/story19').page,'1C');
+});
+
+test('next and previous traverse all questions, group verbal prompts on paper and stop at the ends', () => {
+  for (let n=1;n<=8;n++) for (const duration of [60,90]) for (const track of ['screen','board']) {
+    const state=livePlan(`#live/${n}/${track}/1/_/${duration}-middle-small`);
+    assert.equal(destination(state,-1),null);
+    const expected=state.rows.flatMap((row,i)=>activityPages(row,track).map(page=>[i,page]));
+    for (const [i,page] of expected) {
+      assert.deepEqual([state.index,state.page],[i,page]);
+      const markup=stage(state,()=>'<figure></figure>');
+      assert.doesNotMatch(markup,/undefined|NaN|class="lc-answer"/);
+      assert.match(markup,track==='screen' ? /lc-prompt/ : /換段時機/);
+      const move=destination(state,1);
+      if (move) {
+        assert.equal(move.sameStage,i===move.index);
+        Object.assign(state,move);
+        const back=destination(state,-1);
+        assert.deepEqual([back.index,back.page],[i,page]);
+      }
+    }
+    assert.equal(destination(state,1),null);
+    assert.match(navigation(state),/完成課堂/);
+  }
+});
+
+test('teacher and student views of the same segment keep solutions separate', () => {
+  const state=livePlan('#live/3/screen/4/3A');
+  assert.match(shell(state,false,true),/下一題/);
+  Object.assign(state,destination(state,1));
+  assert.equal(state.page,'3B');
+  assert.match(navigation(state),/上一題/);
+  assert.match(navigation(state),/下一段/);
+  assert.match(stage(state),/data-live-board/);
+  assert.doesNotMatch(stage(state),/b2 到 e2/);
+  assert.match(stage({...state,revealed:true}),/b2 到 e2/);
+  assert.match(panel(state,'heat'),/coverage=heat&live=1#3B/);
+  assert.match(panel(state,'realm'),/fx=1&live=1#3B/);
+  const paper=stage({...state,track:'board'});
+  assert.match(paper,/擺棋圖/);
+  assert.match(paper,/王 e1/);
+  assert.doesNotMatch(paper,/data-live-board/);
+  assert.match(panel(state,'notes'),/看教師解答/);
+});
+
+test('story votes reveal the answer on demand then lead straight to the matching board', () => {
+  for (const [hash,exercise] of [['#live/1/screen/4','1C'],['#live/2/screen/3','2B']]) {
+    const state=livePlan(hash);
+    assert.equal(stage(state).match(/data-guess=/g).length,3);
+    const result=stage({...state,guess:1,revealed:true});
+    assert.match(result,/答案 [ABC]/);
+    assert.doesNotMatch(result,/data-guess=/);
+    assert.deepEqual(destination(state,1),{page:exercise,sameStage:true,index:state.index});
+  }
+});
+
+test('clock is manual, compensates for inactive tabs, pauses, expires, restarts and resets', () => {
+  let now=0;
+  const clock=countdown(2,()=>now);
+  assert.equal(clock.running,false);
+  clock.toggle();
+  now=24030;
+  assert.equal(clock.remaining(),96);
+  clock.toggle();
+  now=370000;
+  assert.equal(clock.remaining(),96);
+  clock.toggle();
+  now+=97000;
+  assert.equal(clock.remaining(),0);
+  assert.equal(clock.running,false);
+  clock.toggle();
+  assert.equal(clock.remaining(),120);
+  now+=500;
+  clock.reset();
+  assert.equal(clock.running,false);
+  assert.equal(clock.remaining(),120);
+});

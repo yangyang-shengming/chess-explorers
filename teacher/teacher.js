@@ -8,9 +8,9 @@ import { demoMotion } from './demo-motion.js?v=interactive-opening-1';
 import { renderGuide, startGuide } from './guide.js?v=pieces-4';
 import { renderHistoryLibrary, startHistoryLibrary } from './history-library.js?v=spell-1';
 import { renderStoryVisual, activateStoryVisual } from '../story-visuals.js?v=pieces-4';
-import { renderOpening, activateOpening } from './opening.js?v=interactive-opening-1';
+import { renderOpening, activateOpening } from './opening.js?v=live-1';
 import { pieceArt } from '../piece-art.js?v=pieces-4';
-import { showPortal } from './portal.js?v=realm-7';
+import { showPortal } from './portal.js?v=live-1';
 
 const publicSite = new URL('../', import.meta.url).href;
 const prepKey = 'chess-explorers:teacher-prep:v1';
@@ -100,7 +100,7 @@ function overview() {
       <div>
         <h1>八堂西洋棋備課包</h1>
         <p>選一堂，再依課長、對象和人數安排時間。每堂都有桌上活動、帶課提示與故事。</p>
-        <div class="button-row guide-entry">${openRealm()}<a class="button button-outline" href="#guide">看導覽動畫</a></div>
+        <div class="button-row guide-entry"><a class="button" href="#live">一鍵上課</a>${openRealm()}<a class="button button-outline" href="#guide">看導覽動畫</a></div>
         <div class="hero-total"><span>已備好 ${ready} / ${course.lessons.length} 堂</span>
           <progress aria-label="整學期備課進度" value="${ready}" max="${course.lessons.length}"></progress></div>
       </div>
@@ -184,7 +184,7 @@ function timingResult(number) {
 function planner(number) {
   return `
     <section class="panel page-section planner" id="flow" tabindex="-1">
-      <h2>上課時間安排</h2>
+      <div class="live-plan-title"><h2>上課時間安排</h2><a class="button" href="#live/${number}">選教室與列印帶課單</a></div>
       <div class="planner-options" role="group" aria-label="課堂條件">
         ${choice('課長', 'duration', [{ id: 60, label: '60 分鐘' }, { id: 90, label: '90 分鐘' }])}
         ${choice('對象', 'audience', gradeBands)}
@@ -331,7 +331,8 @@ function renderLesson(lesson) {
           <h1>${text(title)}</h1>
           <p>${text(guide.goal)}</p>
           <div class="button-row">
-            <button type="button" class="button" data-section="demo-visual">看棋步示範</button>
+            <a class="button" href="#live/${number}/go">一鍵上課</a>
+            <button type="button" class="button button-outline" data-section="demo-visual">看棋步示範</button>
             ${openRealm(plan.demo)}
             ${openPublic(plan.demo, number === 8 ? '開雙人棋盤' : '開學生題目 ' + plan.demo, true)}
             ${number === 8 ? openPublic('class-records', '登記平時對局', true) : ''}
@@ -422,16 +423,42 @@ function classroom() {
 
 let stopGuide;
 let stopHistory;
+let stopLive;
+let routeVersion = 0;
 
-function route(focus) {
+function saveTiming(options) {
+  Object.assign(timingOptions, options);
+  try { localStorage.setItem('chess-explorers:lesson-timing:v1', JSON.stringify(timingOptions)); } catch {}
+}
+
+async function route(focus) {
+  const version = ++routeVersion;
   pauseDemo();
+  stopLive?.();
+  stopLive = undefined;
   stopGuide?.();
   stopGuide = undefined;
   stopHistory?.();
   stopHistory = undefined;
   const [key, destination] = location.hash.slice(1).split('/');
+  document.body.classList.toggle('is-live', key === 'live');
   if (showPortal(app, key, focus, destination)) return;
+  if (key === 'live') {
+    if (!app.querySelector('.live-room')) app.innerHTML = '<div class="live-room" role="status">正在準備課堂…</div>';
+    try {
+      const { startLive } = await import('./live.js?v=live-1');
+      if (version === routeVersion) stopLive = startLive(app, timingOptions, saveTiming, diagram);
+    } catch (error) {
+      console.error(error);
+      if (version === routeVersion) {
+        document.body.classList.remove('is-live');
+        app.innerHTML = '<p role="alert">課堂載入失敗，請重新整理頁面，或<a href="#overview">回備課總覽</a>。</p>';
+      }
+    }
+    return;
+  }
   const item = course.lessons.find(({ number }) => key === 'lesson-' + number);
+  document.querySelector('.prep-live').href = item ? '#live/' + item.number : '#live';
   const page = ['materials', 'classroom', 'stories', 'guide'].includes(key) ? key : 'overview';
   const historyLesson = /^lesson-[1-8]$/.test(destination ?? '') ? Number(destination.slice(7)) : null;
   const historyStory = /^[0-9]{1,2}$/.test(destination ?? '') ? Number(destination) : null;
@@ -467,7 +494,7 @@ app.addEventListener('change', (event) => {
     const number = Number(field.closest('[data-lesson]').dataset.lesson);
     document.getElementById('timing-result').innerHTML = timingResult(number);
     document.getElementById('timing-status').textContent = '已更新 ' + timingOptions.duration + ' 分鐘時間安排';
-    try { localStorage.setItem('chess-explorers:lesson-timing:v1', JSON.stringify(timingOptions)); } catch {}
+    saveTiming(timingOptions);
     return;
   }
   if (!field.matches('[data-prep]')) return;

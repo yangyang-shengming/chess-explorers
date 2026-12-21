@@ -1,0 +1,74 @@
+.live-print { display: none; }
+
+@page live-teacher {
+  size: A4 portrait;
+  margin: 11mm 12mm;
+}
+
+@media print {
+  html:has(body.is-live) { background: white; }
+  body.is-live { page: live-teacher; background: white; margin: 0; }
+  body.is-live > :not(#content),
+  body.is-live #app > :not(.live-print) { display: none !important; }
+  body.is-live, body.is-live #content, body.is-live #app {
+    display: block; width: auto; max-width: none; height: auto; min-height: 0;
+    overflow: visible; margin: 0; padding: 0;
+  }
+  body.is-live .live-print {
+    display: block; background: white; color: #111;
+    font: 12pt/1.4 "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+    font-variant-numeric: tabular-nums; line-break: strict; text-wrap: balance;
+  }
+  body.is-live .live-print.lp-long { font-size: 10pt; line-height: 1.32; }
+  .live-print section + section { break-before: page; }
+  .live-print header div {
+    display: flex; justify-content: space-between; font-size: 10pt;
+    padding-bottom: 1.4mm; border-bottom: .65mm solid;
+  }
+  .live-print h2 {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 3mm;
+    font-size: 18pt; margin: 1.5mm 0 2.5mm; line-height: 1.35;
+  }
+  .live-print h2 small { font-size: 10.5pt; font-weight: 500; }
+  .live-print p { color: inherit; line-height: inherit; margin: .7mm 0; font-size: 10.5pt; }
+  .live-print table { table-layout: fixed; width: 100%; border-collapse: collapse; margin: 3mm 0; }
+  .live-print tr { break-inside: avoid; }
+  .live-print :is(td, th) {
+    text-align: left; vertical-align: top; padding: 4mm 2mm;
+    border-bottom: .2mm solid #888;
+  }
+  .live-print.lp-long :is(td, th) { padding: 1.75mm 1.6mm; }
+  .live-print thead th { border-block: .42mm solid; padding-block: 1.5mm; font-size: 10pt; }
+  .live-print th:first-child { width: 13%; text-align: center; }
+  .live-print th:last-child { width: 29%; }
+  .live-print tbody th { font-size: 12pt; }
+  .live-print th small { display: block; font-size: 8.5pt; font-weight: 500; }
+  .live-print td:last-child { border-left: .2mm solid #bbb; }
+  .live-print strong { display: block; margin-bottom: .6mm; }
+  .live-print .lp-foot { font-size: 9.5pt; }
+
+  .lp-boards {
+    display: grid; grid-template-columns: repeat(var(--lp-cols), minmax(0, 1fr));
+    gap: 3mm; margin: 3mm 0 5mm;
+  }
+  .lp-boards figure { break-inside: avoid; font-size: 10.5pt; line-height: 1.34; }
+  .lp-boards figcaption { border-top: .3mm solid; padding-top: 1.2mm; }
+  .lp-boards svg { display: block; width: 100%; max-width: 68mm; margin: 1.5mm auto; }
+  .lp-boards strong { font-weight: 700; margin-bottom: .7mm; }
+  .lp-pairs figure { display: grid; grid-template-columns: 47mm 1fr; align-items: center; gap: .8mm 1.5mm; }
+  .lp-pairs figcaption { grid-column: 1 / -1; }
+  .lp-pairs svg { margin-block: 0; }
+  .lp-record { align-self: center; font-size: 12pt; padding-left: 8mm; }
+  .lp-record p { margin-block: 5mm; }
+  .live-print h3 { font-size: 13pt; padding-top: 1.6mm; border-top: .55mm solid; }
+  .live-print ol {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0; list-style: none; gap: 3mm 6mm; margin-top: 2.5mm;
+  }
+  .live-print li { break-inside: avoid; }
+  .live-print.lp-many .lp-boards { gap: 2mm 3mm; margin-block: 2mm; }
+  .lp-many .lp-boards figure { font-size: 9.5pt; line-height: 1.25; }
+  .lp-many .lp-boards figcaption { min-height: 10mm; }
+  .lp-many .lp-boards svg { max-width: 42mm; margin-block: .6mm; }
+  .lp-many ol { font-size: 10.5pt; gap: 2mm 6mm; }
+}

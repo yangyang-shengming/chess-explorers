@@ -10,9 +10,16 @@
   <link rel="stylesheet" href="./heat.css?v=realm-8">
   <link rel="stylesheet" href="./tour.css?v=realm-6.1">
   <script type="module">
+    if (parent !== window && new URLSearchParams(location.search).get('live') === '1') {
+      document.documentElement.classList.add('live-demo');
+    }
     if (!location.hash) location.replace('../');
     else import('./classroom.js?v=realm-9');
   </script>
+  <style>
+    .live-demo :is(.brand,#classic,#prepare,#screen,#help) { display:none }
+    .live-demo header nav { grid-column:1/-1; justify-self:center }
+  </style>
 </head>
 <body data-view="orbit">
   <div class="sky" aria-hidden="true"></div>

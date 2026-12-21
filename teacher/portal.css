@@ -19,6 +19,12 @@
 .gate-head nav a {font-weight:700;padding:10px 17px;border-radius:100px;font-size:15px;text-shadow:0 2px 8px #041129}
 .gate-head nav a:last-child {border:1px solid #f1d79c91;background:#101f3eb8}
 .gate-head nav a:hover,.gate-links a:hover {background:#ffdf9721;color:var(--gold)}
+.gate-head nav .gate-live,.gate-head nav .gate-live:hover {
+  background:linear-gradient(#fff1bd,#efc077);color:#211831;text-shadow:none;
+  box-shadow:inset 0 1px #fff9d5,0 3px 0 #875b33,0 5px 18px #190f1680
+}
+.gate-head nav .gate-live svg {color:inherit;fill:currentColor;width:17px}
+.gate-head nav .gate-live:hover {filter:brightness(1.09)}
 .gate-body {width:min(90%,1200px);margin:auto;padding:clamp(24px,4vh,64px) 0 clamp(26px,4.5vh,72px)}
 .gate-kicker {display:flex;gap:15px;align-items:center;justify-content:center;letter-spacing:.26em;font-weight:700;color:var(--gold);font-size:15px;text-shadow:0 1px 6px #101730}
 .gate-kicker::before,.gate-kicker::after {content:"";width:70px;height:8px;background:linear-gradient(90deg,transparent,var(--gold));clip-path:polygon(0 44%,88% 44%,94% 0,100% 50%,94% 100%,88% 56%,0 56%)}
@@ -98,6 +104,16 @@
   .gate-label {padding:12px 10px}
   .gate-label strong {font-size:18px}
   .gate-links span {gap:8px}
+}
+@media(max-width:470px) {
+  .gate-head:has(.gate-live) .gate-brand small {display:none}
+  .gate-head:has(.gate-live) .gate-brand {font-size:15px;letter-spacing:0}
+  .gate-head:has(.gate-live) nav a {padding:9px 6px}
+  .gate-head:has(.gate-live) .gate-brand svg {width:23px}
+}
+@media(max-width:355px) {
+  .gate-head:has(.gate-live) .gate-brand svg {display:none}
+  .gate-head:has(.gate-live) nav a {padding:9px 4px}
 }
 @media(prefers-reduced-motion:reduce) {
   .gate *,.gate *::before {transition:none!important}

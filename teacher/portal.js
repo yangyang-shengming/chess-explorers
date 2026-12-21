@@ -38,6 +38,7 @@ const quick = items => `<div class="gate-links">${items.map(([href,symbol,title,
 ).join('')}</div>`;
 
 const homeTour = [
+  ['教師入口', '#live', '一鍵上課', '選好堂次與教室設備，按「開始上課」。大螢幕會帶出互動題目，只有黑板時可先印出整堂的帶課單。'],
   ['教師入口', '#overview', '準備一堂課', '依年級、人數和上課時間排出流程。點發光的卡片或「繼續導覽」認識下一個功能。'],
   ['教師入口', '#stories', '講一個故事', '依課次找故事，用動畫開場，或讓全班先猜下一步。'],
   ['課堂工具', '#materials', '列印講義', '學生版有六道練習題，教師版附提示與解答。'],
@@ -91,6 +92,7 @@ export function showPortal(app, key, focus, destination) {
   document.title = (picker ? title + '｜' : '') + '棋盤探險隊｜教師入口';
   app.innerHTML = `<div class="gate">
     <header class="gate-head">${brand}<nav aria-label="網站導覽">
+      ${picker ? '' : '<a class="gate-live" href="#live">' + icon('play') + '一鍵上課</a>'}
       ${picker ? '<a href="#home">' + icon('left') + '回入口</a>' : '<a href="#guide">' + icon('book') + '備課導覽</a>'}
       <a href="${picker ? '#boards/tour' : '#tour'}" class="ch-tour-link">${icon('compass')}新手導覽</a>
     </nav></header>
