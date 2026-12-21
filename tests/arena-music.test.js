@@ -80,13 +80,13 @@ function soundstage(t) {
   }};
 }
 
-test('ten distinct scores play full arrangements, sharing a bounded set of voices and one scheduler', async t=>{
+test('ten opponents and the awakened king play distinct scores with one bounded scheduler', async t=>{
   const {contexts,timers}=soundstage(t);
-  assert.equal(new Set(trackNames).size,10);
+  assert.equal(new Set(trackNames).size,11);
   const player=createMusic();
   assert.equal(contexts.length,0);
   const themes=new Set();
-  for (let level=1;level<=10;level++) {
+  for (let level=1;level<=11;level++) {
     assert.equal(await player.play(level),true);
     const ctx=contexts[0];
     assert.equal(contexts.length,1);
@@ -102,7 +102,7 @@ test('ten distinct scores play full arrangements, sharing a bounded set of voice
     themes.add(ctx.starts.slice(0,50).map(pair=>pair[1]).join(','));
     ctx.starts=[];
   }
-  assert.equal(themes.size,10);
+  assert.equal(themes.size,11);
   player.destroy();
   assert.equal(timers.size,0);
 });
@@ -110,12 +110,12 @@ test('ten distinct scores play full arrangements, sharing a bounded set of voice
 test('visibility, sounds, switching under load, mute and disposal follow playback intent', async t=>{
   const {contexts,timers,hide}=soundstage(t);
   const music=createMusic();
-  for (const level of [0,11,NaN,'1']) assert.equal(await music.play(level),false);
+  for (const level of [0,12,NaN,'1']) assert.equal(await music.play(level),false);
   music.effect('start');
   assert.equal(contexts.length,0);
   await music.play(1);
   const ctx=contexts[0];
-  for (const cue of ['select','start','move','capture','check','win','loss','draw','knock','chimes']) {
+  for (const cue of ['select','start','move','capture','check','win','loss','draw','knock','chimes','awaken']) {
     const before=ctx.active.size;
     music.effect(cue);
     assert.ok(ctx.active.size>before);

@@ -1,0 +1,98 @@
+/* The king's second form keeps the ten-place roster intact. */
+body[data-awakened] #world{background:#0e0727}
+body[data-awakened] #world canvas{filter:hue-rotate(244deg) saturate(1.45)}
+body[data-awakened][data-mode=lobby] #world:after{
+  background:linear-gradient(0deg,#090320 0%,#090222a6 19%,transparent 45%),linear-gradient(90deg,#050822ec,#08062594 28%,transparent 60%),linear-gradient(#080426dc,transparent 19%)
+}
+body[data-awakened] .play,dialog .duel-boss{
+  color:#200d36;background:linear-gradient(180deg,#fffbf6,#ecd4ff 35%,#ca9cff 95%);border:1px solid #ffeda7;
+  box-shadow:0 3px #664396,0 0 24px #ae55ff8f
+}
+body[data-awakened] .card[aria-pressed=true]{box-shadow:0 0 0 2px #ecaaff,0 0 24px #a260ff;border-color:#fff4ff}
+body[data-awakened] .card[aria-pressed=true] span{color:white}
+body[data-awakened] .dashboard{background:linear-gradient(145deg,#241846f5,#0d0e29f5);border-color:#c692ffab}
+body[data-awakened] .hud .realm{color:#f0caff}
+body[data-awakened] .frame:not(.in-3d){border-color:#edcfff;box-shadow:0 0 28px #a45cff66}
+.boss-limit{font-weight:700;line-height:36px;font-size:clamp(15px,min(1.28vw,2.25svh),23px);margin-top:.78em;color:#f5d6ff}
+.phases{display:flex;gap:10px;margin-top:10px;color:#ffdfb8;font-size:clamp(15px,min(1.26vw,2.3svh),22px)}
+.phases button{display:flex;align-items:center;justify-content:center;gap:.38em;min-height:42px;padding:.55em 1em;border-radius:7px;background:#1c1018db;border:1px solid #ef995a80}
+.phases [data-do=ascend]{color:#f1d6ff;background:linear-gradient(120deg,#301749,#341b55e8);border-color:#d499ffb3}
+.phases [aria-pressed=true]{background:linear-gradient(120deg,#7d3414,#3b1610);border-color:#ffdfa6;box-shadow:inset 0 -3px #ffac56}
+.phases [data-do=ascend][aria-pressed=true]{background:linear-gradient(120deg,#713dae,#3c1662);border-color:#fff1cf;box-shadow:inset 0 -3px #efbeff}
+.phases [data-do=ascend][aria-pressed=false]{animation:beacon-violet 2.6s ease-in-out infinite}
+.phases button:hover{filter:brightness(1.24)}
+@keyframes beacon-violet{50%{box-shadow:0 0 17px #c372ff88;border-color:#f6d5ff}}
+.boss-bar{flex:1;min-width:0;max-width:360px}
+.boss-bar>div:first-child{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;line-height:1.1}
+.boss-bar small{font:700 .82em Georgia,serif;color:#fff4cf}
+.life{
+  --ember:linear-gradient(#ffdc89,#ff7c27 48%,#c93315);
+  --violet:linear-gradient(#f5e3ff,#cd86ff 45%,#8140ed);
+  height:10px;border-radius:3px;background:#130e24;border:1px solid #f8ddaccc;overflow:hidden;box-shadow:0 1px 6px #0009;position:relative
+}
+.life i{display:block;width:var(--remaining,100%);height:100%;background:var(--ember);transition:width .38s ease-out}
+.life:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(100% - 1px),#16092080 0) 0/6.25% 100%}
+[data-awakened] .life i,.second-life .life:last-child i{background:var(--violet)}
+/* Reveal the second life only after checkmate. */
+dialog:has(.reveal){
+  background:linear-gradient(170deg,#1c1334,#0d0d26 80%);border-color:#d9b0fd;box-shadow:0 0 60px #723ccd55;
+  width:min(94vw,555px);padding:16px 22px 20px
+}
+dialog:has(.reveal) .modal-head{margin-bottom:10px;color:#ffe4ad}
+.reveal{text-align:center}
+.eclipse{
+  background:linear-gradient(0deg,#0b0725 2%,transparent 48%),linear-gradient(90deg,#090828ae,transparent 78%),url(art/awakened.webp) 75% 14%/cover;
+  position:relative;isolation:isolate;overflow:hidden;border:1px solid #c99bef87;
+  height:clamp(165px,30svh,268px);border-radius:12px;display:flex;flex-direction:column;justify-content:center;padding:0 4% 6%;text-align:left
+}
+.eclipse:before{
+  position:absolute;content:"";background:linear-gradient(0deg,#0b0725 2%,transparent 48%),url(art/10.webp) 75% 15%/cover;inset:0;opacity:0;
+  animation:sunrise 1.4s ease-out;z-index:-1
+}
+@keyframes sunrise{0%,40%{opacity:1}68%{filter:brightness(1.45);opacity:.65}100%{opacity:0}}
+.eclipse .realm{letter-spacing:.12em;gap:.35em;font-size:clamp(13px,2vw,17px);color:#ffdfa1;text-shadow:0 1px 4px #000}
+.eclipse h3{margin:6px 0;color:#fff0d4;font-size:clamp(28px,7.8vw,47px);text-shadow:0 3px 12px #170328,0 0 22px #4c147e;animation:signal 1.35s ease both}
+@keyframes signal{0%,55%{opacity:0;transform:translateY(6px)}}
+.second-life{position:absolute;inset:auto 5% 8%;display:grid;gap:4px}
+.second-life .life:first-child{height:6px;opacity:.72}
+.second-life .life:first-child i{width:0;animation:expire .6s ease-in}
+.second-life .life:last-child{height:14px;box-shadow:0 0 12px #b85cff99;animation:signal 1.25s both}
+.second-life .life:last-child i{animation:reignite .95s .74s ease-out both}
+@keyframes expire{from{width:100%}}
+@keyframes reignite{from{width:0}}
+.reveal p{font-size:clamp(16px,2.4svh,21px);font-weight:700;margin:12px 0;color:#fff4de;line-height:1.55}
+.reveal .duel-boss{font-size:1.12rem;font-weight:900;width:100%}
+.reveal .duel-boss .icon{color:inherit}
+.reveal small{display:block;margin-top:11px;color:#eed3ff;font-size:14px}
+.reveal .earned{padding-top:10px;border-top:1px solid #d1abe845;font-size:14px;font-weight:500;color:#dae0fd}
+dialog:has(.reveal) .end-buttons{margin:10px 0 0}
+dialog:has(.reveal) .continue-story{justify-content:center;color:#ffe0ac}
+.black-sun{margin-top:12px;padding:12px;background:#29174b;border:1px solid #ddbdff66;border-radius:12px}
+.black-sun svg{color:#ffdb91}
+@media(max-width:640px){
+  body[data-awakened][data-mode=lobby] #world:after{background:linear-gradient(#0a0828 68px,transparent 127px,#10072718 26%,#0f0928 54%,#090622 90%),linear-gradient(90deg,#0c072572,transparent 80%)}
+  .boss-limit{margin-top:3px;font-size:14px}
+  .phases{gap:7px;font-size:14px;margin:4px 0 10px}
+  .phases button{flex:auto;padding:.52em .36em}
+  .boss-bar{font-size:13px}
+  .boss-bar .life{height:8px}
+  dialog:has(.reveal){padding:10px 14px 14px;max-height:94svh}
+  .reveal .earned{font-size:13px}
+  dialog:has(.reveal) .end-buttons button{padding:.58em .45em}
+  .reveal small{font-size:13px}
+}
+@media(max-width:365px){
+  .phases{font-size:13px}
+  .phases .icon{width:1em}
+  .boss-bar small{font-size:10px}
+  .boss-bar>div:first-child{letter-spacing:0}
+  body[data-awakened] .play{font-size:16px}
+  .reveal .earned{font-size:12px}
+}
+@media(max-height:700px) and (max-width:640px){
+  .eclipse{height:clamp(122px,24svh,165px)}
+  .reveal p{margin:8px 0}
+  dialog:has(.reveal) .modal-head{margin-bottom:6px}
+  .reveal small{margin-top:8px}
+  .reveal .earned{padding-top:6px}
+}

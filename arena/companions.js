@@ -1,5 +1,6 @@
 import {Chess} from '../vendor/chess.js';
-import {levelOf,levels,names} from './levels.js?v=3';
+import {levelOf,levels,names} from './levels.js?v=5';
+import {unpack} from './duel.js?v=5';
 
 const partyKey='chess-odyssey:party:1';
 const valid=id=>Number.isInteger(id)&&id>=1&&id<=10;
@@ -9,24 +10,40 @@ export function createParty(storage,shelf) {
   let saved;
   try {saved=JSON.parse(storage?.getItem(partyKey))}catch{}
   const ids=new Set(Array.isArray(saved?.members)?saved.members.filter(valid):[]);
+  let defeatedAwakened=ids.has(10)&&saved?.defeatedAwakened===true;
   if(!saved)for(const r of shelf){
-    if(r.result==='win'&&r.practiceFrom==null&&valid(r.level))ids.add(levels.find(l=>l.art===r.level).id);
+    if(r?.result!=='win'||r.practiceFrom!=null||r.awakened)continue;
+    try {
+      if(unpack(r).end?.result==='win')ids.add(levels.find(l=>l.art===r.level).id);
+    }catch{} // Do not recruit from an invalid or incomplete legacy game.
   }
   let active=ids.has(saved?.active)?saved.active:null;
   function save(){
     try {
       const latest=JSON.parse(storage.getItem(partyKey)||'null');
-      if(Array.isArray(latest?.members))for(const id of latest.members)if(valid(id))ids.add(id);
+      if(Array.isArray(latest?.members)){
+        for(const id of latest.members)if(valid(id))ids.add(id);
+        if(latest.members.includes(10)&&latest.defeatedAwakened===true)defeatedAwakened=true;
+      }
     }catch{}
-    try{storage.setItem(partyKey,JSON.stringify({members:[...ids],active}));return true}catch{return false}
+    try{storage.setItem(partyKey,JSON.stringify({members:[...ids],active,defeatedAwakened}));return true}catch{return false}
   }
   if(!saved)save();
   return {
     has:id=>ids.has(id),
     get count(){return ids.size},
     get active(){return active},
+    get defeatedAwakened(){return defeatedAwakened},
     enlist(duel){
-      if(duel.end?.result!=='win'||!valid(duel.level)||duel.practiceFrom!=null||ids.has(duel.level))return false;
+      if(duel.end?.result!=='win'||!valid(duel.level)||duel.practiceFrom!=null)return false;
+      if(duel.awakened){
+        if(duel.level===10&&ids.has(10)&&!defeatedAwakened){
+          defeatedAwakened=true;
+          save();
+        }
+        return false;
+      }
+      if(ids.has(duel.level))return false;
       ids.add(duel.level);
       if(!active)active=duel.level;
       save();

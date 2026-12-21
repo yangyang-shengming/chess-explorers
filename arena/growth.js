@@ -1,5 +1,5 @@
 import { Chess } from '../vendor/chess.js';
-import { unpack, validEntry } from './duel.js';
+import { unpack, validEntry } from './duel.js?v=5';
 import { lesson } from './review.js';
 
 const storageKey = 'chess-odyssey:growth:1';
@@ -18,7 +18,7 @@ const resultField = { win: 'wins', loss: 'losses', draw: 'draws' };
 const isLevel = n => Number.isInteger(n) && n >= 1 && n <= 10;
 const count = n => Number.isSafeInteger(n) && n >= 0;
 const validId = n => count(n) && n > 0;
-const regular = game => validId(game.id) && isLevel(game.level) && game.practiceFrom == null;
+const regular = game => validId(game.id) && isLevel(game.level) && game.practiceFrom == null && !game.awakened;
 const isMove = m => typeof m === 'string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m);
 const blank = () => ({ games: 0, wins: 0, losses: 0, draws: 0 });
 const fresh = () => ({
@@ -255,6 +255,7 @@ export function createGrowth(storage) {
       persist();
     },
     invalidate(duel) {
+      if (!regular(duel)) return;
       refresh();
       const i = data.reviews.findIndex(r => r.id === duel.id && r.through >= duel.records.length);
       if (i < 0) return;

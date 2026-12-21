@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { Chess } from '../vendor/chess.js';
 import { newDuel, outcome, pack, playMove, retryFrom, undoTurn } from '../arena/duel.js';
 import { createGrowth } from '../arena/growth.js';
+import { createParty } from '../arena/companions.js';
+import { journal } from '../arena/journal.js';
 
 function memory() {
   const entries = new Map();
@@ -62,6 +64,32 @@ test('wins stay unlocked beyond both the game archive and result log', () => {
   assert.equal(s.levels[0].wins, 1);
   assert.equal(s.levels[2].losses, 225);
   assert.deepEqual(s.recent.map(r => r.id), Array.from({ length: 10 }, (_, i) => sequence - 9 + i));
+});
+
+test('awakened games do not skew main campaign stats and the journal hides the trophy before unlock', () => {
+  const db = memory();
+  const growth = createGrowth(db);
+  const party = createParty(db, []);
+  const normal = game(fools, 'b', 10);
+  const lost = newDuel(10, 'w', true);
+  const won = newDuel(10, 'b', true);
+  for (const duel of [lost, won]) {
+    duel.id = ++sequence;
+    for (const san of fools.split(' ')) playMove(duel, san);
+    growth.record(duel);
+    growth.review(duel, report);
+    assert.equal(growth.needsReview(pack(duel)), false);
+  }
+  assert.doesNotMatch(journal(growth.snapshot(), party, []), /覺醒/);
+  party.enlist(normal);
+  growth.seed([lost, won, normal].map(pack));
+  const snapshot = createGrowth(db).snapshot();
+  assert.equal(snapshot.games, 1);
+  assert.equal(snapshot.levels[9].wins, 1);
+  assert.equal(snapshot.analyzed, 0);
+  assert.match(journal(snapshot, party, []), /覺醒魔王已解鎖/);
+  party.enlist(won);
+  assert.match(journal(snapshot, party, []), /已擊敗覺醒魔王/);
 });
 
 test('re-analysis replaces a review, preserves completion, and never grades the AI as the student', () => {
