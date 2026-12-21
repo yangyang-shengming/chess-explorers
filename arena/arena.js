@@ -1,25 +1,37 @@
 import {Chess} from '../vendor/chess.js';
-import {levels,levelOf,names,num,side} from './levels.js';
+import {levels,levelOf,names,num,side} from './levels.js?v=2';
 import {createMusic,trackNames} from './music.js';
-import {icon,scenery} from './art.js';
+import {icon,scenery} from './art.js?v=2';
 import {newDuel,playMove,undoTurn,canUndo,remember,validEntry,unpack,outcome,mistake,retryFrom} from './duel.js';
 import {chooseMove,stopEngine} from './engine.js';
 import {analyze,keyMoments,lesson} from './review.js';
-import {board,boardInput,animateMove} from './board.js';
+import {boardInput} from './board.js';
+import {createView} from './view.js';
+import {dailyPuzzle} from './daily.js';
+import {createGrowth} from './growth.js';
+import {createParty,adviceFrom,feat,companionName} from './companions.js';
+import {today,journal,partyPage,storyPage} from './journal.js';
 import {flatArt} from './figures.js';
 
 const $=s=>document.querySelector(s);
 const main=$('#content'), modal=$('dialog'), audio=createMusic(), scene=scenery();
 const archiveKey='chess-odyssey:games:1';
 const resultNames={win:'勝利',loss:'惜敗',draw:'和棋'};
-const initial=levelOf(Number(new URLSearchParams(location.search).get('level')));
+const params=new URLSearchParams(location.search);
+const initial=levelOf(Number(params.get('level')));
 let shelf=[],level=initial.id,colour='w',mode='lobby',duel,selected,notice='',thinking=false;
 let muted=false,playing=false,soundRequest=0,work,review,toastTimer,flip=false,promotion;
+let storage,challenge,background,unavailable=false,animation=0,skillMoment='',partnerLine='';
 try {
+  storage=localStorage;
   muted=localStorage.getItem('chess-odyssey:mute')==='1';
   const data=JSON.parse(localStorage.getItem(archiveKey));
   if(Array.isArray(data))shelf=data.filter(validEntry).slice(0,20);
 } catch {}
+const growth=createGrowth(storage),party=createParty(storage,shelf);
+growth.seed(shelf);
+const view=createView({tap,toast,storage});
+const stats=()=>growth.snapshot(today());
 function toast(line) {
   const box=$('#toast');
   box.textContent=line;box.classList.add('show');
@@ -27,13 +39,17 @@ function toast(line) {
   toastTimer=setTimeout(()=>box.classList.remove('show'),3400);
 }
 function save() {
+  try {
+    const latest=JSON.parse(storage.getItem(archiveKey));
+    if(Array.isArray(latest))shelf=latest.filter(validEntry).slice(0,20);
+  }catch{}
   shelf=remember(shelf,duel);
   try {localStorage.setItem(archiveKey,JSON.stringify(shelf))}
   catch {toast('裝置無法儲存，這局只保留到關掉分頁。')}
 }
 const button=(key,title,glyph='',cls='',disabled=false)=>`<button data-do="${key}" class="btn ${cls}" ${disabled?'disabled':''}>${glyph?icon(glyph):''}${title}</button>`;
 const tool=(key,label,glyph,disabled=false)=>`<button class="tool" data-do="${key}" aria-label="${label}" title="${label}" ${disabled?'disabled':''}>${icon(glyph)}</button>`;
-const portrait=id=>`<img class="portrait" alt="" src="art/face-${id}.webp">`;
+const portrait=id=>`<img class="portrait" alt="" src="art/face-${levelOf(id).art}.webp">`;
 function dialog(title,body){
   modal.innerHTML=`<div class="modal-head"><h2 id="dialog-title">${title}</h2>${tool('dismiss','關閉','close')}</div>${body}`;
   if(!modal.open)modal.showModal();
@@ -42,7 +58,7 @@ function dialog(title,body){
 function soundButton(){
   const control=$('#music');
   if(!control)return;
-  const title=playing?trackNames[level-1]:'開啟音樂';
+  const title=playing?trackNames[levelOf(level).art-1]:'開啟音樂';
   control.setAttribute('aria-pressed',String(playing));
   control.setAttribute('aria-label',playing?'關閉音樂 · '+title:'開啟音樂');
   control.innerHTML=icon(playing?'sound':'mute')+'<span>'+title+'</span>';
@@ -50,7 +66,7 @@ function soundButton(){
 async function sound(effect){
   if(muted)return;
   const id=++soundRequest;
-  const ok=await audio.play(level);
+  const ok=await audio.play(levelOf(level).art);
   if(id!==soundRequest)return;
   playing=ok;
   soundButton();
@@ -69,6 +85,11 @@ function header(){
   document.body.dataset.mode=mode;
   scene(levelOf(level));
   $('#top').innerHTML=`<div class="brand"><img src="crest.svg" alt=""><div>棋境遠征<small>CHESS ODYSSEY</small></div></div>
+    ${mode==='lobby'?`<div class="journey-nav">
+      <button data-do="daily">${icon(stats().today?'check':'sun')}每日挑戰</button>
+      <button data-do="growth">${icon('chart')}成長紀錄</button>
+      <button data-do="party">${icon('party')}遠征夥伴</button>
+    </div>`:''}
     <nav aria-label="遊戲工具">
       <button id="music" class="btn" data-do="music"></button>
       ${mode==='lobby'?button('history','<span>對局紀錄</span>','history','history'):button('home','<span>選對手</span>','home','home')}
@@ -80,10 +101,13 @@ function header(){
 }
 function stop(){
   work?.abort();
+  background?.abort();
+  animation++;
+  view.close();
   stopEngine();
   thinking=false;
-  selected=review=promotion=null;
-  notice='';
+  selected=review=promotion=challenge=null;
+  notice=partnerLine=skillMoment='';
   flip=false;
   modal.close();
   $('#toast').classList.remove('show');
@@ -110,19 +134,24 @@ function lobby(){
       <h2 id="choose">選擇對手</h2>
       <div class="cards">${levels.map(l=>`<button class="card" data-level="${l.id}" aria-label="第 ${l.id} 級 ${l.title}" aria-pressed="${level===l.id}">
         ${portrait(l.id)}<b>${num(l.id)}</b>
-        ${shelf.some(r=>r.level===l.id&&r.result==='win')?'<i aria-label="曾經獲勝">'+icon('crown')+'</i>':''}
+        ${party.has(l.id)?'<i aria-label="已成為夥伴">'+icon('crown')+'</i>':''}
         <span>${l.title}</span></button>`).join('')}</div>
     </section>
   </section>`;
   updateProfile();
   window.scrollTo(0,0);
+  autoReview();
 }
 function updateProfile(){
   const l=levelOf(level);
   scene(l);
   $('#profile').innerHTML=`<div class="realm"><strong>LV. ${num(level)}</strong> <i></i> ${l.realm}</div>
     <h1>${l.title}</h1>
-    <p>「${l.quote}」</p>`;
+    <p>「${l.quote}」</p>
+    <div class="chapter-actions">
+      <button data-do="story">${icon('book')}${l.chapter}${icon('right')}</button>
+      <span>${l.skill}</span>
+    </div>`;
   for(const card of main.querySelectorAll('[data-level]'))card.setAttribute('aria-pressed',String(level===+card.dataset.level));
   soundButton();
 }
@@ -142,7 +171,9 @@ function history(){
 function help(){
   const l=levelOf(level);
   dialog('遠征指南',`<div class="hint"><strong>Lv. ${num(level)}　${l.name} · ${l.realm}</strong><p>${l.tip}</p></div>
-    <h3>怎麼走棋？</h3><p>白棋先走。點自己的棋子，再點圓點移動、點圓環吃子。也可以拖曳。王被將軍會亮紅燈，先把王救出來！</p>
+    <h3>怎麼走棋？</h3><p>白棋先走。點自己的棋子，再點圓點移動、點圓環吃子。王被將軍會亮紅燈，先把王救出來！3D 可以拖曳轉視角，吃子時可略過動畫。切到 2D 就能拖曳棋子或用鍵盤走棋。</p>
+    <h3>怎麼帶夥伴？</h3><p>選關時點書本讀故事。一般對戰贏一次，守關者就會加入。到「遠征夥伴」選一位同行，輪到你時看看他的提醒。再戰同一位夥伴時，他會回到對面。練習和重試局不計戰績。</p>
+    <h3>每天怎麼練？</h3><p>「每日挑戰」每天換一個棋局。「成長紀錄」整理戰績和常犯錯誤，點「練這題」就能重走自己的棋局。資料存在目前的瀏覽器，清除網站資料會一起清除進度。</p>
     <h3>怎麼再試一次？</h3><p>按「悔棋」回到你出手前。回「選對手」會保留棋譜，在「對局紀錄」可以繼續。</p>
     <h3>怎麼看懂覆盤？</h3><p>走完第一步就能按「AI 覆盤」。選自己的棋步，按「建議走法」或「看最佳路線」看綠色箭頭。按「從這手重試」就能開新局練習，原局會保留在對局紀錄。分析在這台裝置上進行，結果供練習參考。</p>
     <h3>音樂與操作</h3><p>選關或開始對戰就會播放該關原創曲。按喇叭切換聲音。鍵盤可用方向鍵選格、Enter 落子，覆盤按左右鍵換步。</p>
@@ -152,11 +183,12 @@ function help(){
 function start(game){
   stop();
   duel=game;level=duel.level;mode='play';
+  for(const {move} of duel.records.slice(1))if(move.color===duel.player&&!skillMoment)skillMoment=feat(level,move);
   header();
   sound('start');
   main.innerHTML=`<div class="table"><section class="playing-field" aria-label="棋局">
     <div class="rival">${portrait(level)}<strong>Lv. ${num(level)}　${levelOf(level).title}</strong>
-    <span><i class="stone ${duel.player==='w'?'b':'w'}"></i> AI 對手</span></div>
+    <span>${view.buttons()}</span></div>
     <div class="frame" id="grid"></div>
     <div class="player"><i class="stone ${duel.player}"></i>你執${side(duel.player)[0]}棋<span id="turn"></span>${tool('flip','翻轉棋盤','flip')}</div>
   </section>
@@ -164,14 +196,18 @@ function start(game){
     <h1>${levelOf(level).title}</h1></div>
     <div class="dashboard">
       <div id="message" role="status"></div>
+      <div id="companion"></div>
       <div id="moves"></div>
       <div class="actions" id="actions"></div>
     </div></section></div>`;
   window.scrollTo(0,0);
-  render();
-  if (duel.game.turn()!==duel.player) aiTurn();
+  const ready=render();
+  if (duel.game.turn()!==duel.player) aiTurn(ready);
 }
-function orientation(){return flip?(duel.player==='w'?'b':'w'):duel.player}
+function orientation(){
+  const player=mode==='task'?challenge.side:duel.player;
+  return flip?(player==='w'?'b':'w'):player;
+}
 function turnText(){
   const {game,end,player}=duel;
   if(end)return resultNames[end.result]+' · '+end.reason;
@@ -186,11 +222,7 @@ function moves(records,index,clickable){
 function render(motion,focus){
   const {game,player,end,records}=duel;
   const last=records.at(-1).move;
-  const grid=$('#grid');
-  const active=document.activeElement?.dataset.square;
-  grid.innerHTML=board(game,orientation(),{last,selected,interactive:!end,focus:focus||active});
-  if(focus||active)grid.querySelector('[tabindex="0"]')?.focus({preventScroll:true});
-  animateMove(grid,motion,orientation());
+  const done=view.draw(game,orientation(),{last,selected,interactive:!end,focus,motion});
   const checked=game.isCheck() && !end;
   $('#turn').textContent=turnText();
   $('#turn').className=checked?'alarm':'';
@@ -198,7 +230,7 @@ function render(motion,focus){
     selected ? '已選 '+names[game.get(selected).type]+' '+selected+'，點亮起的格子走棋。':
     duel.practiceFrom===records.length-1?'回到第 '+Math.ceil(records.length/2)+' 回合。試試另一手，原局已保留。':
     last ? side(last.color)+' · '+names[last.piece]+' '+last.from+' → '+last.to :
-    player==='w'?'試著點一枚兵或馬，再點落點。':'白棋先走，準備接招！');
+    player==='w'?'點棋再點落點。3D 拖曳轉視角，2D 可拖棋。':'白棋先走，準備接招！');
   $('#message').innerHTML=`<h2 class="${checked?'alarm':''}">${turnText()}</h2><p>${detail}</p>`;
   const log=$('#moves');
   log.innerHTML=moves(records,records.length-1,false);
@@ -206,10 +238,27 @@ function render(motion,focus){
   $('#actions').innerHTML=`${end?button('again','再來一局','swords'):button('undo','悔棋','undo','',!canUndo(duel))}
     ${button('review','AI 覆盤','chart','gold',records.length<2)}
     ${end?button('home','選對手','home'):button('quit','認輸','flag','',records.length<2)}`;
+  companion();
+  return done;
+}
+function companion(){
+  const id=party.active;
+  const mentor=id&&id!==level&&!duel.end?id:null;
+  const l=levelOf(level);
+  let line=skillMoment?'達成 · '+skillMoment:l.mission;
+  if(mentor&&duel.game.turn()===duel.player){
+    partnerLine ||= adviceFrom(id,duel.game);
+    line=partnerLine;
+  }
+  $('#companion').innerHTML=`<button data-do="party" aria-label="選擇同行夥伴">${mentor?portrait(id):icon('compass')}
+    <span>${mentor?companionName(id)+' · 同行中':'本關任務 · '+l.skill}</span>
+    ${mentor?`<small class="mission">${skillMoment?'✓ ':''}${l.skill}</small>`:''}${icon('right')}</button>
+    <p>${line}</p>`;
 }
 function playable(){return mode==='play' && !duel.end && !thinking && duel.game.turn()===duel.player}
-function owns(sq){return playable() && duel.game.get(sq)?.color===duel.player}
+function owns(sq){return mode==='task'?(!challenge.done&&challenge.game.get(sq)?.color===challenge.game.turn()):playable() && duel.game.get(sq)?.color===duel.player}
 function tap(sq,keyboard){
+  if(mode==='task')return taskTap(sq,keyboard);
   if(!playable())return;
   const game=duel.game;
   notice='';
@@ -222,8 +271,7 @@ function tap(sq,keyboard){
     const from=selected;
     const move=game.moves({square:from,verbose:true}).find(m=>m.to===sq);
     if(move?.promotion){
-      promotion={from,to:sq};
-      dialog('兵升變！選一枚新棋',`<div class="promote">${[...'qrbn'].map(p=>`<button data-promote="${p}"><img alt="" src="${flatArt(duel.player,p)}">${names[p]}</button>`).join('')}</div>`);
+      promote(from,sq,duel.player);
       return;
     }
     if(move){commit(move);return}
@@ -234,20 +282,30 @@ function tap(sq,keyboard){
 boardInput(main,{tap,canDrag:owns,drag:(from,to)=>{if(owns(from)){selected=from;tap(to)}},position:orientation});
 function commit(input){
   const move=playMove(duel,input);
-  selected=null;notice='';
+  selected=null;notice=partnerLine='';
+  if(move.color===duel.player&&!skillMoment)skillMoment=feat(level,move);
   save();
-  render(move);
-  if(duel.end){finish();return}
+  const ticket=++animation;
+  const done=render(move);
+  if(duel.end){
+    modal.close();
+    const won=award();
+    Promise.resolve(done).then(()=>{if(ticket===animation)finish(won)});
+    return;
+  }
   audio.effect(duel.game.isCheck()?'check':move.captured?'capture':'move');
-  if(duel.game.turn()!==duel.player) aiTurn();
+  if(duel.game.turn()!==duel.player) aiTurn(done);
 }
-async function aiTurn(){
+async function aiTurn(done){
   thinking=true;
   const controller=work=new AbortController();
   try {
     const [move]=await Promise.all([
-      chooseMove(duel.game,level,{signal:controller.signal,onFallback:()=>toast('棋力引擎暫時無法使用，這一步由第 4 級代打。')}),
+      // A recruit must be earned against the selected difficulty. Keep the
+      // current game available to retry instead of awarding a substitute win.
+      chooseMove(duel.game,level,{signal:controller.signal,onFallback:error=>{throw error}}),
       new Promise(resolve=>setTimeout(resolve,540)),
+      done,
     ]);
     if(controller.signal.aborted)return;
     thinking=false;
@@ -256,19 +314,29 @@ async function aiTurn(){
     if(controller.signal.aborted)return;
     thinking=false;
     console.error(error);
-    dialog('對手暫時停下來了',button('retry','再試一次','play','gold')+button('home','回選對手','home'));
+    dialog('對手暫時停下來了','<p>棋力引擎載入失敗。可重試這一步，或先玩第 1 到 4 級。</p><div class="end-buttons">'+button('retry','再試一次','play','gold')+button('home','回選對手','home')+'</div>');
+    $('#message').innerHTML='<p>對手暫停出招，請重試這一步。</p>'+button('retry','再試一次','play','gold');
   }
 }
-function finish(){
+function award(){
+  growth.record(duel);
+  const won=party.enlist(duel);
+  autoReview();
+  return won;
+}
+function finish(won){
   const {end,records}=duel;
   audio.effect(end.result);
   const title={win:'挑戰成功！',loss:end.reason==='將死'?'你的王被將死了':'本局惜敗',draw:'平分秋色'}[end.result];
-  dialog(title,`<p>Lv. ${num(level)}　${levelOf(level).title} · ${end.reason} · <span class="nowrap">${Math.ceil((records.length-1)/2)} 回合</span></p>
+  dialog(won?'新夥伴加入！':title,`<p>Lv. ${num(level)}　${levelOf(level).title} · ${end.reason} · <span class="nowrap">${Math.ceil((records.length-1)/2)} 回合</span></p>
+   ${skillMoment?`<p class="achieved">本局用過「${levelOf(level).skill}」 · ${skillMoment}</p>`:''}
+   ${won?`<div class="joined">${portrait(level)}<strong>${companionName(level)}</strong><p>「${levelOf(level).oath}」</p>
+    ${party.active===level?'<strong class="invited">已加入隊伍，下一關見！</strong>':`<button data-ally="${level}" class="btn gold">${icon('party')}帶我同行</button>`}</div>`:''}
    <div class="end-buttons">${button('review','AI 覆盤','chart','gold')}${button('again','再來一局','swords')}
    ${end.result==='win' && level<10?button('next','挑戰下一級','arrow'):button('home','選對手','home')}</div>`);
 }
 
-function renderReview(){
+function renderReview(motion){
   const {records,player}=duel;
   const {index,grades,advice}=review;
   const note=lesson(records,index,grades[index]);
@@ -277,7 +345,7 @@ function renderReview(){
   const position=new Chess(current.fen);
   const n=records.length-1;
   const who=records[index].move.color===player?'你':'對手';
-  $('#grid').innerHTML=board(position,orientation(),{last:planned?null:current.move,arrow:planned?note:null});
+  view.draw(position,orientation(),{last:planned?null:current.move,arrow:planned?note:null,motion});
   $('#step').textContent='第 '+Math.ceil(index/2)+' 回合 · '+who+'執'+side(records[index].move.color)[0]+'棋';
   $('#prev').disabled=index<=1;
   $('#next').disabled=index>=n;
@@ -299,9 +367,10 @@ function renderReview(){
 function navigate(index){
   if(mode!=='review' || index<1 || index>=duel.records.length)return;
   review.interacted=true;
+  const next=index===review.index+1&&!review.advice;
   review.index=index;
   review.advice=false;
-  renderReview();
+  renderReview(next?duel.records[index].move:null);
 }
 async function beginReview(game){
   if(game.records.length<=1)return;
@@ -314,7 +383,7 @@ async function beginReview(game){
   header();
   if(playing)sound();
   main.innerHTML=`<div class="table review"><section class="playing-field">
-    <div class="rival"><strong id="step"></strong><span id="phase"></span>${tool('flip','翻轉棋盤','flip')}</div>
+    <div class="rival"><strong id="step"></strong><span>${view.buttons()}</span>${tool('flip','翻轉棋盤','flip')}</div>
     <div class="frame" id="grid"></div>
     <div class="scrubber">
       <button class="tool" id="prev" data-do="prev" aria-label="上一步">${icon('left')}</button>
@@ -325,6 +394,7 @@ async function beginReview(game){
   <section class="hud"><div class="review-title"><span class="realm">LV. ${num(level)}　·　${levelOf(level).title}</span><h1>AI 覆盤</h1></div>
     <div class="dashboard">
       <div id="analysis" role="status">棋力引擎啟動中…</div>
+      <div id="phase"></div>
       <div id="coach" aria-live="polite"></div>
       <div id="moments"></div>
       <div id="review-list">${moves(records,review.index,true)}</div>
@@ -345,6 +415,8 @@ async function beginReview(game){
     }});
     if(controller.signal.aborted)return;
     review.grades=grades;
+    unavailable=false;
+    growth.review(duel,grades);
     const moments=keyMoments(records,grades,player);
     const mine=grades.filter((g,i)=>g && records[i].move.color===player);
     const good=mine.filter(m=>['top','excellent','good'].includes(m.kind)).length;
@@ -354,6 +426,7 @@ async function beginReview(game){
       $('#moments').innerHTML='<strong>值得重看</strong>'+moments.map(i=>`<button class="jump" data-ply="${i}">第 ${Math.ceil(i/2)} 回合</button>`).join('');
       if(!review.interacted)review.index=moments[0];
     }
+    if(duel.practiceFrom==null)$('#analysis').insertAdjacentHTML('beforeend','<button data-do="growth">成長紀錄 ›</button>');
     renderReview();
   }catch(error){
     if(controller.signal.aborted)return;
@@ -361,37 +434,190 @@ async function beginReview(game){
     console.warn(error);
   }
 }
+function showParty(){dialog('遠征夥伴　'+party.count+' / 10',partyPage(party,mode==='play'&&!duel.end?level:null))}
+function showStory(){dialog('黎明之鐘',storyPage(levelOf(level),party))}
+function showGrowth(){
+  stop();mode='growth';header();
+  main.innerHTML=journal(stats(),party,shelf);
+  window.scrollTo(0,0);
+  autoReview();
+}
+// Run only one local analysis after play stops. Do not compete with a live opponent.
+async function autoReview(){
+  background?.abort();
+  const controller=background=new AbortController();
+  const report=line=>{if($('#auto-state'))$('#auto-state').textContent=line};
+  if(unavailable){report('自動覆盤暫停，可從對局紀錄手動重試。');return}
+  for(const entry of shelf.filter(growth.needsReview)){
+    if(controller.signal.aborted)return;
+    let game;
+    try{game=unpack(entry)}catch{continue}
+    try{
+      report('正在這台裝置上覆盤…');
+      const grades=await analyze(game.records,{signal:controller.signal,onMove(_,i,n){
+        if(!controller.signal.aborted)report('正在覆盤　'+i+' / '+n);
+      }});
+      if(controller.signal.aborted)return;
+      growth.review(game,grades);
+      if(mode==='growth')main.innerHTML=journal(stats(),party,shelf);
+    }catch{
+      if(controller.signal.aborted)return;
+      unavailable=true;
+      report('分析暫時中斷，可從對局紀錄手動重試。');
+      return;
+    }
+  }
+}
+function promote(from,to,color){
+  promotion={from,to};
+  dialog('兵升變！選一枚新棋',`<div class="promote">${[...'qrbn'].map(p=>`<button data-promote="${p}"><img alt="" src="${flatArt(color,p)}">${names[p]}</button>`).join('')}</div>`);
+}
+function daily(){
+  const day=today();
+  openTask(dailyPuzzle(day),day);
+}
+function drill(key,exclude){
+  const puzzle=growth.puzzle(key==='all'?undefined:key,exclude);
+  if(!puzzle||(exclude&&puzzle.solved)){showGrowth();toast('這一輪練完了，下一局再來挑戰！');return}
+  openTask(puzzle);
+}
+function openTask(task,day,quiet=false){
+  stop();
+  mode='task';
+  const game=new Chess(task.fen);
+  challenge={...task,day,game,side:game.turn(),done:false,hintStep:0,attempts:0};
+  if(task.level)level=task.level;
+  header();
+  if(!quiet)sound('select');
+  const title=day?'每日挑戰':'弱點特訓';
+  main.innerHTML=`<div class="table task">
+    <section class="playing-field">
+      <div class="rival"><strong>${title}</strong><span>${view.buttons()}</span>${tool('flip','翻轉棋盤','flip')}</div>
+      <div class="frame" id="grid"></div>
+      <div class="player"><i class="stone ${game.turn()}"></i>你執${side(game.turn())[0]}棋<span id="task-info"></span></div>
+    </section>
+    <section class="hud">
+      <div class="realm">${day?day.replaceAll('-',' / '):'你的對局　·　Lv. '+num(level)}</div>
+      <div class="dashboard">
+        <h2>${task.title}</h2><p>${task.goal}</p>
+        <div id="feedback" role="status"></div>
+        <div id="task-buttons" class="actions"></div>
+      </div>
+    </section>
+  </div>`;
+  window.scrollTo(0,0);
+  drawTask();
+}
+function drawTask(motion,focus){
+  const c=challenge;
+  const answer=c.answers[0];
+  const arrow={from:answer.slice(0,2),to:answer.slice(2,4)};
+  view.draw(c.game,orientation(),{
+    last:c.last,interactive:!c.done,selected,focus,motion,arrow:!c.done&&c.hintStep===3?arrow:null
+  });
+  const status=stats();
+  $('#task-info').textContent=c.day?(status.today?'今日完成 · ':'')+'連續 '+status.streak+' 天':c.done?'已完成':'第 '+(c.attempts+1)+' 次嘗試';
+  const hints=['',c.hint,'從 '+arrow.from+' 出發，仔細看能去的格子。','試試 '+arrow.from+' → '+arrow.to+(answer[4]?'，升變成'+names[answer[4]]:'')+'。'];
+  const feedback=$('#feedback');
+  feedback.className=c.done?'success':notice?'again':'';
+  feedback.textContent=c.done?'成功！'+c.explanation:
+    [notice,hints[c.hintStep]].filter(Boolean).join(' ')||'先自己試試看，走一步完成任務。';
+  $('#task-buttons').innerHTML=(c.done?
+    (c.day?button('repeat','再練一次','undo'):status.mistakes.some(m=>m.unsolved)?button('next-task','下一題','right','gold'):''):
+    button('hint',['給我提示','提示起點','看走法','收起提示'][c.hintStep],'sparkle'))+
+    button('growth','成長紀錄','chart',c.done&&c.day?'gold':'');
+}
+function taskTap(sq,keyboard){
+  const c=challenge;
+  if(c.done)return;
+  notice='';
+  if(selected===sq)selected=null;
+  else if(owns(sq))selected=sq;
+  else if(!selected)notice='先點一枚'+side(c.side)+'的棋。';
+  else{
+    const move=c.game.moves({square:selected,verbose:true}).find(m=>m.to===sq);
+    if(move?.promotion)return promote(selected,sq,c.side);
+    if(move)return tryTask(move);
+    notice=mistake(c.game,selected,sq);
+  }
+  drawTask(null,keyboard?sq:null);
+}
+function tryTask(move){
+  const c=challenge;
+  selected=null;
+  const lan=move.from+move.to+(move.promotion||'');
+  if(!c.answers.includes(lan)){
+    c.attempts++;
+    notice=c.day?'這步可以走，還沒達成任務。試試別的走法。':'這步合法。再找找這次覆盤推薦的走法。';
+    drawTask();
+    return;
+  }
+  c.last=c.game.move(move);
+  c.done=true;
+  if(c.day)growth.daily(c.day);
+  else growth.solve(c.id);
+  audio.effect('win');
+  drawTask(c.last);
+  if(!stats().saved)toast('這次完成紀錄只保留到關閉分頁。');
+}
 const actions={
+  daily,growth:showGrowth,story:showStory,party:showParty,
+  repeat:daily,
+  hint:()=>{challenge.hintStep=(challenge.hintStep+1)%4;notice='';drawTask()},
+  'next-task':()=>drill('all',challenge.id),
   home:lobby,help,history,music:toggleMusic,dismiss:()=>modal.close(),
   play:()=>start(newDuel(level,colour==='random'?(Math.random()<.5?'w':'b'):colour)),
   again:()=>start(newDuel(level,duel.player)),
   next:()=>mode==='review'?navigate(review.index+1):start(newDuel(level+1,duel.player)),
   prev:()=>navigate(review.index-1),
   return:()=>start(duel),
-  retry:()=>{modal.close();aiTurn()},
+  retry:()=>{modal.close();aiTurn();render()},
   review:()=>beginReview(duel),
   practice:()=>start(retryFrom(duel,review.index)),
   advice:()=>{review.advice=!review.advice;review.interacted=true;renderReview()},
-  flip:()=>{flip=!flip;mode==='review'?renderReview():render()},
+  flip:()=>{flip=!flip;mode==='review'?renderReview():mode==='task'?drawTask():render()},
   undo:()=>{
     if(!canUndo(duel))return;
     work?.abort();
-    thinking=false;selected=null;notice='';
+    thinking=false;selected=null;notice=partnerLine=skillMoment='';
     undoTurn(duel);
+    growth.invalidate(duel);
+    for(const {move} of duel.records.slice(1))if(move.color===duel.player&&!skillMoment)skillMoment=feat(level,move);
     save();render();
   },
   quit:()=>dialog('要認輸嗎？','<p>這局會記為惜敗。想休息一下，也可以選「保留進度」離開。</p><div class="end-buttons">'+button('dismiss','繼續下棋','play','gold')+button('home','保留進度','home')+button('resign','確定認輸','flag')+'</div>'),
   resign:()=>{
-    stop();
+    if(duel.end)return;
+    work?.abort();stopEngine();thinking=false;selected=null;notice='';
     duel.end=outcome(duel.game,duel.player,true);
-    save();render();finish();
+    save();render();award();finish();
   },
 };
 document.addEventListener('click',event=>{
   const btn=event.target.closest('button');
   if(!btn || btn.disabled)return;
   const d=btn.dataset;
-  if(d.level){
+  if(d.view){
+    view.switchTo(d.view==='3d');
+  }else if(d.drill){
+    drill(d.drill);
+  }else if(d.ally){
+    const id=+d.ally||null;
+    const saved=party.choose(id);
+    partnerLine='';
+    if(mode==='play'&&duel.end&&btn.closest('.joined')){
+      btn.replaceWith('已選擇同行，下次對戰見！');
+      return;
+    }
+    modal.close();
+    if(mode==='play')companion();
+    if(mode==='growth')main.innerHTML=journal(stats(),party,shelf);
+    toast(!saved?'無法儲存，暫時只在這個分頁同行。':id?companionName(id)+' 加入遠征！':'夥伴回營地休息了。');
+  }else if(d.chapter){
+    level=+d.chapter;updateProfile();showStory();sound('select');
+  }else if(d.challenge){
+    level=+d.challenge;lobby();sound('select');
+  }else if(d.level){
     level=+d.level;
     updateProfile();
     sound('select');
@@ -404,11 +630,11 @@ document.addEventListener('click',event=>{
       const game=unpack(shelf.find(g=>g.id===Number(d.resume||d.open)));
       if(d.resume)start(game);else beginReview(game);
     }catch{modal.close();toast('這份棋譜無法讀取，請改選其他對局。')}
-  }else if(d.promote && playable() && promotion){
+  }else if(d.promote && (playable()||mode==='task') && promotion){
     modal.close();
     const step={...promotion,promotion:d.promote};
     promotion=null;
-    commit(step);
+    if(mode==='task')tryTask(step);else commit(step);
   }else if(d.ply)navigate(+d.ply);
   else if(Object.hasOwn(actions,d.do)) actions[d.do]();
 });
@@ -417,6 +643,8 @@ document.addEventListener('keydown',e=>{
   if(mode==='review' && ['ArrowRight','ArrowLeft'].includes(e.key)){
     e.preventDefault();
     navigate(review.index+(e.key==='ArrowRight'?1:-1));
+  }else if(mode==='task' && e.key==='Escape' && selected){
+    selected=null;notice='';drawTask();
   }else if(mode==='play' && e.key==='Escape' && selected){
     selected=null;notice='';render();
   }else if(mode==='lobby' && ['ArrowRight','ArrowLeft'].includes(e.key)){
@@ -427,4 +655,11 @@ document.addEventListener('keydown',e=>{
     sound('select');
   }
 });
-lobby();
+if(params.get('page')==='daily'){
+  const day=today();
+  openTask(dailyPuzzle(day),day,true);
+}else if(params.get('page')==='growth')showGrowth();
+else{
+  lobby();
+  if(params.get('page')==='story')showStory();
+}

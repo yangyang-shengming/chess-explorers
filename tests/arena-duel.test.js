@@ -20,7 +20,10 @@ test('student entry point has its own ten worlds with no teacher routes',()=>{
     assert.equal(readFileSync(new URL('art/'+prefix+id+'.webp',root)).toString('ascii',8,12),'WEBP');
   }
   for(const name of readdirSync(root).filter(s=>/\.(html|css|js)$/.test(s))){
-    assert.doesNotMatch(readFileSync(new URL(name,root),'utf8'),/teacher\/|備課|lesson-\d|class-records/);
+    const code=readFileSync(new URL(name,root),'utf8');
+    // Only the isolated renderer shares models and animation code.
+    const exposed=name==='three-board.js'?code.replace(/^import \{[\w,]+\} from '\.\.\/teacher\/3d\/(board|pieces|regalia|shatter|spells|motion|cinema|camera|idle)\.js';/gm,''):code;
+    assert.doesNotMatch(exposed,/teacher\/|備課|lesson-\d|class-records/);
   }
 });
 test('undo cancels a pending human move or a pair, with no replay of AI opening',()=>{
