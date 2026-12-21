@@ -5,21 +5,26 @@ const label={p:'兵',n:'馬',r:'車',q:'后',b:'主教',k:'王'};
 const side=c=>c==='w'?'白':'黑';
 const describe=p=>side(p.color)+label[p.type]+' '+p.from;
 
-// Each path ends at the first occupied square, including friendly protection.
-// A short arrow on the edge of an occupied square keeps the piece legible.
-function trace(path,end,target,focus) {
-  const [x,y]=center(path.from), [u,v]=center(end);
+// The 2D, miniature and 3D boards share exactly the same arrow endpoints.
+function rayTo({from,type,color},to,occupant) {
+  return {from,to,type,color,occupant};
+}
+
+function trace(ray,focus,heat=false) {
+  const [x,y]=center(ray.from), [u,v]=center(ray.to);
   const length=Math.hypot(u-x,v-y);
   const angle=Math.atan2(v-y,u-x)*180/Math.PI;
-  const shorten=target?34:6;
+  // Leave space for the piece or the control count. Only the full diagram
+  // needs separate lanes for pieces attacking one another.
+  const shorten=ray.occupant || heat?34:6;
   const tip=length-shorten, head=tip-(focus?14:11);
-  const start=path.type==='p'?26:32;
-  const offset=target?5:0;
-  const color=path.color==='w'?'#0571bc':'#ca3d10';
-  const width=focus?4:3;
-  const tail='M'+start+' '+(-width)+' H'+head+' V-10 L'+tip+' 0 '+head+' 10 V'+width+' H'+start+'Z';
+  const start=ray.type==='p'?26:32;
+  const offset=ray.occupant && !heat?5:0;
+  const color=ray.color==='w'?'#0571bc':'#ca3d10';
+  const width=heat?5:focus?4:3, wing=heat?12:10;
+  const tail='M'+start+' '+(-width)+' H'+head+' V'+(-wing)+' L'+tip+' 0 '+head+' '+wing+' V'+width+' H'+start+'Z';
   return '<path transform="translate('+x+' '+y+') rotate('+angle+') translate(0 '+offset+')" d="'+tail+
-    '" fill="'+color+'" opacity="'+(focus ? 1 : target?.color===path.color ? .64 : .87)+'" stroke="#fff8e8" stroke-width="1.7" stroke-linejoin="round"/>';
+    '" fill="'+color+'" opacity="'+(focus ? 1 : ray.occupant===ray.color ? .64 : .87)+'" stroke="#fff8e8" stroke-width="1.7" stroke-linejoin="round"/>';
 }
 
 // Both views use these exact endpoints and markers. Incoming rays stop
@@ -31,9 +36,9 @@ function diagram(chess,visible,focus) {
   for (const p of visible) {
     const towards=focus && p.from!==focus;
     const end=towards?focus:p.squares.at(-1);
-    const target=chess.get(end);
-    rays.push({from:p.from,to:end,type:p.type,color:p.color,occupant:target?.color});
-    arrows+=trace(p,end,target,!!focus);
+    const ray=rayTo(p,end,chess.get(end)?.color);
+    rays.push(ray);
+    arrows+=trace(ray,!!focus);
     for (const s of towards?[focus]:p.squares) {
       if (!controls.has(s)) controls.set(s,[]);
       controls.get(s).push(p);
@@ -102,7 +107,13 @@ export function heatmap(chess,filter='both',focus) {
     const w=items.filter(p=>p.color==='w').length, b=items.length-w;
     heat.set(square,{square,w,b,fill:heatColor(w,b),occupied:!!chess.get(square)});
   }
-  return {controls,heat,focus,svg:'',markers:[],rays:[]};
+  // Only incoming paths explain this square's counts. Stop sliders here,
+  // even if the inspected square is empty and the ray continues beyond it.
+  const incoming=controls.get(focus) || [];
+  const occupant=focus && chess.get(focus)?.color;
+  const rays=incoming.map(path=>rayTo(path,focus,occupant));
+  const svg=rays.map(ray=>trace(ray,true,true)).join('');
+  return {controls,heat,focus,svg,markers:[],rays};
 }
 
 export function coverage(chess,filter,focus) {

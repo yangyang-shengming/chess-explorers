@@ -3,10 +3,10 @@ import {flatArt as pieceArt} from './flat-pieces.js?v=realm-4';
 import {Position, checkExample} from './position.js?v=realm-5.1';
 import {icon} from './icons.js?v=realm-7';
 import {startTour} from './tour.js?v=realm-6';
-import {boardSteps} from './board-tour.js?v=realm-7';
+import {boardSteps} from './board-tour.js?v=realm-8';
 import {lookouts} from './lookouts.js?v=realm-5.4';
 
-import {coverage,heatmap,heatLegend,pawnReach} from './coverage.js?v=realm-7';
+import {coverage,heatmap,heatLegend,pawnReach} from './coverage.js?v=realm-8';
 import {demonstrations,titles} from './demonstrations.js?v=realm-5';
 import {pawnLessons,pawnMistake,captions} from './field.js?v=realm-5.1';
 
@@ -205,7 +205,7 @@ function lights() {
 function updateGuide() {
   const walk=mode==='walk';
   $('#guide').innerHTML=icon('drag')+(lens==='heat'?
-    (walk?'點小地圖查控制數':'空格上每個圓點代表一枚棋子　·　點格查來源'):lens?
+    (walk?'點小地圖看攻擊線':'空格上每個圓點代表一枚棋子　·　點格看攻擊線'):lens?
     (walk?'拖曳看向地面，點小地圖查攻防':'往下拖拉高視角　·　點格看攻防'):
     (walk?'拖曳環顧　·　點棋格或按方向鍵移動':'拖曳旋轉　·　點棋走一步'));
   $('#map').setAttribute('aria-label',lens?'點格子查攻防':'點格子換位置');
@@ -237,7 +237,7 @@ function showCoverage(map) {
   }
   if (!inspected) {
     panel.textContent=(filter==='both'?'顏色越深，雙方差距越大。':'顏色越深，盯著這格的'+side(filter)+'棋越多。')+
-      '\n點一格，看看哪些棋子盯著它。';
+      '\n點格看攻擊線，再點一次收起。';
     return;
   }
   const occupant=model.chess.get(inspected);
@@ -278,6 +278,20 @@ function paintHeat(tile,dot,cell) {
   tile.append(badge);
 }
 
+// Keep the numbers visible beside a long ray instead of covering its shaft.
+// Only counters on the path up to the selected square need to move.
+function placeHeatCounts(map) {
+  for (const path of map.controls.get(map.focus) || []) {
+    const dx=map.focus.charCodeAt(0)-path.from.charCodeAt(0);
+    const rank=Number(map.focus[1])-Number(path.from[1]);
+    const edge=!dx?'right':!rank?'bottom':dx*rank<0?'lower-left':'lower-right';
+    for (const s of path.squares) {
+      if (s===map.focus) break;
+      $('#flat [data-square="'+s+'"] .heatCount').classList.add(edge);
+    }
+  }
+}
+
 function refresh(animate=false) {
   const danger=model.visibleDanger;
   if (exercise?.choice && !model.complete) lens=false;
@@ -311,6 +325,7 @@ function refresh(animate=false) {
   const map=lens?observe(model.chess,filter,inspected):
     !showThreat && pawnMistake(model)?pawnReach(model.chess,model.selected):null;
   if (map) $('#arrows').innerHTML=map.svg; else drawAttacks(danger);
+  $('#mapArrows').innerHTML=map?.heat?map.svg:'';
   if (lens) showCoverage(map);
   $('#undo').disabled=!model.canUndo;
   $('#redo').disabled=!model.canRedo;
@@ -350,9 +365,12 @@ function refresh(animate=false) {
     if (cell || tile.style.backgroundColor) paintHeat(tile,dot,cell);
     dot.classList.toggle('in-check',checked);
     dot.classList.toggle('focused',lens && s===inspected);
+    if (lens) dot.setAttribute('aria-pressed',String(s===inspected));
+    else dot.removeAttribute('aria-pressed');
     dot.setAttribute('aria-label',(lens?'查看 ':'站到 ')+label);
     if (p) dot.dataset.color=p.color; else delete dot.dataset.color;
   }
+  if (map?.heat && inspected) placeHeatCounts(map);
   world?.update(model,highlights,animate,viewpoint(),magic,demo && demoKey,{map,lens,passed});
 }
 
@@ -637,7 +655,7 @@ if (params.get('tour')==='1' && !demo) {
 }
 async function ensureWorld() {
   try {
-    const {createWorld}=await import('./world.js?v=realm-7');
+    const {createWorld}=await import('./world.js?v=realm-8');
     // During the camera lesson a drag may end as a tap. Keep the demo position intact.
     const pick=square=>{if (!tourHash) tap(square)};
     world=await createWorld($('#world'),$('#stage'),pick,onWalk,problem,onFilm);

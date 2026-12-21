@@ -8,15 +8,19 @@ export function createAttackOverlay(T) {
   group.visible=false;
   const ink={w:new T.Color(0x006dd8),b:new T.Color(0xe24911)};
   const ivory=new T.Color(0xfffbe9), gold=new T.Color(0xffcf48), edge=new T.Color(0x653817);
-  const geometry=new T.BufferGeometry();
   // At most one controller from each of eight rays and eight knight squares.
-  // A heat tile with 16 outlined pips needs more vertices than the arrow view.
-  const capacity=64*(6+16*8*6)+8*12;
+  // Budget for tiles and pips, a focus ring and up to 16 incoming arrows.
+  const capacity=64*(6+16*8*6)+8*12+16*18;
   const coords=new T.BufferAttribute(new Float32Array(capacity*3),3).setUsage(T.DynamicDrawUsage);
   const colors=new T.BufferAttribute(new Float32Array(capacity*4),4).setUsage(T.DynamicDrawUsage);
-  geometry.setAttribute('position',coords);
-  geometry.setAttribute('color',colors);
-  geometry.boundingSphere=new T.Sphere(new T.Vector3(),5.7);
+  function sharedGeometry() {
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',coords);
+    g.setAttribute('color',colors);
+    g.boundingSphere=new T.Sphere(new T.Vector3(),5.7);
+    return g;
+  }
+  const geometry=sharedGeometry(), arrowsOnly=sharedGeometry();
   const material=new T.MeshBasicMaterial({
     transparent:true,depthWrite:false,vertexColors:true,toneMapped:false,side:T.DoubleSide,
   });
@@ -42,15 +46,15 @@ export function createAttackOverlay(T) {
   function triangle(color,a,b,c,alpha=1) {
     vertex(a,color,alpha); vertex(b,color,alpha); vertex(c,color,alpha);
   }
-  function arrow(ray,focus) {
+  function arrow(ray,focus,heat) {
     const a=point(ray.from), b=point(ray.to);
     const length=Math.hypot(b.x-a.x,b.z-a.z);
     const dx=(b.x-a.x)/length, dz=(b.z-a.z)/length;
     // Reciprocal attacks at occupied squares run side by side.
-    const offset=ray.occupant ? .064 : 0;
+    const offset=ray.occupant && !heat ? .064 : 0;
     const xy=(s,h)=>[a.x+dx*s-dz*(h+offset),a.z+dz*s+dx*(h+offset)];
     const alpha=!focus && ray.occupant===ray.color ? .68 : 1;
-    const tip=length-(ray.occupant ? .337 : .11), base=tip-(focus ? .195 : .16);
+    const tip=length-(ray.occupant || heat ? .337 : .11), base=tip-(focus ? .195 : .16);
     for (const pad of [.016,0]) {
       const color=pad?ivory:ink[ray.color];
       const start=(ray.type==='p' ? .26 : .31)-pad;
@@ -64,19 +68,23 @@ export function createAttackOverlay(T) {
   }
   function dot(x,z,color,radius,n=16) {
     const at=(r,i)=>[x+r*Math.cos(i*Math.PI*2/n),z+r*Math.sin(i*Math.PI*2/n)];
-    for (const r of [radius+.021,radius]) {
+    for (const r of [radius+Math.min(.021,radius*.35),radius]) {
       for (let i=0;i<n;i++) triangle(r===radius?color:ivory,[x,z],at(r,i),at(r,i+1));
     }
   }
   const tint=new T.Color();
-  function tile({square,fill,occupied,w,b}) {
+  function tile({square,fill}) {
     const {x,z}=point(square), r=.467;
     tint.set(fill);
     triangle(tint,[x-r,z-r],[x+r,z-r],[x-r,z+r],.93);
     triangle(tint,[x+r,z-r],[x+r,z+r],[x-r,z+r],.93);
-    if (occupied) return;
+  }
+  function pips({square,w,b},focus) {
+    const {x,z}=point(square);
     // One pip per controlling piece, readable from either end of the board.
-    const rows=Math.ceil(w/4)+Math.ceil(b/4), gap=Math.min(.20,.78/rows);
+    const rows=Math.ceil(w/4)+Math.ceil(b/4);
+    const span=Math.max(rows,Math.min(4,Math.max(w,b)));
+    const gap=Math.min(.20,(square===focus ? .46 : .78)/span);
     let rowZ=z-(rows-1)*gap/2;
     for (const [color,total] of [[ink.b,b],[ink.w,w]]) {
       for (let start=0;start<total;start+=4) {
@@ -111,17 +119,23 @@ export function createAttackOverlay(T) {
     group.visible=!!data;
     if (!data) return;
     const {markers,rays,focus,heat}=data;
-    const key=heat ? JSON.stringify([...heat.values()]) : data.svg;
+    const key=heat ? JSON.stringify([[...heat.values()],rays]) : data.svg;
     if (previous && previous.key===key && previous.focus===focus) return;
     previous={key,focus};
     count=0;
-    // Let pieces occlude tiles completely, even at eye level.
-    trace.visible=!heat;
+    // Only the arrows show through tall pieces in a heatmap, never the tiles.
+    trace.geometry=heat ? arrowsOnly : geometry;
+    trace.visible=!heat || rays.length>0;
     behind.opacity=focus ? .55 : .26;
     if (heat) for (const cell of heat.values()) tile(cell);
     if (focus) ring(focus,false,false,true);
     for (const m of markers) if (m.occupied) ring(m.square,m.w,m.b);
-    for (const ray of rays) arrow(ray,focus);
+    const start=count;
+    for (const ray of rays) arrow(ray,focus,heat);
+    if (heat) {
+      arrowsOnly.setDrawRange(start,count-start);
+      for (const cell of heat.values()) if (!cell.occupied) pips(cell,focus);
+    }
     for (const m of markers) {
       if (m.occupied) continue;
       const {x,z}=point(m.square), offset=m.w && m.b ? .093 : 0;
@@ -138,6 +152,7 @@ export function createAttackOverlay(T) {
   }
   function dispose() {
     geometry.dispose();
+    arrowsOnly.dispose();
     material.dispose();
     behind.dispose();
   }

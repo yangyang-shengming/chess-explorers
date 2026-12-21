@@ -7,11 +7,11 @@
   <title>棋盤王國｜棋盤探險隊</title>
   <link rel="stylesheet" href="./realm.css?v=realm-6">
   <link rel="stylesheet" href="./controls.css?v=realm-6">
-  <link rel="stylesheet" href="./heat.css?v=realm-7">
+  <link rel="stylesheet" href="./heat.css?v=realm-8">
   <link rel="stylesheet" href="./tour.css?v=realm-6.1">
   <script type="module">
     if (!location.hash) location.replace('../');
-    else import('./classroom.js?v=realm-7');
+    else import('./classroom.js?v=realm-8');
   </script>
 </head>
 <body data-view="orbit">
@@ -92,7 +92,9 @@
     <div id="walkPanel" hidden>
       <button id="walkCoverage"><i data-icon="coverage"></i>攻擊線與熱點圖</button>
       <div id="location"></div>
-      <div id="map" aria-label="點格子換位置"></div>
+      <div id="map" aria-label="點格子換位置">
+        <svg id="mapArrows" viewBox="0 0 800 800" aria-hidden="true"></svg>
+      </div>
     </div>
     <div id="guide"></div>
   </main>

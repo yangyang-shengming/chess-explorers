@@ -39,7 +39,10 @@ test('每個導覽單元都能獨立進入，實作目標對應真正的控制�
 test('導覽可以真正換手、重播、找出黑兵的控制格，再解開課程題',()=>{
   const steps=boardSteps({first:'flat'});
   const square=s=>s.target.match(/^#flat \[data-square="(\w\d)"\]/)?.[1];
-  const [from,to,attacked,bishop,block]=steps.map(square).filter(Boolean);
+  const squares=group=>steps.filter(s=>s.group===group).map(square).filter(Boolean);
+  const [from,to]=squares('走棋與換手');
+  const [attacked,compare,clear]=squares('攻擊線與將軍');
+  const [bishop,block]=squares('課程與練習');
   const board=new Position();
   board.tap(from);
   assert.ok(board.targets.includes(to));
@@ -53,7 +56,11 @@ test('導覽可以真正換手、重播、找出黑兵的控制格，再解開�
   assert.deepEqual(map.controls.get(attacked).map(p=>p.from).sort(),['d7','f7']);
   const heatStep=steps.findIndex(s=>s.target==='#heat');
   assert.ok(heatStep>steps.findIndex(s=>square(s)===attacked));
-  assert.deepEqual(steps.slice(heatStep+1,heatStep+3).map(s=>s.target),['#filter [data-side="both"]','#lines']);
+  assert.equal(steps[heatStep+1].target,'#filter [data-side="both"]');
+  assert.equal(steps[heatStep+4].target,'#lines');
+  assert.equal(compare,clear);
+  const arrows=heatmap(new Position().chess,'both',compare).rays;
+  assert.deepEqual(arrows.map(r=>r.from).sort(),['b7','b8','d7']);
   const cell=heatmap(new Position().chess,'both',attacked).heat.get(attacked);
   assert.deepEqual([cell.w,cell.b],[0,2]);
   const task=new Position(exercises.find(p=>p.id==='3A'));

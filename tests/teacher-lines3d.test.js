@@ -147,3 +147,46 @@ test('立體熱點圖按格子資料與焦點更新，切回攻擊線還原遮�
   assert.equal(behind.visible,false);
   overlay.dispose();
 });
+
+test('點熱點格只讓射入箭頭透過棋子顯示，保留格色、金框與前景的控制點',()=>{
+  const overlay=createAttackOverlay(T);
+  const [mesh,behind]=overlay.group.children;
+  const {geometry}=mesh, {position}=geometry.attributes;
+  const heat=new Map([
+    ['d4',{square:'d4',w:1,b:1,fill:'#b99bee',occupied:false}],
+    ['d3',{square:'d3',w:1,b:0,fill:'#90ccff',occupied:false}],
+  ]);
+  const data={heat,focus:'d4',svg:'',markers:[],rays:[]};
+  overlay.update(data);
+  const base=geometry.drawRange.count, version=position.version;
+  const show=(from)=>{
+    overlay.update({...data,rays:[
+      {from,to:'d4',type:'r',color:'w'},
+      {from:'c5',to:'d4',type:'p',color:'b'},
+    ]});
+    return position.version;
+  };
+  assert.equal(show('d1'),version+1);
+  assert.ok(behind.visible);
+  const {start,count}=behind.geometry.drawRange;
+  assert.equal(behind.geometry.attributes.position,position);
+  assert.equal(count,2*18);
+  assert.equal(geometry.drawRange.count,base+count);
+  assert.ok(start>0 && start+count<geometry.drawRange.count);
+  const {x,z}=point('d4');
+  let tip=Infinity;
+  for (let i=start;i<start+count;i++) {
+    tip=Math.min(tip,Math.hypot(position.getX(i)-x,position.getZ(i)-z));
+  }
+  assert.ok(tip>.3 && tip<.35);
+  const firstZ=position.getZ(start);
+  assert.equal(show('d1'),version+1);
+  assert.equal(show('d2'),version+2);
+  assert.notEqual(position.getZ(start),firstZ);
+  overlay.update(coverage(example(),'both','d4'));
+  assert.equal(behind.geometry,geometry);
+  overlay.update(data);
+  assert.equal(behind.visible,false);
+  assert.equal(geometry.drawRange.count,base);
+  overlay.dispose();
+});
