@@ -4,9 +4,73 @@ import test from 'node:test';
 import { chessStories, storyTopics } from '../chess-stories.js';
 import { storyTitles } from '../teacher/story-titles.js';
 import { drawStory, findStories, illustration, turnPage, volumes } from '../teacher/volumes.js';
-import { renderHistoryLibrary } from '../teacher/history-library.js';
+import { renderHistoryLibrary, spread, result } from '../teacher/history-library.js';
+import { guessIndex, quizFor } from '../teacher/story-quiz.js';
+import { bendPage } from '../teacher/book-motion.js';
 
 const ids = new Set(chessStories.map(story => story.id));
+
+test('每頁都有三個獨立選項，作答前不顯示解說或標示正解', () => {
+  const prompts = new Set();
+  for (const story of chessStories) {
+    const { prompt, options, correct, explanation } = quizFor(story);
+    assert.match(prompt, /？$/);
+    assert.ok(!prompts.has(prompt));
+    prompts.add(prompt);
+    assert.ok(options.every(choice => choice.trim()));
+    assert.equal(new Set(options).size, 3);
+    assert.ok([0,1,2].includes(correct));
+    const html = spread(story);
+    assert.equal(html.match(/data-guess=/g).length, 3);
+    for (const choice of options) assert.ok(html.includes(choice));
+    assert.ok(explanation && !html.includes(explanation));
+    assert.doesNotMatch(html, /猜對了|答案是|class="solution"/);
+    assert.ok(findStories({ query:prompt }).some(s => s.id === story.id));
+  }
+});
+
+test('不論全班選哪個選項都能看到同一個正解與故事，只有答對才慶祝', () => {
+  for (const story of chessStories) {
+    const {options, correct, explanation} = quizFor(story);
+    for (let i=0; i<3; i++) {
+      const html = result(story,i);
+      assert.equal(html.includes('猜對了'), i === correct);
+      assert.equal(html.includes('你們選了 ' + 'ABC'[i]), i !== correct);
+      assert.ok(html.includes('ABC'[correct] + '</span>' + options[correct]));
+      assert.ok(html.includes(explanation));
+    }
+  }
+  const at = id => chessStories.find(s => s.id === id);
+  assert.match(result(at(19), 1), /猜對了！[\s\S]*沿斜線走一格/);
+  assert.match(result(at(65), 2), /你們選了 C，答案是[\s\S]*黏上魔鬼氈/);
+  assert.match(result(at(69), 2), /猜對了！/);
+});
+
+test('老師能用字母或數字投票，其他鍵不會答題', () => {
+  for (const keys of ['abc','ABC','123']) assert.deepEqual([...keys].map(guessIndex),[0,1,2]);
+  for (const key of ['0','4','Enter','ArrowRight','Escape','a1','']) assert.equal(guessIndex(key),-1);
+});
+
+test('前翻與後翻都以同一條書脊為軸，紙張彎曲不拉伸，落下後攤平', () => {
+  const near = (a,b) => assert.ok(Math.abs(a-b) < 1e-6);
+  for (const [count,w] of [[8,355],[12,561.3]]) {
+    for (const direction of [-1,1]) {
+      for (const p of [0, .2, .5, .84, 1]) {
+        const strips = bendPage(p,count,w,direction);
+        near(strips[0].x,0);
+        near(strips[0].z,0);
+        for (let i=1; i<count; i++) {
+          const a = strips[i-1], b = strips[i];
+          near(Math.hypot(b.x-a.x,b.z-a.z),w/count);
+          if (p===0 || p===1) {
+            near(b.x, direction*(1-2*p)*i*w/count);
+            near(b.z, 0);
+          } else assert.ok(b.z > 0);
+        }
+      }
+    }
+  }
+});
 
 test('入口先上架四本書，單題與指定堂次的網址都能保留目標', () => {
   const landing = renderHistoryLibrary();

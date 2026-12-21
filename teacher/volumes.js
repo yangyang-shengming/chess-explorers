@@ -1,5 +1,6 @@
 import { chessStories, storyTopics } from '../chess-stories.js?v=history-1';
 import { storyTitles } from './story-titles.js?v=library-1';
+import { quizFor } from './story-quiz.js?v=spell-1';
 
 // The leading story in each volume introduces the illustration on its cover.
 const covers = {
@@ -37,7 +38,7 @@ export function findStories({ topic, lesson, query = '' } = {}) {
   return chessStories.filter(s =>
     (!topic || s.topic === topic) && (!lesson || s.lessons.includes(Number(lesson)))
     && (!term || (term.startsWith('#') ? Number(term.slice(1)) === s.id
-      : [s.id, storyTitles[s.id], s.question, s.answer].join(' ').normalize('NFKC').toLowerCase().includes(term))));
+      : [s.id, storyTitles[s.id], s.question, quizFor(s).prompt, s.answer].join(' ').normalize('NFKC').toLowerCase().includes(term))));
 }
 
 export function turnPage(stories, current, direction) {

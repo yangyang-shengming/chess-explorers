@@ -1,0 +1,78 @@
+/* The flight starts on the shelf, with the spine anchored at the left edge
+   of the closed book. Keep all surfaces at their final, readable resolution. */
+.library-shelf.departing {position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.history-library:has(.book-in-motion),.history-projector:has(.book-in-motion) {overflow-x:clip}
+.book-trail {position:absolute;width:0;height:0;pointer-events:none;z-index:-1}
+.book-space.book-in-motion {z-index:2;perspective:max(1850px,190vw);pointer-events:none}
+.spread.unbinding {
+  transform-style:preserve-3d;background:none;box-shadow:none;
+}
+.spread.unbinding.single-leaf {transform-origin:left center}
+.unbinding .folio {
+  backface-visibility:hidden;box-shadow:inset 0 0 21px #ab7c3744,0 3px 0 4px var(--ribbon),
+    0 5px 0 6px #d3a455,0 6px 0 10px var(--dark),0 20px 30px #010310aa
+}
+.flying-cover,.flyleaf {
+  position:absolute;inset:0 0 0 50%;transform-origin:left center;
+  border-radius:1% 4% 4% 1%;backface-visibility:hidden;
+}
+.single-leaf :is(.flying-cover,.flyleaf) {left:0}
+.flying-cover {
+  container-type:inline-size;text-align:center;z-index:5;background:var(--dark);
+  box-shadow:1px 1px 0 2px var(--dark),5px 4px #fbdc98,9px 6px var(--dark),
+    0 15px 30px #120712ab,0 0 46px #ffcd71a6;
+}
+.flying-cover .cover {z-index:1}
+.flying-cover :is(strong,.book-count) {transform:scaleY(var(--fit));transform-origin:top}
+.flying-cover .cover::after {animation:flash-foil .76s ease-out .05s both}
+.flying-cover .book-count {font-weight:700}
+@keyframes flash-foil {to{transform:translateX(110%)}}
+.flyleaf {
+  background:linear-gradient(90deg,#bf945c 0%,#f1deb3 6%,#fff4cf 65%,#f5dfaf 93%,#b68344 100%);
+  box-shadow:8px 8px 10px #36130754;
+}
+.flyleaf::after {content:"";position:absolute;inset:4%;border:3px double #ae782f7d}
+.spine-glow,.magic-dust {position:absolute;inset:0;pointer-events:none;z-index:6}
+.spine-glow {background:radial-gradient(ellipse 43% 69%,#fffdec 1%,#ffe4858f 36%,transparent 87%)}
+.magic-dust i {
+  position:absolute;top:50%;left:50%;width:clamp(10px,1.4vw,23px);aspect-ratio:1;
+  filter:drop-shadow(0 0 4px #f69910);
+}
+.magic-dust i::after {
+  content:"";position:absolute;inset:0;background:radial-gradient(white 20%,#ffdf6f 60%,#fe9222);
+  clip-path:polygon(50% 0,60% 37%,100% 50%,60% 62%,50% 100%,40% 62%,0 50%,40% 37%);
+}
+.magic-dust i:nth-child(3n) {width:7px}
+.magic-dust i:nth-child(4n) {width:12px}
+.solution {position:relative}
+
+/* The previous stationary page stays under the turning leaf. Each strip has
+   two printed faces and shares a perspective camera positioned on the spine. */
+.turn-frame {position:absolute;inset:0;pointer-events:none;color:#392317}
+.turn-frame .resting-page {position:absolute;inset:0 50% 0 0}
+.turn-frame.backward .resting-page {inset:0 0 0 50%}
+.resting-page>.folio {height:100%}
+.turn-frame .history-answer {animation:none}
+.turn-shadow {position:absolute;inset:0;background:linear-gradient(90deg,#5a300914,#643c13ad 50%,#693c091a);border-radius:12px}
+.paper-bend {
+  position:absolute;inset:0 0 0 50%;perspective:max(1700px,165vw);perspective-origin:left center;
+}
+.backward .paper-bend {inset:0 50% 0 0;perspective-origin:right center}
+.single-leaf .paper-bend {inset:0}
+.paper-strip {
+  position:absolute;inset:0 auto 0 0;transform-origin:left center;transform-style:preserve-3d;
+}
+.backward .paper-strip {inset:0 0 0 auto;transform-origin:right center}
+.recto,.verso {
+  position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;
+  background:linear-gradient(180deg,#edd3a1,#fff8e0 12% 88%,#e9c690);color:#392317
+}
+.verso {transform:rotateY(180deg)}
+.paper-strip :is(.folio,.spread) {position:absolute;top:0;bottom:0;min-height:0}
+.paper-strip .spread .folio {position:relative}
+.paper-strip .spread {overflow:hidden}
+.recto::after,.verso::after {
+  content:"";position:absolute;inset:0;background:#4b2107;opacity:0;animation:paper-shade .645s both;
+}
+.verso::after {animation-direction:reverse}
+@keyframes paper-shade {0%,100%{opacity:0}45%{opacity:.27}60%{opacity:.1}}

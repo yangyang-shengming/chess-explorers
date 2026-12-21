@@ -1,12 +1,16 @@
 import { chessStories } from '../chess-stories.js?v=history-1';
 import { icon } from './3d/icons.js?v=realm-7';
 import { storyTitles } from './story-titles.js?v=library-1';
-import { volumes, illustration, findStories, turnPage, drawStory } from './volumes.js?v=library-1';
+import { volumes, illustration, findStories, turnPage, drawStory } from './volumes.js?v=spell-1';
+import { quizFor, letters, guessIndex } from './story-quiz.js?v=spell-1';
+import { bookMotion } from './book-motion.js?v=spell-1';
+import { bookAudio } from './book-audio.js?v=spell-1';
 
 const mediaLabels = { video: '影片', image: '圖片', replay: '棋譜' };
 const glyph = (path) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 const search = glyph('<circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/>');
-const key = glyph('<circle cx="8" cy="8" r="5"/><path d="m12 12 9 9m-4-4 3-3m-6 0 2-2"/>');
+const speaker = enabled => glyph('<path d="M3 9h4l5-4v14l-5-4H3Z"/>' +
+  (enabled ? '<path d="M15 9q3 3 0 6M18 6q6 6 0 12"/>' : '<path d="m16 10 5 5m0-5-5 5"/>'));
 const ornament = '<span class="gilt" aria-hidden="true">✦</span>';
 const volumeFor = story => volumes.find(v => v.id === story.topic);
 
@@ -50,6 +54,7 @@ export function renderHistoryLibrary({ storyId, lesson } = {}) {
         ${button('catalog','找故事',search)}
         ${button('notes','老師筆記',icon('book'),'','hidden')}
         ${button('project','開啟投影',icon('chart'),'','hidden')}
+        ${button('sound','',speaker(true),'sound-button','aria-label="音效" aria-pressed="true" title="關閉音效"')}
         ${button('screen','',icon('expand'),'screen-button','aria-label="全螢幕" title="全螢幕" hidden')}
       </nav>
     </header>
@@ -93,8 +98,9 @@ export function renderHistoryLibrary({ storyId, lesson } = {}) {
   </section>`;
 }
 
-function spread(story) {
+export function spread(story) {
   const volume = volumeFor(story);
+  const { prompt, options } = quizFor(story);
   const { sheet, rows, cols, x, y } = illustration.get(story.id);
   return `<article class="spread" data-topic="${story.topic}">
     <div class="folio illustration-page">
@@ -106,18 +112,30 @@ function spread(story) {
     </div>
     <div class="folio question-page">
       <div class="running-title">${ornament}${volume.name}${ornament}</div>
-      <h2 tabindex="-1" data-history-question>${escapeText(story.question)}</h2>
-      <div class="history-answer" id="history-card-answer" hidden>
-        <p>${escapeText(story.answer)}</p>
+      <h2 tabindex="-1" id="story-prompt" data-history-question>${escapeText(prompt)}</h2>
+      <div class="guesses" role="group" aria-labelledby="story-prompt">
+        ${options.map((option, i) => `<button type="button" class="guess" data-guess="${i}" aria-label="${letters[i]} ${escapeText(option)}" aria-keyshortcuts="${letters[i]} ${i+1}">
+          <span class="guess-letter">${letters[i]}</span><span>${escapeText(option)}</span>
+        </button>`).join('')}
       </div>
-      ${button('reveal','揭曉答案',key,'reveal-button','aria-expanded="false" aria-controls="history-card-answer"')}
+      <div class="history-answer" tabindex="-1" hidden></div>
+      ${button('retry','再猜一次',icon('undo'),'reveal-button','hidden')}
     </div>
   </article>`;
+}
+
+export function result(story, guess) {
+  const { correct, options, explanation } = quizFor(story);
+  const reaction = guess === correct ? '猜對了！' : `你們選了 ${letters[guess]}，答案是`;
+  return `<div class="verdict">${ornament}${reaction}${ornament}</div>
+    <strong class="solution"><span class="guess-letter">${letters[correct]}</span>${escapeText(options[correct])}</strong>
+    <p>${escapeText(explanation)}</p>`;
 }
 
 function teacherNotes(story) {
   const lessons = story.lessons.map(n => `<a href="#lesson-${n}">第 ${n} 堂</a>`).join('、');
   return `<h3>${escapeText(story.question)}</h3>
+    <p>邀請全班比出一、二或三根手指。點選 A、B、C 或按數字鍵 1、2、3 揭曉故事，按 ←、→ 翻頁。</p>
     <p>${lessons}</p><p>${escapeText(story.activity)}</p>
     <p class="art-note">書頁插畫用來引導猜題。介紹史實或示範走法時，請搭配原始資料或棋盤圖解。</p>
     ${story.media.length ? `<h3>投影素材</h3>${externalLinks(story.media, true)}` : ''}
@@ -138,6 +156,9 @@ export function startHistoryLibrary(root, { renderVisual, activateVisual } = {})
   const lesson = get('[data-history-lesson]');
   const query = get('[data-history-query]');
   const index = get('[data-history-items]');
+  const sound = action('sound');
+  const audio = bookAudio();
+  const motion = bookMotion(display);
   let current;
   let chapters;
   let matches;
@@ -153,37 +174,46 @@ export function startHistoryLibrary(root, { renderVisual, activateVisual } = {})
     root.classList.toggle('reading', !on);
   }
 
-  function showAnswer(open) {
+  function showAnswer(guess) {
+    motion.finish();
+    const open = guess !== undefined;
     const answer = get('.history-answer');
-    const reveal = action('reveal');
     const visual = get('[data-history-visual]');
     disposeVisual?.();
     disposeVisual = undefined;
+    get('.guesses').hidden = open;
     answer.hidden = !open;
+    action('retry').hidden = !open;
     get('.spread').classList.toggle('revealed', open);
-    reveal.innerHTML = open ? icon('eye') + '收起答案' : key + '揭曉答案';
-    reveal.setAttribute('aria-expanded', String(open));
+    answer.innerHTML = open ? result(current, guess) : '';
     visual.innerHTML = open ? renderVisual?.(current) ?? '' : '';
     get('figure').hidden = !!visual.children.length;
     if (visual.children.length) disposeVisual = activateVisual?.(visual, current);
     if (open && projector.open && current.media.length) {
       answer.insertAdjacentHTML('beforeend', externalLinks(current.media, true));
-    } else answer.querySelector('ul')?.remove();
-    if (open && answer.getBoundingClientRect().bottom > window.innerHeight) {
-      answer.scrollIntoView({block:'nearest'});
+    }
+    if (open) {
+      answer.focus({preventScroll:true});
+      audio.play(guess === quizFor(current).correct ? 'correct' : 'discover');
+      motion.reveal(answer);
+      if (answer.getBoundingClientRect().top < 0 || answer.getBoundingClientRect().bottom > window.innerHeight) {
+        answer.scrollIntoView({block:'center'});
+      }
     }
   }
 
   function read(story, collection, { initial = false, backward = false } = {}) {
+    motion.finish();
     disposeVisual?.();
     disposeVisual = undefined;
     const entering = !current;
+    const previous = display.firstElementChild;
+    const source = entering && !initial && get(`[data-volume="${story.topic}"]`);
+    const origin = source && source.querySelector('.binding').getBoundingClientRect();
     current = story;
     chapters = collection;
     browsing(false);
     display.innerHTML = spread(story);
-    display.dataset.motion = entering ? 'open' : 'turn';
-    display.toggleAttribute('data-backward', backward);
     const question = get('[data-history-question]');
     get('h1').removeAttribute('data-route-title');
     question.setAttribute('data-route-title', '');
@@ -198,6 +228,11 @@ export function startHistoryLibrary(root, { renderVisual, activateVisual } = {})
     }
     if (projector.open) projector.scrollTop = 0;
     else scrollToTop();
+    if (!initial) {
+      audio.play(entering ? 'open' : 'turn');
+      if (entering) motion.open(source, origin, shelf);
+      else motion.turn(previous, backward);
+    }
   }
 
   function scrollToTop() {
@@ -206,6 +241,7 @@ export function startHistoryLibrary(root, { renderVisual, activateVisual } = {})
   }
 
   function shelve() {
+    motion.finish();
     // Reuse the shelf's history entry instead of accumulating duplicate hashes.
     if (window.history.state?.fromShelf && !document.fullscreenElement) {
       window.history.back();
@@ -228,7 +264,7 @@ export function startHistoryLibrary(root, { renderVisual, activateVisual } = {})
     matches = findStories({topic:topic.value,lesson:lesson.value,query:query.value});
     index.innerHTML = matches.map(s => `<li><button type="button" data-history-story="${s.id}"
       ${s===current ? 'aria-current="true"' : ''}><span>${String(s.id).padStart(2,'0')}</span>
-      <span><strong>${escapeText(storyTitles[s.id])}</strong>${escapeText(s.question)}</span></button></li>`).join('');
+      <span><strong>${escapeText(storyTitles[s.id])}</strong>${escapeText(quizFor(s).prompt)}</span></button></li>`).join('');
     get('[data-history-count]').textContent = matches.length ? `${matches.length} 則故事` : '找不到故事';
     action('pick').disabled = matches.length === 0;
     index.scrollTop = 0;
@@ -253,19 +289,28 @@ export function startHistoryLibrary(root, { renderVisual, activateVisual } = {})
   // Move one live spread into the dialog so the interactive board and
   // the filtered reading order are identical in both views.
   function project() {
-    showAnswer(false);
+    showAnswer();
     projector.append(reader);
+    action('project-close').before(sound);
     action('project-close').hidden = false;
     projector.showModal();
-    action('reveal').focus({preventScroll:true});
+    get('[data-history-question]').focus({preventScroll:true});
   }
 
   function endProjection() {
     if (projector.open) return;
     action('project-close').hidden = true;
+    action('screen').before(sound);
     catalog.before(reader);
-    showAnswer(false);
+    showAnswer();
     action('project').focus();
+  }
+
+  function syncSound() {
+    sound.hidden = !audio.available;
+    sound.setAttribute('aria-pressed',String(audio.enabled));
+    sound.title = audio.enabled ? '關閉音效' : '開啟音效';
+    sound.innerHTML = speaker(audio.enabled);
   }
 
   function syncScreen() {
@@ -281,6 +326,15 @@ export function startHistoryLibrary(root, { renderVisual, activateVisual } = {})
     const button = event.target.closest('button');
     if (!button) {
       if (event.target.closest('.history-direct-link')) notes.close();
+      return;
+    }
+    if (button === sound) {
+      audio.toggle();
+      syncSound();
+      return;
+    }
+    if (button.hasAttribute('data-guess')) {
+      if (!get('.guesses').hidden) showAnswer(Number(button.dataset.guess));
       return;
     }
     if (!current) returnTo = button.closest('dialog') ? action('catalog') : button;
@@ -308,7 +362,11 @@ export function startHistoryLibrary(root, { renderVisual, activateVisual } = {})
         break;
       case 'project': project(); break;
       case 'project-close': projector.close(); break;
-      case 'reveal': showAnswer(get('.history-answer').hidden); break;
+      case 'retry':
+        showAnswer();
+        get('[data-history-question]').focus({preventScroll:true});
+        get('.guesses').scrollIntoView({block:'nearest'});
+        break;
       case 'previous': read(turnPage(chapters, current, -1), chapters, { backward:true }); break;
       case 'next': read(turnPage(chapters, current, 1), chapters); break;
       case 'draw': read(drawStory(chapters, current), chapters); break;
@@ -319,7 +377,13 @@ export function startHistoryLibrary(root, { renderVisual, activateVisual } = {})
   }
 
   function onKey(event) {
-    if (!current || notes.open || catalog.open || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!current || notes.open || catalog.open || event.altKey || event.ctrlKey || event.metaKey || event.isComposing || event.repeat) return;
+    const guess = guessIndex(event.key);
+    if (guess >= 0 && !get('.guesses').hidden) {
+      event.preventDefault();
+      showAnswer(guess);
+      return;
+    }
     const name = {ArrowLeft:'previous', ArrowRight:'next'}[event.key];
     if (name) { event.preventDefault(); action(name).click(); }
     if (event.key === 'Escape' && !projector.open && !document.fullscreenElement) shelve();
@@ -331,12 +395,15 @@ export function startHistoryLibrary(root, { renderVisual, activateVisual } = {})
   projector.addEventListener('close', endProjection);
   catalog.addEventListener('input', updateCatalog);
   syncScreen();
+  syncSound();
   const requested = chessStories.find(s => s.id === Number(root.dataset.storyId));
   if (requested) {
     topic.value = requested.topic;
     read(requested, volumeFor(requested).stories, { initial:true });
   } else if (lesson.value) openCatalog();
   return () => {
+    motion.finish();
+    audio.close();
     root.removeEventListener('click', onClick);
     document.removeEventListener('keydown', onKey);
     document.removeEventListener('fullscreenchange', syncScreen);
