@@ -371,7 +371,7 @@ export function createMusic() {
     requested=0;
     freeze();
   }
-  async function play(level) {
+  async function play(level,{restart=false,delay=0}={}) {
     const Audio = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (dead || !Audio || !Number.isInteger(level) || level<1 || level>scores.length) return false;
     requested=level;
@@ -384,10 +384,10 @@ export function createMusic() {
       if (request!==revision) return !!requested;
       if (ctx.state!=='running') { pause(); return false; }
       studio ??= makeStudio(ctx);
-      if (track?.level!==level) {
+      if (restart || track?.level!==level) {
         track?.fade();
         const section = orchestra(ctx,studio,level>=10 ? .8 : 1);
-        track = { ...arrange(level,section),level,index:0,next:ctx.currentTime+.048 };
+        track = { ...arrange(level,section),level,index:0,next:ctx.currentTime+.048+delay };
       }
       pump();
       ticker ??= setInterval(pump,90);

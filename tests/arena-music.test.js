@@ -148,6 +148,28 @@ test('visibility, sounds, switching under load, mute and disposal follow playbac
   assert.equal(await music.play(2),false);
 });
 
+test('replaying the awakening restarts the score after the cue with only one scheduler',async t=>{
+  const {contexts,timers}=soundstage(t);
+  const music=createMusic();
+  for(let i=0;i<3;i++){
+    assert.equal(await music.play(11,{restart:true,delay:.69}),true);
+    assert.equal(timers.size,1);
+    const ctx=contexts[0];
+    const before=ctx.starts.length;
+    ctx.advance(.4);
+    assert.equal(ctx.starts.length,before);
+    ctx.advance(.2);
+    const opening=ctx.starts.slice(before);
+    assert.ok(opening.length);
+    assert.ok(opening[0][0]>ctx.currentTime);
+    if(i===0)ctx.opening=opening.map(p=>p[1]);
+    else assert.deepEqual(opening.map(p=>p[1]),ctx.opening);
+    ctx.advance(.31);
+  }
+  music.destroy();
+  assert.equal(timers.size,0);
+});
+
 test('lack of Web Audio or denied autoplay leaves the board usable',async t=>{
   const music=createMusic();
   assert.equal(await music.play(1),false);

@@ -96,3 +96,41 @@ dialog:has(.reveal) .continue-story{justify-content:center;color:#ffe0ac}
   .reveal small{margin-top:8px}
   .reveal .earned{padding-top:6px}
 }
+
+/* The preview link has its own stage. No switches appear in student menus. */
+[data-preview] #top a{color:#ffedbf;text-decoration:none}
+[data-preview] .cue-square{z-index:1;box-shadow:0 0 15px 4px #fbb141,inset 0 0 0 .6cqw white;background:#ffc94c;outline:2px solid #ffdf75}
+[data-preview] .brand small{text-align:left;letter-spacing:.1em;font-size:13px;font-weight:600}
+body[data-mode=preview] #world canvas{opacity:.95}
+body[data-mode=preview] #world:after{
+  background:linear-gradient(90deg,#100a1af5,#1d0d17c4 30%,transparent 68%),linear-gradient(#110410bc,transparent 20%,transparent 72%,#10061ac9)
+}
+.preview-stage{display:flex;align-items:center;min-height:calc(100svh - var(--top));padding:5svh calc(var(--inset) + 2vw) 9svh}
+.preview-copy{text-shadow:0 2px 10px #200610}
+.preview-copy h1{margin:.08em 0 .16em -.03em;text-shadow:none}
+.preview-copy p{font:700 clamp(18px,1.7vw,32px)/1.6 var(--serif);color:#fff5dc;margin-left:-.4em}
+.preview-copy .play{margin:clamp(24px,5svh,60px) 0 18px}
+.preview-copy .cue{color:#ffdebe;font-size:clamp(14px,1.1vw,20px);font-weight:600}
+.last-move{display:flex;align-items:center;gap:.6em;color:#ffe3a6;margin-top:clamp(16px,4svh,36px);font-size:clamp(16px,1.25vw,23px);min-height:44px}
+.last-move:hover{color:white;text-shadow:0 0 12px #ff8a46}
+[data-preview] .end-buttons [data-do=preview]{color:#ffeaaf}
+[data-preview] .end-buttons [data-do=music]{color:#ebd8ff}
+@media(max-width:820px), (max-aspect-ratio:4/5){
+  [data-preview] #top nav .btn:not(#music){width:auto;padding:0 .8em;min-height:40px}
+  [data-preview] #top nav [data-do=home] .icon{display:none}
+  body[data-mode=preview] #world:after{background:linear-gradient(#150617ba,transparent 21%,#1206181a 36%,#11091adb 57%,#0f0819fc 88%)}
+  body[data-mode=preview] #scenes img{height:max(63svh,335px);object-position:89% top;inset:0 0 auto}
+  .preview-stage{align-items:end;padding:clamp(170px,31svh,400px) var(--inset) 5svh}
+  .preview-copy{width:100%}
+  .preview-copy h1{font-size:clamp(44px,12vw,70px)}
+  .preview-copy .play{width:min(100%,360px);margin:24px 0 16px}
+  .last-move{margin-top:14px}
+}
+@media(max-width:400px){
+  [data-preview] #top nav{gap:4px}
+  [data-preview] #top nav .btn:not(#music){padding:0 .55em;font-size:13px}
+  [data-preview] #top .brand{font-size:15px;letter-spacing:0}
+  [data-preview] #top .brand small{font-size:10px;letter-spacing:0}
+  [data-preview] .end-buttons{gap:6px}
+  [data-preview] .end-buttons button{padding:.55em .25em;font-size:14px}
+}

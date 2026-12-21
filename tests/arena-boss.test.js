@@ -4,6 +4,27 @@ import {statSync} from 'node:fs';
 import {newDuel, playMove, undoTurn, retryFrom} from '../arena/duel.js';
 import {bossWin, strengthLeft, awakenedKing, reveal, phasePicker} from '../arena/boss.js';
 import {createParty} from '../arena/companions.js';
+import {previewStorage,finalMove,previewPage} from '../arena/preview.js';
+
+test('the developer shortcut and manual final move lead to the same checkmate in an isolated party',()=>{
+  const sandbox=previewStorage();
+  const party=createParty(sandbox,[]);
+  assert.equal(party.has(10),false);
+  for(const input of ['Qxf7#',{from:'h5',to:'f7'}]){
+    const duel=finalMove();
+    assert.equal(duel.end,null);
+    assert.equal(duel.game.turn(),duel.player);
+    playMove(duel,input);
+    assert.equal(duel.game.isCheckmate(),true);
+    assert.equal(bossWin(duel),true);
+    party.enlist(duel);
+  }
+  assert.equal(createParty(sandbox,[]).has(10),true);
+  assert.equal(createParty(previewStorage(),[]).has(10),false);
+  assert.match(previewPage(),/播放覺醒動畫/);
+  assert.match(reveal(true,party,true),/不影響正式存檔/);
+  assert.doesNotMatch(reveal(true,party),/開發者模式/);
+});
 
 test('the life meter follows captured enemies, undo, and checkmate in either phase',()=>{
   for (const awakened of [false,true]){
