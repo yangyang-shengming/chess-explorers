@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMusic, trackNames } from '../arena/music.js';
+import { createMusic, trackNames, cinematicTiming } from '../arena/music.js';
 
 // Record the score through the public Web Audio boundary without speakers.
 function soundstage(t) {
@@ -168,6 +168,70 @@ test('replaying the awakening restarts the score after the cue with only one sch
   }
   music.destroy();
   assert.equal(timers.size,0);
+});
+
+const premiere={restart:true,cinematic:true};
+const startsAt=(ctx,time,key)=>ctx.starts.some(([at,hz])=>
+  Math.abs(at-time)<.001 && Math.abs(hz-440*2**((key-69)/12))<.001);
+
+test('victory cadence, silence, two heartbeats, downbeat, rising bells and crown share one clock',async t=>{
+  const {contexts,timers}=soundstage(t);
+  const music=createMusic();
+  assert.ok(await music.play(11,premiere));
+  const ctx=contexts[0];
+  const {blackout,summoning,refill,charged,ready}=cinematicTiming;
+  while(ctx.currentTime<ready+1){
+    ctx.advance(.09);
+    assert.ok(ctx.active.size<65);
+    assert.equal(timers.size,1);
+  }
+  assert.ok(startsAt(ctx,.24,64)); // E natural in the C-major victory
+  assert.ok(startsAt(ctx,1.84,84));
+  assert.ok(!ctx.starts.some(([at])=>at>=blackout && at<3.35));
+  assert.ok(startsAt(ctx,3.36,43));
+  assert.ok(startsAt(ctx,3.99,43));
+  assert.ok(startsAt(ctx,summoning,36)); // first bass of the unmodified score
+  const bells=ctx.starts.filter(([at,hz])=>at>=refill && at<charged && hz>800);
+  assert.ok(bells.length>=3);
+  assert.ok(startsAt(ctx,charged,44));
+  assert.ok(startsAt(ctx,charged+.144,92));
+  music.destroy();
+});
+
+test('a hidden or muted reveal resumes in phase, and skip drops even future crown cues',async t=>{
+  const {contexts,timers,hide}=soundstage(t);
+  const music=createMusic();
+  hide(true);
+  assert.ok(await music.play(11,premiere));
+  assert.equal(contexts.length,0);
+  hide(false);
+  await Promise.resolve();
+  const ctx=contexts[0];
+  assert.ok(startsAt(ctx,.04,55));
+  ctx.advance(.2);
+  hide(true);
+  ctx.advance(5);
+  hide(false);
+  await Promise.resolve();
+  assert.equal(ctx.currentTime,.2);
+  assert.equal(timers.size,1);
+  music.pause();
+  ctx.starts=[];
+  await music.play(11,{...premiere,elapsedSeconds:3.15});
+  assert.ok(startsAt(ctx,.41,43));
+  assert.ok(!startsAt(ctx,.24,55));
+  for(let i=0;i<30;i++)ctx.advance(.09);
+  assert.ok(startsAt(ctx,1.65,36));
+  const old=[...ctx.active];
+  ctx.starts=[];
+  const skip=ctx.currentTime;
+  await music.play(11,{restart:true});
+  assert.ok(startsAt(ctx,skip+.048,36));
+  for(let i=0;i<60;i++)ctx.advance(.09);
+  assert.ok(old.every(source=>!ctx.active.has(source)));
+  assert.ok(!startsAt(ctx,6.45,44));
+  assert.equal(timers.size,1);
+  music.destroy();
 });
 
 test('lack of Web Audio or denied autoplay leaves the board usable',async t=>{

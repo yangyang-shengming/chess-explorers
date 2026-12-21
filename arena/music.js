@@ -231,7 +231,68 @@ function orchestra(ctx, studio, volume) {
   return {note,drum,noiseHit,fade};
 }
 
-function arrange(level, orchestra) {
+// A one-shot introduction over the same orchestra as the second battle.
+// Use the normal lookahead clock so skipping/replaying drops all future cues.
+export const cinematicTiming={blackout:2.75,summoning:4.6,refill:5.2,charged:9.4,ready:10.6};
+function awakeningCues({note, drum, noiseHit}, beat) {
+  const cues=[];
+  const cue=(time,play)=>cues.push({time,play});
+  const {blackout,summoning,refill,charged}=cinematicTiming;
+
+  // A complete major cadence before the false ending. Stop the sustained
+  // chord just before the screen goes black, then leave room for silence.
+  for(const [time,key,length] of [
+    [.04,67,.16],[.24,72,.24],[.54,72,.12],[.69,76,.13],
+    [.84,79,.32],[1.24,74,.23],[1.54,76,.12],[1.69,79,.13],[1.84,84,.82],
+  ]){
+    cue(time,at=>{
+      note('horn',key-12,at,length,1.38);
+      note('harp',key,at,length,.95);
+    });
+  }
+  for(const [time,bass,third,fifth,length] of [
+    [.24,48,64,67,.9],[1.24,43,59,62,.5],[1.84,48,64,67,.82],
+  ]){
+    cue(time,at=>{
+      drum('d',at,.94);
+      drum('s',at,1.08);
+      note('bass',bass,at,length);
+      note('strings',third,at,length,.81);
+      note('strings',fifth,at,length,.87);
+    });
+  }
+  for(const [time,weight] of [[blackout+.6,.77],[blackout+1.23,1.04]]){
+    cue(time,at=>{
+      drum('D',at,weight);
+      drum('d',at+.145,weight*.83);
+      note('bass',43,at+.01,.058,weight*.75);
+    });
+  }
+
+  // The score already strikes a low drum on its downbeat. Add a metallic
+  // crash, then climb through the first three chords (Cm, Db, Ab).
+  cue(summoning,at=>{
+    noiseHit(at,1160,.23,.79);
+    note('hammer',48,at,.34,1.35);
+    note('glass',72,at,.72,1.2);
+  });
+  const pickup=Math.ceil((refill-summoning)/beat);
+  for(const [i,key] of [60,63,67,68,73,77,80,84,87,92].entries()){
+    cue(summoning+(pickup+2*i)*beat,at=>{
+      note('glass',key,at,.21,.74+.052*i);
+    });
+  }
+  cue(charged,at=>{
+    drum('D',at,1.19);
+    note('organ',44,at,.32,1.04);
+    for(const [i,key] of [68,75,84,92].entries()){
+      note('glass',key,at+i*.048,.30,1.35-i*.12);
+    }
+  });
+  return cues.sort((a,b)=>a.time-b.time);
+}
+
+function arrange(level, orchestra, cinematic) {
   const {tonic,scale,bpm,roots,melody,figure,rhythm,voices} = scores[level-1];
   const [lead,accent,pad] = voices;
   const lines = melody.split(' ');
@@ -269,6 +330,9 @@ function arrange(level, orchestra) {
       if (boss) note('organ',pitch(root)-24,at,length*.58,.81);
     }
 
+    // Leave the last quarter note of the third bar to the crown strike.
+    // On later loops, restore the usual choir and percussion.
+    if(cinematic && index>=22 && index<24)return;
     const line = lines[phrase];
     if (!bridge && /[0-9]/.test(line[pulse])) {
       let count = 1;
@@ -347,11 +411,16 @@ function arrange(level, orchestra) {
 }
 
 export function createMusic() {
-  let ctx, studio, track, ticker;
+  let ctx, studio, track, ticker, pending;
   let requested=0, revision=0, dead=false;
   const page = globalThis.document;
   function pump() {
     const now = ctx.currentTime;
+    while (track.cues?.length && track.origin + track.cues[0].time < now+.26) {
+      const {time,play}=track.cues.shift();
+      const at=track.origin+time;
+      if(at>=now-.08)play(Math.max(at,now));
+    }
     // A stalled UI should not send every missed note to the speaker at once.
     if (track.next < now) track.next = now+.015;
     while (track.next < now+.26) {
@@ -369,12 +438,15 @@ export function createMusic() {
   }
   function pause() {
     requested=0;
+    pending=undefined;
     freeze();
   }
-  async function play(level,{restart=false,delay=0}={}) {
+  async function play(level,options={}) {
+    const {restart=false,delay=0,cinematic=false,elapsedSeconds=0}=options;
     const Audio = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (dead || !Audio || !Number.isInteger(level) || level<1 || level>scores.length) return false;
     requested=level;
+    pending=options;
     if (page?.hidden) return true;
     const request = ++revision;
     try {
@@ -383,11 +455,19 @@ export function createMusic() {
       if (ctx.state!=='running' || !ticker) await ctx.resume();
       if (request!==revision) return !!requested;
       if (ctx.state!=='running') { pause(); return false; }
+      pending=undefined;
       studio ??= makeStudio(ctx);
       if (restart || track?.level!==level) {
         track?.fade();
         const section = orchestra(ctx,studio,level>=10 ? .8 : 1);
-        track = { ...arrange(level,section),level,index:0,next:ctx.currentTime+.048+delay };
+        const reveal=level===11 && cinematic;
+        track = { ...arrange(level,section,reveal),level,index:0,next:ctx.currentTime+.048+delay };
+        if(reveal){
+          track.origin=ctx.currentTime-elapsedSeconds;
+          track.cues=awakeningCues(section,track.beat);
+          track.index=Math.max(0,Math.ceil((elapsedSeconds-cinematicTiming.summoning)/track.beat));
+          track.next=track.origin+cinematicTiming.summoning+track.index*track.beat;
+        }
       }
       pump();
       ticker ??= setInterval(pump,90);
@@ -404,7 +484,7 @@ export function createMusic() {
   }
   function visibility() {
     if (page.hidden) freeze();
-    else if (requested) void play(requested);
+    else if (requested) void play(requested,pending);
   }
   page?.addEventListener('visibilitychange',visibility);
   function destroy() {

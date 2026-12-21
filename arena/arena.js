@@ -1,6 +1,7 @@
 import {Chess} from '../vendor/chess.js';
 import {levels,levelOf,names,num,side} from './levels.js?v=5';
-import {createMusic,trackNames} from './music.js?v=6';
+import {createMusic,trackNames} from './music.js?v=7';
+import {runAwakening} from './cinema.js?v=1';
 import {icon,scenery} from './art.js?v=5';
 import {newDuel,playMove,undoTurn,canUndo,remember,validEntry,unpack,outcome,mistake,retryFrom} from './duel.js?v=5';
 import {chooseMove,stopEngine} from './engine.js?v=5';
@@ -13,7 +14,7 @@ import {createParty,adviceFrom,feat,companionName,pinMessage} from './companions
 import {today,journal,partyPage} from './journal.js?v=5';
 import {dawn,entrance,acknowledge,legend,epilogue,runOpening,examplePage,demonstrate} from './prologue.js?v=5';
 import {flatArt} from './figures.js';
-import {awakenedKing,bossWin,bossBar,updateBossBar,phasePicker,reveal} from './boss.js?v=2';
+import {awakenedKing,bossWin,bossBar,updateBossBar,phasePicker,reveal} from './boss.js?v=3';
 import {previewStorage,previewPage,finalMove} from './preview.js?v=1';
 
 const $=s=>document.querySelector(s);
@@ -26,7 +27,7 @@ const initial=levelOf(Number(params.get('level')));
 let shelf=[],level=initial.id,colour='w',mode='lobby',duel,selected,notice='',thinking=false;
 let muted=false,playing=false,soundRequest=0,work,review,toastTimer,flip=false,promotion;
 let storage,challenge,background,unavailable=false,animation=0,skillMoment='',partnerLine='';
-let closeOpening,guided=false,trial=false,previewFen;
+let closeOpening,guided=false,trial=false,previewFen,film;
 try {
   storage=developer?previewStorage():localStorage;
   muted=storage.getItem('chess-odyssey:mute')==='1';
@@ -65,20 +66,24 @@ const button=(key,title,glyph='',cls='',disabled=false)=>`<button data-do="${key
 const tool=(key,label,glyph,disabled=false)=>`<button class="tool" data-do="${key}" aria-label="${label}" title="${label}" ${disabled?'disabled':''}>${icon(glyph)}</button>`;
 const portrait=(id,awake=false)=>`<img class="portrait" alt="" src="art/face-${awake?'awakened':levelOf(id).art}.webp">`;
 function dialog(title,body){
+  if(film){
+    endFilm();
+    if(playing)sound();
+  }
   modal.innerHTML=`<div class="modal-head"><h2 id="dialog-title">${title}</h2>${tool('dismiss','關閉','close')}</div>${body}`;
   if(!modal.open)modal.showModal();
   modal.scrollTop=0;
 }
 function musicArt(){
   if(mode==='prologue')return 1;
-  if(secondForm||(modal.open&&modal.querySelector('.reveal')))return 11;
+  if(secondForm||film)return 11;
   return levelOf(level).art;
 }
 function soundButton(){
   const title=playing?trackNames[musicArt()-1]:'開啟音樂';
   for(const control of document.querySelectorAll('[data-do=music]')){
     control.setAttribute('aria-pressed',String(playing));
-    control.setAttribute('aria-label',playing?'關閉音樂 · '+title:'開啟音樂');
+    control.setAttribute('aria-label',playing?(film&&!film.ready?'關閉音樂':'關閉音樂 · '+title):'開啟音樂');
     control.innerHTML=icon(playing?'sound':'mute')+'<span>'+title+'</span>';
   }
 }
@@ -98,7 +103,8 @@ function toggleMusic(){
   if(muted){
     soundRequest++;
     playing=false;audio.pause();soundButton();
-  } else sound();
+  } else if(film&&!film.ready)sound(null,{restart:true,cinematic:true,elapsedSeconds:film.elapsed()});
+  else sound(null,film?{restart:true}:undefined);
 }
 function header(){
   document.body.dataset.mode=mode;
@@ -135,6 +141,7 @@ function header(){
   soundButton();
 }
 function stop(){
+  endFilm();
   closeOpening?.();closeOpening=null;
   work?.abort();
   background?.abort();
@@ -236,6 +243,7 @@ function help(){
 }
 function start(game){
   if(game.awakened&&!party.has(10))return toast('先在正式對戰中打贏第 10 級。');
+  if(game.level===10&&!game.awakened)preloadFinale();
   stop();
   if(!trial)guided=false;
   duel=game;level=duel.level;mode='play';
@@ -415,23 +423,32 @@ function award(){
   autoReview();
   return won;
 }
+function preloadFinale(){
+  for(const art of ['dawn','awakened'])new Image().src='art/'+art+'.webp';
+}
+function endFilm(){
+  if(!film)return;
+  film.stop();
+  film=null;
+  modal.replaceChildren();
+}
 function showAwakening(won){
-  const replay=modal.open;
-  const controls=developer
-    ?button('preview','重播動畫','undo')+button('music','開啟音樂','mute')
-    :button('review','AI 覆盤','chart')+button('home','稍後再戰','home');
-  dialog(won||developer?'第十關通關！':'再次擊敗終極魔王！',reveal(won,party,developer)+
-    '<div class="end-buttons">'+controls+'</div>'+(developer?'':nextStory()));
-  // Align the first downbeat with the new purple bar, even on repeat plays.
+  endFilm();
+  const controls=developer?button('preview','重播動畫','undo')+button('backPreview','回試播','left'):
+    button('review','AI 覆盤','chart')+button('home','稍後再戰','home')+nextStory();
+  modal.innerHTML=reveal(won,party,developer,controls);
+  if(!modal.open)modal.showModal();
+  modal.scrollTop=0;
+  film=runAwakening(modal.querySelector('.reveal'),soundButton);
   soundButton();
-  sound('awaken',{restart:true,delay:.69});
-  if(replay)modal.querySelector('[data-do=preview]')?.focus({preventScroll:true});
+  sound(null,{restart:true,cinematic:true});
 }
 modal.addEventListener('close',()=>{
-  if(modal.open||!modal.querySelector('.reveal'))return;
+  if(modal.open||!film)return;
+  endFilm();
   if(mode==='preview'){
     soundRequest++;audio.pause();playing=false;
-  }else if(mode==='play'&&!secondForm&&duel.end&&playing)sound();
+  }else if(mode==='play'&&!secondForm&&duel.end&&!muted)sound();
 });
 function finish(won){
   const {end,records}=duel;
@@ -710,6 +727,12 @@ function selectRival(id,awake=false){
   sound(secondForm?'awaken':'select');
 }
 const actions={
+  skipReveal:()=>{
+    if(!film||film.ready)return;
+    film.skip();
+    sound(null,{restart:true});
+  },
+  backPreview:()=>previewHome(),
   preview:()=>{
     if(!developer)return;
     if(!modal.open){
@@ -854,7 +877,7 @@ const firstPage=entrance(params,storage);
 if(developer){
   document.title='魔王覺醒試播｜棋境遠征';
   document.body.dataset.preview='';
-  new Image().src='art/awakened.webp';
+  preloadFinale();
   previewHome();
 }else if(firstPage==='daily'){
   const day=today();
