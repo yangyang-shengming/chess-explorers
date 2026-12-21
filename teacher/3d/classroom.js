@@ -9,6 +9,7 @@ import {lookouts} from './lookouts.js?v=realm-5.4';
 import {coverage,heatmap,heatLegend,pawnReach} from './coverage.js?v=realm-8';
 import {demonstrations,titles} from './demonstrations.js?v=realm-5';
 import {pawnLessons,pawnMistake,captions} from './field.js?v=realm-5.1';
+import {pawnStrike} from './motion.js?v=realm-9';
 
 const $ = selector => document.querySelector(selector);
 const all = selector => document.querySelectorAll(selector);
@@ -518,8 +519,8 @@ function onFilm(frame,paused=false) {
   const [headline,explain]=captions(frame);
   let title=headline,sub=who(player)+'　'+frame.from+' → '+frame.to;
   if (victim) {
-    if (type==='p' && t>.32 && !frame.enPassant) title='斜刺'+frame.flank+'前方';
-    sub=t<.14?who(victim)+'視角':t<.28?who(player)+'視角':who(player)+'  ×  '+who(victim);
+    if (type==='p' && t>=pawnStrike && !frame.enPassant) title='斜刺'+frame.flank+'前方';
+    sub=who(player)+'  ×  '+who(victim);
   } else if (frame.sprint) {
     const midway=frame.from[0]+((Number(frame.from[1])+Number(frame.to[1]))/2);
     sub=who(player)+'　'+frame.from+' → '+midway+' → '+frame.to;
@@ -529,7 +530,7 @@ function onFilm(frame,paused=false) {
   if ($('#filmTitle strong').textContent!==title) $('#filmTitle strong').textContent=title;
   const label=paused?'繼續':'暫停';
   if ($('#pauseFilm').textContent!==label) $('#pauseFilm').textContent=label;
-  $('#filmTrack').style.transform='scaleX('+t+')';
+  $('#filmTrack').style.transform='scaleX('+frame.played+')';
 }
 $('#pauseFilm').onclick=()=>world?.pause();
 $('#skipFilm').onclick=()=>world?.skip();
@@ -655,7 +656,7 @@ if (params.get('tour')==='1' && !demo) {
 }
 async function ensureWorld() {
   try {
-    const {createWorld}=await import('./world.js?v=realm-8');
+    const {createWorld}=await import('./world.js?v=realm-9');
     // During the camera lesson a drag may end as a tap. Keep the demo position intact.
     const pick=square=>{if (!tourHash) tap(square)};
     world=await createWorld($('#world'),$('#stage'),pick,onWalk,problem,onFilm);

@@ -1,4 +1,5 @@
 import {clamp} from './camera.js?v=realm-1';
+import {duelStart,pawnStrike} from './motion.js?v=realm-9';
 
 const mix=(a,b,u)=>a+(b-a)*u;
 function step(t,a,b) {
@@ -12,27 +13,29 @@ export function duelShot(frame,aspect) {
   const {a,target:b,t,length,player,victim,type}=frame;
   const dx=(b.x-a.x)/length,dz=(b.z-a.z)/length;
   const portrait=Math.min(1,aspect/.95);
-  if (t<.28) {
-    const reverse=t<.14, subject=reverse?player:victim;
+  if (t<duelStart) {
+    const cut=duelStart/2;
+    const reverse=t<cut, subject=reverse?player:victim;
     const origin=reverse?a:b;
     const direction=reverse?1:-1;
-    const u=step(reverse?t:t-.14,0,.14);
+    const u=step(reverse?t:t-cut,0,cut);
     const eyes=subject.userData.eyeHeight??.75;
     const depth=subject.userData.eyeDepth??.22;
-    const distance=mix(.98,.59,u)/portrait;
-    const sceneHeight=eyes+mix(-.075,.012,u);
+    // A shorter camera move keeps the quick eye-level cuts readable.
+    const distance=mix(.83,.68,u)/portrait;
+    const sceneHeight=eyes+mix(-.035,.005,u);
     return {
       subject, position:[origin.x+dx*direction*(depth+distance),sceneHeight,origin.z+dz*direction*(depth+distance)],
       look:[origin.x+dx*direction*depth,eyes-.016,origin.z+dz*direction*depth],
       fov:reverse?40:38, exit:0,
     };
   }
-  if (type==='p' && t<.46) {
+  if (type==='p' && t<pawnStrike) {
     // Read the diagonal from behind the pawn before cutting to the
     // weapon side. Black's left and right are reversed in world space.
     const back=player.name[0]==='w'?1:-1;
     const x=mix(a.x,frame.b.x,.5), z=mix(a.z,frame.b.z,.48);
-    const scale=mix(1.08,1,step(t,.28,.46))/portrait;
+    const scale=mix(1.08,1,step(t,duelStart,pawnStrike))/portrait;
     return {
       position:[x, .38+2.62*scale, z+back*1.64*scale],
       look:[x,.38,z],fov:44,exit:0,
