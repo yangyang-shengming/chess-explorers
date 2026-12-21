@@ -47,6 +47,9 @@ h1, h2 { text-wrap: balance; }
 .button:hover { background: #235e4f; }
 .button-outline { background: var(--paper); color: var(--green); border-color: #a6bfb0; }
 .button-outline:hover { background: var(--mint); }
+.realm-link { gap: 8px; color: #fff1cb; border-color: #273866; background: linear-gradient(110deg, #0d1832, #364579); }
+.realm-link svg { color: #ffda93; }
+.realm-link:hover { background: #314a81; }
 .site-link { flex-shrink: 0; }
 
 .hero {

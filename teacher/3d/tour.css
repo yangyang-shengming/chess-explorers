@@ -1,0 +1,59 @@
+/* The light follows the control. This layer never replaces its hit area. */
+.coach-layer {
+  position:fixed;inset:0;z-index:10000;overflow:hidden;pointer-events:none;
+  color:#fff9e9;text-align:left;text-shadow:none;letter-spacing:normal;
+  font:500 16px/1.55 "Noto Sans TC","Microsoft JhengHei",sans-serif;
+  --highlight:#ffda83;--panel:#0e1d3b;
+}
+.coach-layer,.coach-layer * {box-sizing:border-box}
+.coach-halo {
+  position:absolute;border:2px solid #fff6c2;
+  box-shadow:0 0 0 2px #e9a23b,0 0 26px 5px #ffb53696,0 0 0 150vmax #02081c83;
+}
+.coach-halo::before {
+  content:"";position:absolute;inset:-3px;border-radius:inherit;border:2px solid #ffe399;
+  animation:chess-beacon 1.65s ease-out infinite;
+}
+@keyframes chess-beacon {to {inset:-13px;opacity:0}}
+.coach-layer .coach-note {
+  position:absolute;pointer-events:auto;width:min(316px,calc(100% - 20px));
+  padding:9px 16px 15px;background:var(--panel);border:1px solid var(--highlight);
+  border-radius:15px;box-shadow:0 10px 34px #03091f69;line-height:1.5;
+}
+.coach-note::before {
+  content:"";position:absolute;width:14px;height:14px;transform:rotate(45deg);
+  background:var(--panel);border:1px solid var(--highlight);pointer-events:none;
+}
+.coach-note[data-side="below"]::before {top:-8px;left:calc(var(--tip) - 7px);border-width:1px 0 0 1px}
+.coach-note[data-side="above"]::before {bottom:-8px;left:calc(var(--tip) - 7px);border-width:0 1px 1px 0}
+.coach-note[data-side="right"]::before {left:-8px;top:calc(var(--tip) - 7px);border-width:0 0 1px 1px}
+.coach-note[data-side="left"]::before {right:-8px;top:calc(var(--tip) - 7px);border-width:1px 1px 0 0}
+.coach-top {display:flex;align-items:center;gap:10px;color:var(--highlight);font-size:14px;font-weight:750}
+.coach-top::before {content:"✦";font-size:18px}
+.coach-layer .coach-note select,.coach-layer .coach-note button {
+  font:inherit;cursor:pointer;width:auto;min-height:32px;display:inline-flex;align-items:center;justify-content:center;
+  padding:0;color:inherit;background:none;border:none;box-shadow:none;margin:0;border-radius:6px;
+}
+.coach-layer .coach-note select {color:var(--highlight);color-scheme:dark;font-weight:750;max-width:65%}
+.coach-layer .coach-note select:disabled {opacity:1;appearance:none;cursor:default}
+.coach-top option {background:#14264b;color:#fff}
+.coach-count {margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+.coach-layer .coach-note .coach-stop {width:34px;font:24px/1 Arial;color:#d7e4ff;margin-right:-9px}
+.coach-layer .coach-note button:hover,.coach-layer .coach-note select:enabled:hover {background:#ffffff17;color:white}
+.coach-layer .coach-note :focus-visible {outline:2px solid #fff2cc;outline-offset:2px}
+.coach-layer #coach-copy strong {display:block;font-size:19px;color:white;font-weight:800;margin:2px 0 4px}
+.coach-layer #coach-copy p {color:#e0edff;margin:0;font-size:16px;text-wrap:pretty;line-height:1.56}
+.coach-layer .coach-note .coach-next {color:var(--highlight);font-weight:750;margin:6px 0 -4px auto;display:flex}
+.coach-layer .coach-next[hidden] {display:none}
+.coach-read .coach-halo {box-shadow:0 0 0 2px #e9a23b,0 0 26px 5px #ffb53696,0 0 0 150vmax #02081c52}
+@media(max-width:500px),(max-height:550px) {
+  .coach-layer .coach-note {width:min(282px,calc(100% - 20px));padding:6px 13px 11px}
+  .coach-layer #coach-copy strong {font-size:17px;margin:0 0 3px}
+  .coach-layer #coach-copy p {font-size:14px}
+  .coach-top {font-size:13px;gap:6px}
+}
+@media(max-height:540px) {
+  #reset:has(.coach-layer) {inset:max(8px,calc(50dvh - 168px)) 0 auto;margin:0 auto}
+}
+@media(prefers-reduced-motion:reduce) {.coach-halo::before {animation:none}}
+@media print {.coach-layer {display:none}}

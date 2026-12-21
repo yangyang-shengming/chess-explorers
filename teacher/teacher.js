@@ -6,10 +6,11 @@ import { activityGuides, teachingResearch } from './activity-guide.js?v=interact
 import { stories } from './stories.js?v=2';
 import { demoMotion } from './demo-motion.js?v=interactive-opening-1';
 import { renderGuide, startGuide } from './guide.js?v=pieces-4';
-import { renderHistoryLibrary, startHistoryLibrary } from './history-library.js?v=unified-1';
+import { renderHistoryLibrary, startHistoryLibrary } from './history-library.js?v=spell-1';
 import { renderStoryVisual, activateStoryVisual } from '../story-visuals.js?v=pieces-4';
 import { renderOpening, activateOpening } from './opening.js?v=interactive-opening-1';
 import { pieceArt } from '../piece-art.js?v=pieces-4';
+import { showPortal } from './portal.js?v=realm-7';
 
 const publicSite = new URL('../', import.meta.url).href;
 const prepKey = 'chess-explorers:teacher-prep:v1';
@@ -62,6 +63,13 @@ function openPublic(id, label, outlined = false) {
   return `<a class="button${outlined ? ' button-outline' : ''}" href="${publicSite}${id ? '#' + id : ''}" target="_blank" rel="noopener">${text(label)}</a>`;
 }
 
+function openRealm(id = '') {
+  return `<a class="button realm-link" href="${id ? './3d/#' + id : '#boards'}">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+      <path d="M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10"/>
+    </svg>${id ? '3D 示範 ' + id : '選擇示範棋盤'}</a>`;
+}
+
 function inputDone(number, index) {
   return prep[number]?.[index] === true;
 }
@@ -92,7 +100,7 @@ function overview() {
       <div>
         <h1>八堂西洋棋備課包</h1>
         <p>選一堂，再依課長、對象和人數安排時間。每堂都有桌上活動、帶課提示與故事。</p>
-        <div class="button-row guide-entry"><a class="button button-outline" href="#guide">看導覽動畫</a></div>
+        <div class="button-row guide-entry">${openRealm()}<a class="button button-outline" href="#guide">看導覽動畫</a></div>
         <div class="hero-total"><span>已備好 ${ready} / ${course.lessons.length} 堂</span>
           <progress aria-label="整學期備課進度" value="${ready}" max="${course.lessons.length}"></progress></div>
       </div>
@@ -324,6 +332,7 @@ function renderLesson(lesson) {
           <p>${text(guide.goal)}</p>
           <div class="button-row">
             <button type="button" class="button" data-section="demo-visual">看棋步示範</button>
+            ${openRealm(plan.demo)}
             ${openPublic(plan.demo, number === 8 ? '開雙人棋盤' : '開學生題目 ' + plan.demo, true)}
             ${number === 8 ? openPublic('class-records', '登記平時對局', true) : ''}
           </div>
@@ -368,7 +377,7 @@ function renderLesson(lesson) {
             <summary>${text(exercise.id + ' ' + exercise.title)}</summary>
             ${exercise.answer ? `<p class="answer-value">${text(exercise.answer)}</p>` : '<p class="answer-value">觀察擺棋、應將與復盤的說明。</p>'}
             ${exercise.explain ? `<p>${text(exercise.explain)}</p>` : ''}
-            <a href="${publicSite}#${text(exercise.id)}" target="_blank" rel="noopener">打開學生題目</a>
+            <a href="./3d/#${text(exercise.id)}">3D 示範這一題</a>　<a href="${publicSite}#${text(exercise.id)}" target="_blank" rel="noopener">打開學生題目</a>
           </details>`).join('')}
       </details>
       <nav class="pager" aria-label="切換備課包">
@@ -421,6 +430,7 @@ function route(focus) {
   stopHistory?.();
   stopHistory = undefined;
   const [key, destination] = location.hash.slice(1).split('/');
+  if (showPortal(app, key, focus, destination)) return;
   const item = course.lessons.find(({ number }) => key === 'lesson-' + number);
   const page = ['materials', 'classroom', 'stories', 'guide'].includes(key) ? key : 'overview';
   const historyLesson = /^lesson-[1-8]$/.test(destination ?? '') ? Number(destination.slice(7)) : null;
@@ -443,7 +453,7 @@ function route(focus) {
     section.focus({ preventScroll: true });
   } else if (focus) {
     window.scrollTo(0, 0);
-    const title = app.querySelector('h1');
+    const title = app.querySelector('[data-route-title]') ?? app.querySelector('h1');
     title.tabIndex = -1;
     title.focus({ preventScroll: true });
   }

@@ -1,9 +1,18 @@
-import { chessStories, storyTopics } from '../chess-stories.js?v=history-1';
+import { chessStories } from '../chess-stories.js?v=history-1';
+import { icon } from './3d/icons.js?v=realm-7';
+import { storyTitles } from './story-titles.js?v=library-1';
+import { volumes, illustration, findStories, turnPage, drawStory } from './volumes.js?v=spell-1';
+import { quizFor, letters, guessIndex } from './story-quiz.js?v=spell-1';
+import { bookMotion } from './book-motion.js?v=spell-1';
+import { bookAudio } from './book-audio.js?v=spell-1';
 
-const featured = chessStories.find(({ id }) => id === 69) ?? chessStories[0];
-const topicLabels = new Map(storyTopics.map(({ id, label }) => [id, label]));
 const mediaLabels = { video: '影片', image: '圖片', replay: '棋譜' };
-const pageSize = 12;
+const glyph = (path) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+const search = glyph('<circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/>');
+const speaker = enabled => glyph('<path d="M3 9h4l5-4v14l-5-4H3Z"/>' +
+  (enabled ? '<path d="M15 9q3 3 0 6M18 6q6 6 0 12"/>' : '<path d="m16 10 5 5m0-5-5 5"/>'));
+const ornament = '<span class="gilt" aria-hidden="true">✦</span>';
+const volumeFor = story => volumes.find(v => v.id === story.topic);
 
 function escapeText(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -11,249 +20,397 @@ function escapeText(value) {
   })[char]);
 }
 
-function matches(story, { topic, lesson, query }) {
-  return (!topic || story.topic === topic)
-    && (!lesson || story.lessons.includes(lesson))
-    && (!query || `${story.id} ${story.question} ${story.answer}`.normalize('NFKC').toLowerCase().includes(query));
-}
-
-function choiceOptions(entries, value) {
-  return entries.map(({ id, label }) => `<option value="${escapeText(id)}"${String(id) === String(value) ? ' selected' : ''}>${escapeText(label)}</option>`).join('');
-}
-
 function externalLinks(entries, media = false) {
   return `<ul class="history-links">
-    ${entries.map(({ label, url, kind }) => `<li><a href="${escapeText(url)}" target="_blank" rel="noopener">
+    ${entries.map(({ label, url, kind }) => `<li><a href="${escapeText(url)}" target="_blank" rel="noopener noreferrer">
       ${media && mediaLabels[kind] ? `<span>${mediaLabels[kind]}　</span>` : ''}${escapeText(label)}</a></li>`).join('')}
   </ul>`;
 }
 
+function volumeButton({ id, name, slot, stories, label }) {
+  return `<button class="volume" type="button" data-volume="${id}" style="--x:${slot%2*100}%;--y:${Math.floor(slot/2)*100}%"
+    aria-label="${name}，${label}，${stories.length} 則故事">
+    <span class="binding"><span class="cover">
+      <strong>${name}</strong>
+      <span class="book-count">${stories.length} 則故事</span>
+    </span></span>
+  </button>`;
+}
+
+function button(action, label, symbol = '', style = '', extra = '') {
+  return `<button type="button" class="lib-button ${style}" data-history-action="${action}" ${extra}>${symbol}${label}</button>`;
+}
+
 export function renderHistoryLibrary({ storyId, lesson } = {}) {
-  const id = chessStories.some((story) => story.id === Number(storyId)) ? Number(storyId) : featured.id;
-  const lessonOptions = Array.from({ length: 8 }, (_, index) => ({ id: index + 1, label: `第 ${index + 1} 堂` }));
-  return `
-    <section class="resources history-library" data-history-library data-story-id="${id}">
-      <header class="history-heading">
-        <h1>西洋棋故事庫</h1>
-        <p>選一則故事，請孩子猜猜看。</p>
+  const id = chessStories.find(s => s.id === Number(storyId))?.id;
+  const lessonOptions = Array.from({ length: 8 }, (_, i) =>
+    `<option value="${i+1}"${i+1 === lesson ? ' selected' : ''}>第 ${i+1} 堂</option>`);
+  return `<section class="history-library" data-history-library data-story-id="${id ?? ''}">
+    <div class="stardust" aria-hidden="true">${Array.from({length: 16}, (_, n) => `<i style="left:${9+n*37%83}%;top:${11+n*13%68}%;animation-delay:-${n*.7}s"></i>`).join('')}</div>
+    <header class="library-bar">
+      <a class="lib-button" data-home href="#home">${icon('left')}回入口</a>
+      ${button('shelf','回書櫃',icon('left'),'','hidden')}
+      <nav aria-label="故事庫工具">
+        ${button('catalog','找故事',search)}
+        ${button('notes','老師筆記',icon('book'),'','hidden')}
+        ${button('project','開啟投影',icon('chart'),'','hidden')}
+        ${button('sound','',speaker(true),'sound-button','aria-label="音效" aria-pressed="true" title="關閉音效"')}
+        ${button('screen','',icon('expand'),'screen-button','aria-label="全螢幕" title="全螢幕" hidden')}
+      </nav>
+    </header>
+    <div class="library-shelf" data-shelf>
+      <header>
+        <h1 tabindex="-1" data-route-title>魔法故事書櫃</h1>
+        <p>選一本書，揭開西洋棋的祕密</p>
       </header>
-      <div class="history-filters" role="group" aria-label="篩選故事">
-        <label>主題<select data-history-topic><option value="">全部主題</option>${choiceOptions(storyTopics, '')}</select></label>
-        <label>堂次<select data-history-lesson><option value="">全部堂次</option>${choiceOptions(lessonOptions, Number(lesson))}</select></label>
-        <label class="history-search">搜尋<input type="search" placeholder="例：皇后、太空" data-history-query></label>
+      <div class="volumes">${volumes.map(volumeButton).join('')}</div>
+      <div class="shuffle-wrap">${button('surprise','隨機翻一頁',icon('magic'),'gold-button')}</div>
+    </div>
+    <div class="reading-room" data-reader hidden>
+      <div class="book-space" data-history-card></div>
+      <nav class="page-nav" aria-label="翻頁">
+        ${button('previous','上一頁',icon('left'))}
+        <span data-page-number></span>
+        ${button('next','下一頁',icon('right'),'next-page')}
+        ${button('draw','隨機翻頁',icon('magic'))}
+        ${button('project-close','退出投影',icon('shrink'),'','hidden')}
+      </nav>
+    </div>
+    <dialog class="library-panel" data-catalog aria-labelledby="catalog-title">
+      <header><h2 id="catalog-title">找故事</h2>${button('close','',icon('close'),'','aria-label="關閉目錄"')}</header>
+      <div class="history-filters">
+        <label>主題<select data-history-topic><option value="">全部主題</option>${volumes.map(v =>
+          `<option value="${v.id}">${v.name} · ${v.label}</option>`).join('')}</select></label>
+        <label>堂次<select data-history-lesson><option value="">全部堂次</option>${lessonOptions.join('')}</select></label>
+        <label>搜尋<input type="search" placeholder="皇后、太空、題號…" data-history-query></label>
       </div>
-      <div class="history-stage">
-        <div data-history-card></div>
+      <div class="catalog-tools">
+        <span role="status" data-history-count></span>
+        ${button('reset','清除條件')}${button('pick','抽一題',icon('magic'))}
       </div>
-      <details class="history-directory">
-        <summary>瀏覽題庫 <span data-history-count></span></summary>
-        <ul class="history-index" data-history-items></ul>
-        <button class="button button-outline history-more" type="button" data-history-action="more">看更多題</button>
-      </details>
-      <p class="history-status" role="status" data-history-status></p>
-      <dialog class="history-projector" aria-labelledby="history-project-question" data-history-projector>
-        <div class="history-project-shell">
-          <div data-history-projection></div>
-          <div class="history-project-controls">
-            <button type="button" class="button" data-history-action="project-reveal" aria-expanded="false" aria-controls="history-project-answer">揭曉答案</button>
-            <button type="button" class="button button-outline" data-history-action="project-next">下一題</button>
-            <button type="button" class="button button-outline" data-history-action="project-close">退出投影</button>
-          </div>
-        </div>
-      </dialog>
-    </section>`;
+      <ol class="history-index" data-history-items></ol>
+    </dialog>
+    <dialog class="library-panel" data-notes aria-labelledby="notes-title">
+      <header><h2 id="notes-title">老師筆記</h2>${button('close','',icon('close'),'','aria-label="關閉筆記"')}</header>
+      <div class="notes-content"></div>
+    </dialog>
+    <dialog class="history-projector" data-history-projector aria-label="故事投影"></dialog>
+  </section>`;
 }
 
-function cardHtml(story) {
-  const lessons = story.lessons.map((number) => `<a href="#lesson-${number}">第 ${number} 堂</a>`).join('、');
-  return `
-    <article class="history-card">
-      <p class="history-meta"><span>${escapeText(topicLabels.get(story.topic))}</span>${lessons ? `<span class="history-lessons">${lessons}</span>` : ''}</p>
-      <h2 tabindex="-1" data-history-question>${escapeText(story.question)}</h2>
-      <div class="history-actions">
-        <button type="button" class="button" data-history-action="reveal" aria-expanded="false" aria-controls="history-card-answer">揭曉答案</button>
-        <button type="button" class="button button-outline" data-history-action="draw">抽一題</button>
-        <button type="button" class="button button-outline" data-history-action="project">開啟投影</button>
-      </div>
-      <div class="history-answer" id="history-card-answer" hidden>
-        <p>${escapeText(story.answer)}</p>
-        <div data-history-visual></div>
-      </div>
-      <details class="history-teacher-materials">
-        <summary>帶法與素材</summary>
-        <h3>口頭或實體棋盤</h3>
-        <p>${escapeText(story.activity)}</p>
-        ${story.media.length ? `<h3>投影素材</h3>${externalLinks(story.media, true)}` : ''}
-        <h3>資料來源</h3>
-        ${externalLinks(story.sources)}
-        <a class="history-direct-link" href="#stories/${story.id}">這題的連結</a>
-      </details>
-    </article>`;
-}
-
-function projectionHtml(story) {
-  return `
-    <p class="history-project-topic">${escapeText(topicLabels.get(story.topic))}</p>
-    <h2 id="history-project-question">${escapeText(story.question)}</h2>
-    <div class="history-project-answer" id="history-project-answer" hidden>
-      <p>${escapeText(story.answer)}</p>
+export function spread(story) {
+  const volume = volumeFor(story);
+  const { prompt, options } = quizFor(story);
+  const { sheet, rows, cols, x, y } = illustration.get(story.id);
+  return `<article class="spread" data-topic="${story.topic}">
+    <div class="folio illustration-page">
+      <figure>
+        <div class="plate" style="--art:url(./${sheet}.webp);--cols:${cols};--rows:${rows};--px:${x};--py:${y}" aria-hidden="true"></div>
+        <figcaption>${escapeText(storyTitles[story.id])}</figcaption>
+      </figure>
       <div data-history-visual></div>
-      ${story.media.length ? externalLinks(story.media, true) : ''}
-    </div>`;
+    </div>
+    <div class="folio question-page">
+      <div class="running-title">${ornament}${volume.name}${ornament}</div>
+      <h2 tabindex="-1" id="story-prompt" data-history-question>${escapeText(prompt)}</h2>
+      <div class="guesses" role="group" aria-labelledby="story-prompt">
+        ${options.map((option, i) => `<button type="button" class="guess" data-guess="${i}" aria-label="${letters[i]} ${escapeText(option)}" aria-keyshortcuts="${letters[i]} ${i+1}">
+          <span class="guess-letter">${letters[i]}</span><span>${escapeText(option)}</span>
+        </button>`).join('')}
+      </div>
+      <div class="history-answer" tabindex="-1" hidden></div>
+      ${button('retry','再猜一次',icon('undo'),'reveal-button','hidden')}
+    </div>
+  </article>`;
+}
+
+export function result(story, guess) {
+  const { correct, options, explanation } = quizFor(story);
+  const reaction = guess === correct ? '猜對了！' : `你們選了 ${letters[guess]}，答案是`;
+  return `<div class="verdict">${ornament}${reaction}${ornament}</div>
+    <strong class="solution"><span class="guess-letter">${letters[correct]}</span>${escapeText(options[correct])}</strong>
+    <p>${escapeText(explanation)}</p>`;
+}
+
+function teacherNotes(story) {
+  const lessons = story.lessons.map(n => `<a href="#lesson-${n}">第 ${n} 堂</a>`).join('、');
+  return `<h3>${escapeText(story.question)}</h3>
+    <p>邀請全班比出一、二或三根手指。點選 A、B、C 或按數字鍵 1、2、3 揭曉故事，按 ←、→ 翻頁。</p>
+    <p>${lessons}</p><p>${escapeText(story.activity)}</p>
+    <p class="art-note">書頁插畫用來引導猜題。介紹史實或示範走法時，請搭配原始資料或棋盤圖解。</p>
+    ${story.media.length ? `<h3>投影素材</h3>${externalLinks(story.media, true)}` : ''}
+    <h3>資料來源</h3>${externalLinks(story.sources)}
+    <a class="history-direct-link" href="#stories/${story.id}">這題的連結</a>`;
 }
 
 export function startHistoryLibrary(root, { renderVisual, activateVisual } = {}) {
-  const topicField = root.querySelector('[data-history-topic]');
-  const lessonField = root.querySelector('[data-history-lesson]');
-  const queryField = root.querySelector('[data-history-query]');
-  const display = root.querySelector('[data-history-card]');
-  const index = root.querySelector('[data-history-items]');
-  const itemCount = root.querySelector('[data-history-count]');
-  const more = root.querySelector('[data-history-action="more"]');
-  const status = root.querySelector('[data-history-status]');
-  const dialog = root.querySelector('[data-history-projector]');
-  const projection = dialog.querySelector('[data-history-projection]');
-  const projectReveal = dialog.querySelector('[data-history-action="project-reveal"]');
-  const projectNext = dialog.querySelector('[data-history-action="project-next"]');
-  let selected;
-  let shown = pageSize;
-  let filters = [];
-  let disposeCardVisual;
-  let disposeProjectionVisual;
+  const get = selector => root.querySelector(selector);
+  const action = name => get(`[data-history-action="${name}"]`);
+  const shelf = get('[data-shelf]');
+  const reader = get('[data-reader]');
+  const display = get('[data-history-card]');
+  const projector = get('[data-history-projector]');
+  const catalog = get('[data-catalog]');
+  const notes = get('[data-notes]');
+  const topic = get('[data-history-topic]');
+  const lesson = get('[data-history-lesson]');
+  const query = get('[data-history-query]');
+  const index = get('[data-history-items]');
+  const sound = action('sound');
+  const audio = bookAudio();
+  const motion = bookMotion(display);
+  let current;
+  let chapters;
+  let matches;
+  let disposeVisual;
+  let returnTo;
+  document.body.classList.add('in-library');
+  document.querySelector('meta[name="theme-color"]').content = '#0b1831';
+  document.title = '魔法故事書櫃｜棋盤探險隊';
 
-  function updateIndex() {
-    itemCount.textContent = `${filters.length} 則`;
-    index.innerHTML = filters.slice(0, shown).map((story) => `
-      <li><button type="button" data-history-story="${story.id}"${selected?.id === story.id ? ' aria-current="true"' : ''}>
-        ${escapeText(story.question)}
-      </button></li>`).join('');
-    more.hidden = filters.length <= shown;
+  function browsing(on) {
+    shelf.hidden = get('[data-home]').hidden = !on;
+    reader.hidden = action('shelf').hidden = action('notes').hidden = action('project').hidden = on;
+    root.classList.toggle('reading', !on);
   }
 
-  function updateCard(story, { focus = false, address = false } = {}) {
-    disposeCardVisual?.();
-    disposeCardVisual = undefined;
-    selected = story;
-    if (story) {
-      display.innerHTML = cardHtml(story);
-      display.querySelector('[data-history-action="draw"]').disabled = filters.length < 2;
-    } else {
-      display.innerHTML = '<div class="history-empty"><p>找不到符合條件的題目。</p><button class="button button-outline" type="button" data-history-action="reset">清除條件</button></div>';
+  function showAnswer(guess) {
+    motion.finish();
+    const open = guess !== undefined;
+    const answer = get('.history-answer');
+    const visual = get('[data-history-visual]');
+    disposeVisual?.();
+    disposeVisual = undefined;
+    get('.guesses').hidden = open;
+    answer.hidden = !open;
+    action('retry').hidden = !open;
+    get('.spread').classList.toggle('revealed', open);
+    answer.innerHTML = open ? result(current, guess) : '';
+    visual.innerHTML = open ? renderVisual?.(current) ?? '' : '';
+    get('figure').hidden = !!visual.children.length;
+    if (visual.children.length) disposeVisual = activateVisual?.(visual, current);
+    if (open && projector.open && current.media.length) {
+      answer.insertAdjacentHTML('beforeend', externalLinks(current.media, true));
     }
-    updateIndex();
-    if (focus && story) display.querySelector('[data-history-question]').focus();
-    if (address && story) window.history.replaceState(null, '', '#stories/' + story.id);
+    if (open) {
+      answer.focus({preventScroll:true});
+      audio.play(guess === quizFor(current).correct ? 'correct' : 'discover');
+      motion.reveal(answer);
+      if (answer.getBoundingClientRect().top < 0 || answer.getBoundingClientRect().bottom > window.innerHeight) {
+        answer.scrollIntoView({block:'center'});
+      }
+    }
   }
 
-  function syncFilters({ initial = false } = {}) {
-    shown = pageSize;
-    const criteria = {
-      topic: topicField.value,
-      lesson: Number(lessonField.value),
-      query: queryField.value.trim().normalize('NFKC').toLowerCase(),
-    };
-    filters = chessStories.filter((story) => matches(story, criteria));
-    const wanted = initial ? Number(root.dataset.storyId) : selected?.id;
-    updateCard(filters.find(({ id }) => id === wanted) ?? filters[0]);
-    status.textContent = `找到 ${filters.length} 則故事`;
+  function read(story, collection, { initial = false, backward = false } = {}) {
+    motion.finish();
+    disposeVisual?.();
+    disposeVisual = undefined;
+    const entering = !current;
+    const previous = display.firstElementChild;
+    const source = entering && !initial && get(`[data-volume="${story.topic}"]`);
+    const origin = source && source.querySelector('.binding').getBoundingClientRect();
+    current = story;
+    chapters = collection;
+    browsing(false);
+    display.innerHTML = spread(story);
+    const question = get('[data-history-question]');
+    get('h1').removeAttribute('data-route-title');
+    question.setAttribute('data-route-title', '');
+    get('[data-page-number]').textContent = `${chapters.indexOf(current)+1} / ${chapters.length}`;
+    for (const name of ['previous','next','draw']) action(name).disabled = chapters.length < 2;
+    document.title = storyTitles[current.id] + '｜魔法故事書櫃';
+    if (!initial) {
+      if (entering && location.hash === '#stories' && !document.fullscreenElement)
+        window.history.pushState({ fromShelf:true }, '', '#stories/' + current.id);
+      else window.history.replaceState(window.history.state, '', '#stories/' + current.id);
+      question.focus({preventScroll:true});
+    }
+    if (projector.open) projector.scrollTop = 0;
+    else scrollToTop();
+    if (!initial) {
+      audio.play(entering ? 'open' : 'turn');
+      if (entering) motion.open(source, origin, shelf);
+      else motion.turn(previous, backward);
+    }
   }
 
-  function renderProjection() {
-    disposeProjectionVisual?.();
-    disposeProjectionVisual = undefined;
-    projection.innerHTML = projectionHtml(selected);
-    projectReveal.textContent = '揭曉答案';
-    projectReveal.setAttribute('aria-expanded', 'false');
-    projectNext.disabled = filters.length < 2;
+  function scrollToTop() {
+    if (document.fullscreenElement === root) root.scrollTop = 0;
+    else window.scrollTo(0,0);
   }
 
-  function toggleAnswer(container, button, isProjecting) {
-    const answer = container.querySelector(isProjecting ? '#history-project-answer' : '#history-card-answer');
-    answer.hidden = !answer.hidden;
-    button.textContent = answer.hidden ? '揭曉答案' : '收起答案';
-    button.setAttribute('aria-expanded', String(!answer.hidden));
-    const visual = answer.querySelector('[data-history-visual]');
-    const dispose = isProjecting ? disposeProjectionVisual : disposeCardVisual;
-    dispose?.();
-    visual.innerHTML = answer.hidden ? '' : renderVisual?.(selected) ?? '';
-    const cleanup = !answer.hidden && visual.children.length ? activateVisual?.(visual, selected) : undefined;
-    if (isProjecting) disposeProjectionVisual = cleanup;
-    else disposeCardVisual = cleanup;
+  function shelve() {
+    motion.finish();
+    // Reuse the shelf's history entry instead of accumulating duplicate hashes.
+    if (window.history.state?.fromShelf && !document.fullscreenElement) {
+      window.history.back();
+      return;
+    }
+    disposeVisual?.();
+    disposeVisual = undefined;
+    current = undefined;
+    display.replaceChildren();
+    browsing(true);
+    clearFilters();
+    window.history.replaceState(null,'','#stories');
+    document.title = '魔法故事書櫃｜棋盤探險隊';
+    get('h1').setAttribute('data-route-title','');
+    (returnTo ?? get('h1')).focus({preventScroll:true});
+    scrollToTop();
   }
 
-  function onFilter(event) {
-    if (event.target.matches('[data-history-topic], [data-history-lesson], [data-history-query]')) syncFilters();
+  function updateCatalog() {
+    matches = findStories({topic:topic.value,lesson:lesson.value,query:query.value});
+    index.innerHTML = matches.map(s => `<li><button type="button" data-history-story="${s.id}"
+      ${s===current ? 'aria-current="true"' : ''}><span>${String(s.id).padStart(2,'0')}</span>
+      <span><strong>${escapeText(storyTitles[s.id])}</strong>${escapeText(quizFor(s).prompt)}</span></button></li>`).join('');
+    get('[data-history-count]').textContent = matches.length ? `${matches.length} 則故事` : '找不到故事';
+    action('pick').disabled = matches.length === 0;
+    index.scrollTop = 0;
   }
 
-  function onClose() {
-    disposeProjectionVisual?.();
-    disposeProjectionVisual = undefined;
-    projection.replaceChildren();
-    display.querySelector('[data-history-action="project"]')?.focus();
+  function selectMatch(story) {
+    if (!story) return;
+    catalog.close();
+    read(story, matches);
+  }
+
+  function openCatalog() {
+    updateCatalog();
+    catalog.showModal();
+    index.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'});
+  }
+
+  function clearFilters() {
+    topic.value = lesson.value = query.value = '';
+  }
+
+  // Move one live spread into the dialog so the interactive board and
+  // the filtered reading order are identical in both views.
+  function project() {
+    showAnswer();
+    projector.append(reader);
+    action('project-close').before(sound);
+    action('project-close').hidden = false;
+    projector.showModal();
+    get('[data-history-question]').focus({preventScroll:true});
+  }
+
+  function endProjection() {
+    if (projector.open) return;
+    action('project-close').hidden = true;
+    action('screen').before(sound);
+    catalog.before(reader);
+    showAnswer();
+    action('project').focus();
+  }
+
+  function syncSound() {
+    sound.hidden = !audio.available;
+    sound.setAttribute('aria-pressed',String(audio.enabled));
+    sound.title = audio.enabled ? '關閉音效' : '開啟音效';
+    sound.innerHTML = speaker(audio.enabled);
+  }
+
+  function syncScreen() {
+    const label = document.fullscreenElement ? '退出全螢幕' : '全螢幕';
+    const toggle = action('screen');
+    toggle.hidden = !document.fullscreenEnabled;
+    toggle.innerHTML = icon(document.fullscreenElement ? 'shrink' : 'expand');
+    toggle.title = label;
+    toggle.setAttribute('aria-label',label);
   }
 
   function onClick(event) {
-    const button = event.target.closest('button[data-history-action], button[data-history-story]');
-    if (!button || !root.contains(button)) return;
-    if (button.hasAttribute('data-history-story')) {
-      const story = filters.find(({ id }) => id === Number(button.dataset.historyStory));
-      if (story) updateCard(story, { focus: true, address: true });
+    const button = event.target.closest('button');
+    if (!button) {
+      if (event.target.closest('.history-direct-link')) notes.close();
+      return;
+    }
+    if (button === sound) {
+      audio.toggle();
+      syncSound();
+      return;
+    }
+    if (button.hasAttribute('data-guess')) {
+      if (!get('.guesses').hidden) showAnswer(Number(button.dataset.guess));
+      return;
+    }
+    if (!current) returnTo = button.closest('dialog') ? action('catalog') : button;
+    const volume = volumes.find(v => v.id === button.dataset.volume);
+    if (volume) {
+      clearFilters();
+      topic.value = volume.id;
+      read(volume.stories[0], volume.stories);
+      return;
+    }
+    if (button.dataset.historyStory) {
+      selectMatch(matches.find(s => s.id === Number(button.dataset.historyStory)));
       return;
     }
     switch (button.dataset.historyAction) {
-      case 'reset':
-        topicField.value = '';
-        lessonField.value = '';
-        queryField.value = '';
-        syncFilters();
-        topicField.focus();
+      case 'shelf': shelve(); break;
+      case 'catalog': openCatalog(); break;
+      case 'close': button.closest('dialog').close(); break;
+      case 'reset': clearFilters(); updateCatalog(); topic.focus(); break;
+      case 'pick': selectMatch(drawStory(matches, current)); break;
+      case 'surprise': clearFilters(); read(drawStory(chessStories), chessStories); break;
+      case 'notes':
+        get('.notes-content').innerHTML = teacherNotes(current);
+        notes.showModal();
         break;
-      case 'more': {
-        const firstNew = filters[shown];
-        shown += pageSize;
-        updateIndex();
-        index.querySelector(`[data-history-story="${firstNew?.id}"]`)?.focus();
+      case 'project': project(); break;
+      case 'project-close': projector.close(); break;
+      case 'retry':
+        showAnswer();
+        get('[data-history-question]').focus({preventScroll:true});
+        get('.guesses').scrollIntoView({block:'nearest'});
         break;
-      }
-      case 'draw': {
-        const choices = filters.filter(({ id }) => id !== selected.id);
-        if (choices.length) updateCard(choices[Math.floor(Math.random() * choices.length)], { focus: true, address: true });
-        break;
-      }
-      case 'reveal':
-        toggleAnswer(display, button, false);
-        break;
-      case 'project':
-        renderProjection();
-        dialog.showModal();
-        projectReveal.focus();
-        break;
-      case 'project-reveal':
-        toggleAnswer(projection, button, true);
-        break;
-      case 'project-next': {
-        const next = filters[(filters.findIndex(({ id }) => id === selected.id) + 1) % filters.length];
-        updateCard(next, { address: true });
-        renderProjection();
-        projectReveal.focus();
-        break;
-      }
-      case 'project-close':
-        dialog.close();
+      case 'previous': read(turnPage(chapters, current, -1), chapters, { backward:true }); break;
+      case 'next': read(turnPage(chapters, current, 1), chapters); break;
+      case 'draw': read(drawStory(chapters, current), chapters); break;
+      case 'screen':
+        (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()).catch(syncScreen);
         break;
     }
   }
 
-  root.addEventListener('input', onFilter);
+  function onKey(event) {
+    if (!current || notes.open || catalog.open || event.altKey || event.ctrlKey || event.metaKey || event.isComposing || event.repeat) return;
+    const guess = guessIndex(event.key);
+    if (guess >= 0 && !get('.guesses').hidden) {
+      event.preventDefault();
+      showAnswer(guess);
+      return;
+    }
+    const name = {ArrowLeft:'previous', ArrowRight:'next'}[event.key];
+    if (name) { event.preventDefault(); action(name).click(); }
+    if (event.key === 'Escape' && !projector.open && !document.fullscreenElement) shelve();
+  }
+
   root.addEventListener('click', onClick);
-  dialog.addEventListener('close', onClose);
-  syncFilters({ initial: true });
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('fullscreenchange', syncScreen);
+  projector.addEventListener('close', endProjection);
+  catalog.addEventListener('input', updateCatalog);
+  syncScreen();
+  syncSound();
+  const requested = chessStories.find(s => s.id === Number(root.dataset.storyId));
+  if (requested) {
+    topic.value = requested.topic;
+    read(requested, volumeFor(requested).stories, { initial:true });
+  } else if (lesson.value) openCatalog();
   return () => {
-    root.removeEventListener('input', onFilter);
+    motion.finish();
+    audio.close();
     root.removeEventListener('click', onClick);
-    dialog.removeEventListener('close', onClose);
-    disposeCardVisual?.();
-    disposeProjectionVisual?.();
-    if (dialog.open) dialog.close();
+    document.removeEventListener('keydown', onKey);
+    document.removeEventListener('fullscreenchange', syncScreen);
+    projector.removeEventListener('close', endProjection);
+    catalog.removeEventListener('input', updateCatalog);
+    disposeVisual?.();
+    for (const panel of root.querySelectorAll('dialog[open]')) panel.close();
+    document.body.classList.remove('in-library');
   };
 }
