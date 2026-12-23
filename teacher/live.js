@@ -1,8 +1,8 @@
 import { icon } from './3d/icons.js?v=realm-4';
 import { guessIndex } from './story-quiz.js?v=spell-1';
-import { activityPages, countdown, destination, liveLink, livePlan } from './live-model.js?v=night-1';
+import { activityPages, countdown, destination, liveLink, livePlan, sceneAt } from './live-model.js?v=night-1';
 import { lobby, panel, shell, stage, navigation } from './live-view.js?v=night-1';
-import { mountLiveBoard } from './live-board.js?v=night-1';
+import { mountLiveBoard, mountScene } from './live-board.js?v=night-1';
 import { printPack } from './live-print.js?v=night-1';
 
 const recent = 'chess-explorers:live-resume:v1';
@@ -85,7 +85,9 @@ export function startLive(app, timing, saveTiming, diagram) {
     } else {
       area.innerHTML=stage(state,diagram);
       const board = $('[data-live-board]');
-      if (board) mountLiveBoard(board,state.page,state.revealed,session);
+      const scene = sceneAt(row(),state.page);
+      if (board && scene) mountScene(board,scene);
+      else if (board) mountLiveBoard(board,state.page,state.revealed,session);
     }
     remember();
   }

@@ -1,6 +1,6 @@
 import {exercises, lessons} from '../../course.js?v=night-1';
 import {flatArt as pieceArt} from './flat-pieces.js?v=realm-4';
-import {Position, checkExample} from './position.js?v=night-1.1';
+import {Position, checkExample} from './position.js?v=night-1';
 import {icon} from './icons.js?v=realm-7';
 import {startTour} from './tour.js?v=realm-6';
 import {boardSteps} from './board-tour.js?v=realm-8';

@@ -1,6 +1,7 @@
 import { exercises } from '../course.js?v=night-1';
+import { Chess } from '../vendor/chess.js';
 import { markTargets } from '../rules.js?v=night-1';
-import { Position } from './3d/position.js?v=night-1.1';
+import { Position } from './3d/position.js?v=night-1';
 import { flatArt } from './3d/flat-pieces.js?v=realm-4';
 import { icon } from './3d/icons.js?v=realm-7';
 
@@ -111,7 +112,7 @@ function board(task, model, { locked, entry, safe = [], plain = false }) {
     const label = s + (piece ? ' ' + side(piece.color) + names[piece.type] : ' 空格') + extra;
     const classes = [
       'lb-cell', (x+y)%2 && 'lb-dark', s === model.selected && 'lb-selected',
-      !plain && !locked && task.id !== '2A' && s === task.target && 'lb-goal',
+      !plain && !locked && task.id !== '2A' && (s === task.target || task.goals?.includes(s)) && 'lb-goal',
       s === model.lastMove?.from && 'lb-start', s === model.lastMove?.to && 'lb-end',
       s === danger && 'lb-danger', s === model.attempt && 'lb-error',
       marked && 'lb-mark',
@@ -122,6 +123,79 @@ function board(task, model, { locked, entry, safe = [], plain = false }) {
     return `<${tag} class="${classes}" ${mode} data-lb-square="${s}" aria-label="${label}">${image}</${tag}>`;
   }).join('')).join('');
   return `<div class="lb-frame">${axes}<div class="lb-grid" role="group" aria-label="${task.id} 棋盤">${cells}${plain ? '' : arrows(task,model)}</div></div>`;
+}
+
+const sceneTask = ({ label, goals }) => ({ id: label, match: true, goals });
+
+// A prepared demonstration board. With both kings present the turns alternate;
+// otherwise either colour can be tried, which is what the oral questions need.
+export function sceneModel({ fen, race = false }) {
+  const chess = new Chess(fen, { skipValidation: true });
+  const free = !race && (fen.match(/k/gi) ?? []).length < 2;
+  const kingOf = color => chess.board().flat().find(piece => piece?.type === 'k' && piece.color === color)?.square;
+  const model = { chess, selected: null, lastMove: null, marks: [], targets: [], complete: false, message: '' };
+  Object.defineProperty(model, 'visibleDanger', { get: () => !free && !race && chess.inCheck() ? { king: kingOf(chess.turn()) } : null });
+  const movesFrom = square => chess.moves({ square, verbose: true }).filter(move => !race || !move.isBigPawn());
+  function describe() {
+    const mover = side(chess.turn());
+    const other = side(chess.turn() === 'w' ? 'b' : 'w');
+    if (race) {
+      if ('18'.includes(model.lastMove?.to[1])) { model.complete = true; return other + '兵先到對岸，' + other + '方贏！'; }
+      if (!chess.board().flat().some(piece => piece?.color === chess.turn() && movesFrom(piece.square).length)) { model.complete = true; return mover + '方沒路可走，平手。'; }
+      return mover + '兵走一格，也可以斜吃。';
+    }
+    if (free) return model.lastMove ? '再點一枚棋，或按重來。' : '點一枚棋，看看它能走到哪裡。';
+    if (chess.isCheckmate()) { model.complete = true; return '將死，' + other + '方贏！'; }
+    if (chess.isStalemate()) { model.complete = true; return '逼和，平手！'; }
+    return (chess.inCheck() ? '將軍！' : '') + '輪到' + mover + '方。';
+  }
+  model.tap = square => {
+    if (model.complete) return;
+    const piece = chess.get(square);
+    if (model.targets.includes(square)) {
+      const { from, to } = chess.move({ from: model.selected, to: square, promotion: 'q' });
+      model.lastMove = { from, to };
+      model.selected = null;
+      model.targets = [];
+      model.message = describe();
+    } else if (piece && square !== model.selected && (free || piece.color === chess.turn())) {
+      if (free && piece.color !== chess.turn()) chess.setTurn(piece.color);
+      model.selected = square;
+      model.targets = movesFrom(square).map(move => move.to);
+      model.message = model.targets.length ? '亮起來的格子都走得到。' : '這枚棋現在一步都不能走。';
+    } else {
+      model.selected = null;
+      model.targets = [];
+      model.message = describe();
+    }
+  };
+  model.message = model.complete ? '' : (free || race) ? describe() : '輪到' + side(chess.turn()) + '方，你會怎麼走？';
+  return model;
+}
+
+export function staticScene(scene) {
+  return `<div class="lb-root">${board(sceneTask(scene), sceneModel(scene), { locked: true, plain: true })}</div>`;
+}
+
+export function mountScene(container, scene) {
+  let model = sceneModel(scene), entry = 'd4';
+  const paint = () => {
+    container.innerHTML = `<div class="lb-root lb-active">${board(sceneTask(scene), model, { locked: model.complete, entry })}
+      <div class="lb-caption"><span role="status">${model.message}</span>${control('reset', 'restart', '重來')}</div></div>`;
+  };
+  container.onclick = event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.lbAction === 'reset') model = sceneModel(scene);
+    else {
+      entry = button.dataset.lbSquare;
+      model.tap(entry);
+    }
+    paint();
+    if (event.detail === 0) container.querySelector(model.complete ? '[data-lb-action="reset"]' : '[tabindex="0"]')?.focus({ preventScroll: true });
+  };
+  container.onkeydown = event => { entry = moveFocus(container, event) ?? entry; };
+  paint();
 }
 
 export function staticBoard(id) {
@@ -150,6 +224,22 @@ function status(task, model, safe) {
 
 function control(action, symbol, label, disabled=false) {
   return `<button type="button" data-lb-action="${action}" ${disabled ? 'disabled' : ''}>${icon(symbol)}${label}</button>`;
+}
+
+// Arrow keys move the focus one square. Returns the new square, if any.
+function moveFocus(container, event) {
+  const s = event.target.dataset.lbSquare;
+  if (!s || !Object.hasOwn(compass, event.key)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const [x,y] = point(s), [dx,dy] = compass[event.key];
+  if (x+dx < 0 || x+dx > 7 || y+dy < 0 || y+dy > 7) return;
+  const square = squareAt(x+dx,y+dy);
+  event.target.tabIndex = -1;
+  const next = container.querySelector(`[data-lb-square="${square}"]`);
+  next.tabIndex = 0;
+  next.focus({preventScroll:true});
+  return square;
 }
 
 export function mountLiveBoard(container, id, revealed, session = {}) {
@@ -218,18 +308,6 @@ export function mountLiveBoard(container, id, revealed, session = {}) {
       container.querySelector(next)?.focus({ preventScroll:true });
     }
   };
-  container.onkeydown = event => {
-    const s = event.target.dataset.lbSquare;
-    if (!s || !Object.hasOwn(compass, event.key)) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const [x,y] = point(s), [dx,dy] = compass[event.key];
-    if (x+dx < 0 || x+dx > 7 || y+dy < 0 || y+dy > 7) return;
-    entry = squareAt(x+dx,y+dy);
-    event.target.tabIndex = -1;
-    const next = container.querySelector(`[data-lb-square="${entry}"]`);
-    next.tabIndex = 0;
-    next.focus({preventScroll:true});
-  };
+  container.onkeydown = event => { entry = moveFocus(container, event) ?? entry; };
   paint();
 }

@@ -7,8 +7,8 @@ import { icon } from './3d/icons.js?v=realm-4';
 import { prompts, comparePositions } from './opening.js?v=live-1';
 import { quizFor, letters } from './story-quiz.js?v=spell-1';
 import { chessStories } from '../chess-stories.js?v=history-1';
-import { activityPages, liveLink, destination } from './live-model.js?v=night-1';
-import { staticBoard } from './live-board.js?v=night-1';
+import { activityPages, liveLink, destination, sceneAt } from './live-model.js?v=night-1';
+import { staticBoard, staticScene } from './live-board.js?v=night-1';
 import { setupText } from './live-print.js?v=night-1';
 import { firstTime } from './first-time.js?v=night-1';
 
@@ -77,10 +77,10 @@ export function lobby(state, saved) {
 }
 
 function pageStrip(state, row) {
-  const pages = state.track==='board' ? row.cue.ids : activityPages(row);
+  const pages = activityPages(row,state.track);
   if (pages.length < 2) return '';
   return `<div class="lc-pages" role="group" aria-label="本段題目">${pages.map((p,i)=>{
-    const label = p.startsWith('intro') ? ['聊聊棋','象棋','怎麼贏','猜棋局'][i] : p.startsWith('story') ? '故事投票' : p;
+    const label = p.startsWith('intro') ? ['聊聊棋','象棋','怎麼贏','猜棋局'][i] : p.startsWith('story') ? '故事投票' : sceneAt(row,p)?.label ?? p;
     return `<button data-page="${p}" aria-pressed="${state.page===p}">${label}</button>`;
   }).join('')}</div>`;
 }
@@ -111,7 +111,7 @@ function story(page, revealed, guess) {
   };
 }
 
-function blackboard(state, row, puzzle) {
+function blackboard(state, row, puzzle, scene) {
   const { cue, advance } = row;
   return `<div class="lc-script">
     <div class="lc-kicker">黑板提問</div><h1 tabindex="-1">${heading(cue.prompt)}</h1>
@@ -124,6 +124,9 @@ function blackboard(state, row, puzzle) {
     ${puzzle ?
       `<div class="lc-paper-grid">${staticBoard(state.page)}</div>
       <section><h2>${state.page}　擺棋圖</h2><p>${setupText(state.page)}</p></section>
+      ${pageStrip(state,row)}` : scene ?
+      `<div class="lc-paper-grid">${staticScene(scene)}</div>
+      <section><h2>${scene.label}　擺棋圖</h2></section>
       ${pageStrip(state,row)}` :
       `<div class="lc-slate">
         ${icon('book')}<h2>${row.title.startsWith('休息') ? '休息提醒' : '帶課提示'}</h2><p>${cue.note}</p>
@@ -136,7 +139,9 @@ export function stage(state, diagram) {
   const { lesson, rows, index, page, revealed, guess, track } = state;
   const row = rows[index];
   const puzzle = exercise(page);
+  const scene = sceneAt(row,page);
   if (track==='board') {
+    if (scene) return blackboard(state,row,null,scene);
     const id = puzzle?.id || row.cue.ids[0];
     return blackboard({...state,page:id},row,exercise(id));
   }
@@ -144,11 +149,12 @@ export function stage(state, diagram) {
   const isIntro = page.startsWith('intro');
   const info = isIntro ? opener(page,revealed,diagram) : isStory ? story(page,revealed,guess) : {
     question:row.cue.prompt, task:`<p>${row.cue.task}</p>`,
-    picture:puzzle ? '<div class="lc-board" data-live-board></div>' :
+    picture:puzzle || scene ? '<div class="lc-board" data-live-board></div>' :
       painting(row.title.startsWith('休息') ? 7 : index===rows.length-1 ? 10 : panels[lesson.number]),
-    answer:revealed ? puzzle ? `<b>${solution(puzzle)}</b><p>${puzzle.explain || ''}</p>` : row.cue.note : '',
+    answer:revealed ? puzzle ? `${row.cue.reply ? `<b>${row.cue.reply}</b><p>${page}：${solution(puzzle)}</p>` : `<b>${solution(puzzle)}</b>`}<p>${puzzle.explain || ''}</p>`
+      : scene ? `<b>${scene.answer}</b>` : row.cue.note : '',
   };
-  const title = isStory ? '故事投票' : isIntro ? '雙語破冰' : puzzle ? `${page}　${puzzle.title}` : row.title;
+  const title = isStory ? '故事投票' : isIntro ? '雙語破冰' : puzzle ? `${page}　${puzzle.title}` : scene ? scene.label : row.title;
   return `<div class="lc-prompt">
       <div class="lc-kicker">${title}</div>
       <h1 tabindex="-1">${heading(info.question)}</h1>

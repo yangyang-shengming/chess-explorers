@@ -1,3 +1,5 @@
+import { replyFor, scenesFor } from './live-scenes.js?v=night-1';
+
 // Key by the activity title, not its index. The 90-minute plan inserts extra
 // rounds before the same exit task. Only prompt and task face the class.
 function cue(prompt, task, physical, note, ids = []) {
@@ -439,5 +441,6 @@ const lessons = {
 };
 
 export function liveCue(number, title) {
-  return lessons[number]?.[title];
+  const found = lessons[number]?.[title];
+  return found && { ...found, scenes: scenesFor(number, title), reply: replyFor(number, title) };
 }

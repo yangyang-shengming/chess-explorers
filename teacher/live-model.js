@@ -29,12 +29,19 @@ export function livePlan(hash, defaults = defaultOptions, equipment = 'screen') 
   };
 }
 
+const scenePages = row => row.cue.scenes.map((_, i) => 'scene' + (i + 1));
+export const sceneAt = (row, page) => row.cue.scenes[page.startsWith('scene') ? Number(page.slice(5)) - 1 : -1];
+
 export function activityPages(row,track='screen') {
-  if (track==='board') return row.cue.ids.length ? row.cue.ids : [activityPages(row)[0]];
+  if (track==='board') {
+    const boards = [...row.cue.ids, ...scenePages(row)];
+    return boards.length ? boards : [activityPages(row)[0]];
+  }
   if (row.title === '雙語破冰與猜棋局') return ['intro1', 'intro2', 'intro3', 'intro4'];
   if (row.title === '皇后比較古今走法') return ['story19', ...row.cue.ids];
   if (row.title === '故事與中央馬示範') return ['story35', ...row.cue.ids];
-  return row.cue.ids.length ? row.cue.ids : ['task'];
+  const pages = [...row.cue.ids, ...scenePages(row)];
+  return pages.length ? pages : ['task'];
 }
 
 // One printed cue groups verbal prompts. Only separate diagrams require a
