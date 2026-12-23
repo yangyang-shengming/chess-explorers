@@ -129,3 +129,12 @@ test('no accepted answer throws the game away, judged by the bundled engine', {
     }
   }
 });
+
+test('a move that stalemates the opponent is called a draw, not just a miss', async () => {
+  const { nearMiss } = await import('../arena/daily.js?v=night-1');
+  const { Chess } = await import('../vendor/chess.js');
+  const game = new Chess('7k/8/5KQ1/8/8/8/8/8 w - - 0 1');
+  const after = san => nearMiss(game.moves({ verbose: true }).find(move => move.san === san));
+  assert.match(after('Qf7'), /逼和.*平手/);
+  assert.match(after('Qg5'), /還沒達成任務/);
+});

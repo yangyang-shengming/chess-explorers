@@ -153,3 +153,10 @@ export function primer() {
       answers: solutions(new Chess(fen), topic), explanation};
   });
 }
+
+// What to say when a legal move misses the task. Stalemate deserves its own words.
+export function nearMiss(move) {
+  return new Chess(move.after).isStalemate()
+    ? '啊，逼和！對方的王沒被將軍，卻沒有步可走，這盤會變成平手。再找找別的走法。'
+    : '這步可以走，還沒達成任務。試試別的走法。';
+}

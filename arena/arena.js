@@ -8,7 +8,7 @@ import {chooseMove,stopEngine} from './engine.js?v=night-1';
 import {analyze,keyMoments,lesson,mateRisk} from './review.js?v=night-1';
 import {boardInput} from './board.js?v=3';
 import {createView} from './view.js?v=5';
-import {dailyPuzzle,primer} from './daily.js?v=4';
+import {dailyPuzzle,primer,nearMiss} from './daily.js?v=night-1';
 import {createGrowth} from './growth.js?v=night-1';
 import {createParty,adviceFrom,deeds,tallyMove,earned,goal,opening,companionName,pinMessage,feat} from './companions.js?v=night-1';
 import {trainingTask,canTrain,invitation} from './training.js';
@@ -825,7 +825,7 @@ function tryTask(move){
   if(c.answers.includes(move.from+move.to+(move.promotion||'')))return solveTask(move);
   if(!c.day&&c.primer==null&&c.key!=='mate')return weigh(move);
   c.attempts++;
-  notice='這步可以走，還沒達成任務。試試別的走法。';
+  notice=nearMiss(move);
   drawTask();
 }
 // A drill comes from one engine line. Ask the engine about the student's own
