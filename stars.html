@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="用一枚西洋棋收完盤上的星星，練習車、主教、皇后、馬和王的走法。">
+  <meta name="theme-color" content="#101e31">
+  <title>收星星｜棋盤探險隊</title>
+  <link rel="stylesheet" href="./styles.css?v=night-1">
+  <link rel="stylesheet" href="./stars.css?v=night-1">
+  <script type="module" src="./stars.js?v=night-1"></script>
+</head>
+<body>
+  <main class="site stars-site">
+    <header class="stars-top">
+      <h1>收星星</h1>
+      <p id="total" class="stars-total" aria-label="收到的星星"></p>
+      <a href="./">回課程</a>
+    </header>
+    <div id="choose" class="stars-choose" role="group" aria-label="選一枚棋"></div>
+    <div class="stars-goal">
+      <p id="goal"></p>
+      <button class="read-aloud" id="read-aloud" type="button" aria-label="唸給我聽" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg><span>唸給我聽</span></button>
+    </div>
+    <div class="board-shell">
+      <div id="ranks" class="ranks" aria-hidden="true"></div>
+      <div id="board" class="board" role="group" aria-label="棋盤，方向鍵可移動焦點"></div>
+      <div id="files" class="files" aria-hidden="true"></div>
+    </div>
+    <div class="feedback" id="feedback" data-state="ready" role="status" aria-atomic="true">
+      <strong id="feedback-title"></strong>
+      <p id="feedback-text"></p>
+    </div>
+    <div class="actions">
+      <button class="action action-next" id="next" type="button" hidden>再來一盤</button>
+      <button class="action" id="again" type="button">這盤重來</button>
+    </div>
+    <details class="lesson-notes">
+      <summary>給爸爸媽媽</summary>
+      <p>這個遊戲練的是看清楚一枚棋能去哪裡，學會走法就能玩。星星要停在上面才收得到，和吃棋一樣不能跳過去。</p>
+      <p>可以全家比賽：輪流走同一盤，看誰用的步數少。</p>
+    </details>
+    <noscript>開啟 JavaScript 後即可收星星。</noscript>
+  </main>
+</body>
+</html>

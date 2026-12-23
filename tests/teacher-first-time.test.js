@@ -8,6 +8,7 @@ import { livePlan } from '../teacher/live-model.js';
 import { printPack } from '../teacher/live-print.js';
 import { gradeBands } from '../teacher/timing.js';
 import { classSizes } from '../teacher/planner.js';
+import { sets } from '../arena/daily.js';
 
 const list = (squares) => squares.split(' ').sort();
 const withTurn = (fen, color) => new Chess(fen.replace(/ [wb] /, ' ' + color + ' '));
@@ -22,7 +23,8 @@ test('八堂課都有完整的第一次教小抄，回家練習連到真的題�
     assert.equal(guide.slip.length, 2, number);
     const [, exercise] = guide.home.href.match(/^\.\.\/#(\w+)$/) ?? [];
     const [, level] = guide.home.href.match(/^\.\.\/arena\/\?level=(\d+)$/) ?? [];
-    assert.ok(exercises.has(exercise) || levels.some(({ id }) => id === Number(level)) || guide.home.href === '../arena/', guide.home.href);
+    const practice = ['../stars.html#rook', '../stars.html#knight', ...Object.keys(sets).map((name) => '../arena/?page=' + name)];
+    assert.ok(exercises.has(exercise) || levels.some(({ id }) => id === Number(level)) || guide.home.href === '../arena/' || practice.includes(guide.home.href), guide.home.href);
     if (exercise) assert.ok(course.lessons[number - 1].exercises.includes(exercise), number);
   }
 });

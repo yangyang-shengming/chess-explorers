@@ -8,7 +8,7 @@ import {chooseMove,stopEngine} from './engine.js?v=night-1';
 import {analyze,keyMoments,lesson,mateRisk} from './review.js?v=night-1';
 import {boardInput} from './board.js?v=3';
 import {createView} from './view.js?v=night-1';
-import {dailyPuzzle,primer,nearMiss} from './daily.js?v=night-1';
+import {dailyPuzzle,primer,nearMiss,practice,sets} from './daily.js?v=night-1';
 import {createGrowth} from './growth.js?v=night-1';
 import {createParty,adviceFrom,deeds,tallyMove,earned,goal,opening,companionName,pinMessage,feat} from './companions.js?v=night-1';
 import {trainingTask,canTrain,invitation} from './training.js';
@@ -268,7 +268,8 @@ function start(game){
   if(game.awakened&&!party.has(10))return toast('先在正式對戰中打贏第 10 級。');
   if(game.level===10&&!game.awakened)preloadFinale();
   stop();
-  if(!trial)guided=false;
+  // Arriving by a direct link to a level counts as having met the story too.
+  if(!trial){guided=false;acknowledge(storage)}
   duel=game;level=duel.level;mode='play';
   if(!trial&&!duel.awakened)tally=deeds(level,duel.records,duel.player);
   header();
@@ -730,6 +731,13 @@ function daily(){
   const day=today();
   openTask(dailyPuzzle(day),day);
 }
+// 三題一組。記住剛做過的題目，再來一組時先抽沒看過的。
+let practiceTasks=[],practiced=[];
+function drillSet(name,quiet){
+  practiceTasks=practice(name,practiced);
+  practiced=[...practiced,...practiceTasks.map(t=>t.title)].slice(-6);
+  openTask(practiceTasks[0],undefined,quiet);
+}
 function drill(key,exclude){
   const puzzle=growth.puzzle(key==='all'?undefined:key,exclude);
   if(!puzzle||(exclude&&puzzle.solved)){showGrowth();toast('這一輪練完了，下一局再來挑戰！');return}
@@ -743,7 +751,7 @@ function openTask(task,day,quiet=false){
   if(task.level)level=task.level;
   header();
   if(!quiet)sound('select');
-  const title=task.training?'戰後特訓':task.primer!=null?'將死暖身':day?'每日挑戰':'弱點特訓';
+  const title=task.set?sets[task.set].title:task.training?'戰後特訓':task.primer!=null?'將死暖身':day?'每日挑戰':'弱點特訓';
   main.innerHTML=`<div class="table task">
     <section class="playing-field">
       <div class="rival"><strong>${title}</strong><span>${view.buttons()}</span>${tool('flip','翻轉棋盤','flip')}</div>
@@ -751,7 +759,7 @@ function openTask(task,day,quiet=false){
       <div class="player"><i class="stone ${game.turn()}"></i>你執${side(game.turn())[0]}棋<span id="task-info"></span></div>
     </section>
     <section class="hud">
-      <div class="realm">${task.training?task.source+'　·　'+rival().skill:task.primer!=null?'出發前暖身　·　第 '+(task.primer+1)+' / 3 題':day?day.replaceAll('-',' / '):'你的對局　·　Lv. '+num(level)}</div>
+      <div class="realm">${task.set?'回家練習　·　第 '+(task.step+1)+' / 3 題':task.training?task.source+'　·　'+rival().skill:task.primer!=null?'出發前暖身　·　第 '+(task.primer+1)+' / 3 題':day?day.replaceAll('-',' / '):'你的對局　·　Lv. '+num(level)}</div>
       <div class="dashboard">
         <h2>${task.title}</h2><p>${task.goal}</p>
         ${task.training?'<small class="training-note">只練這一步，原局戰績和印記不變。</small>':''}
@@ -771,13 +779,18 @@ function drawTask(motion,focus){
     last:c.last,interactive:!c.done,selected,focus,motion,arrow:!c.done&&c.hintStep===3?arrow:null
   });
   const status=stats();
-  $('#task-info').textContent=c.primer!=null?'暖身 '+(c.primer+1)+' / 3':c.day?(status.today?'今日完成 · ':'')+'連續 '+status.streak+' 天':c.done?'已完成':'第 '+(c.attempts+1)+' 次嘗試';
+  $('#task-info').textContent=c.set?(c.step+1)+' / 3':c.primer!=null?'暖身 '+(c.primer+1)+' / 3':c.day?(status.today?'今日完成 · ':'')+'連續 '+status.streak+' 天':c.done?'已完成':'第 '+(c.attempts+1)+' 次嘗試';
   const hints=['',c.hint,'從 '+arrow.from+' 出發，仔細看能去的格子。','試試 '+arrow.from+' → '+arrow.to+(answer[4]?'，升變成'+names[answer[4]]:'')+'。'];
   const feedback=$('#feedback');
   feedback.className=c.done?'success':notice?'again':'';
-  feedback.textContent=c.done?'成功！'+c.explanation:
+  feedback.textContent=c.done?'成功！'+c.explanation+(c.day?' 明天會有新的一題，記得回來敲鐘。':''):
     [notice,hints[c.hintStep]].filter(Boolean).join(' ')||'先自己試試看，走一步完成任務。';
   const lastPrimer=c.primer===2;
+  if(c.set){
+    $('#task-buttons').innerHTML=(c.done?c.step===2?button('more-practice','再來三題','undo','gold'):button('next-practice','下一題','right','gold'):
+      button('hint',['給我提示','提示起點','看走法','收起提示'][c.hintStep],'sparkle'))+button('home','選個對手','swords');
+    return;
+  }
   if(c.training){
     $('#task-buttons').innerHTML=(c.done?button('again','再戰一局','swords','gold'):
       button('hint',['給我提示','提示起點','看走法','收起提示'][c.hintStep],'sparkle'))+button('review','原局覆盤','chart');
@@ -816,7 +829,7 @@ function tryTask(move){
     drawTask();
     return;
   }
-  if(!c.day&&c.primer==null){
+  if(!c.day&&c.primer==null&&!c.set){
     const risk=mateRisk(move);
     if(risk?.defense){
       c.attempts++;
@@ -826,7 +839,7 @@ function tryTask(move){
     }
   }
   if(c.answers.includes(move.from+move.to+(move.promotion||'')))return solveTask(move);
-  if(!c.day&&c.primer==null&&c.key!=='mate')return weigh(move);
+  if(!c.day&&c.primer==null&&!c.set&&c.key!=='mate')return weigh(move);
   c.attempts++;
   notice=nearMiss(move);
   drawTask();
@@ -859,12 +872,14 @@ function solveTask(move,praise){
   c.last=c.game.move(move);
   c.done=true;
   if(praise)c.explanation=praise;
-  if(c.primer!=null){if(c.primer===2)primed(true)}
+  // 回家練習不計入每日挑戰、錯題和戰績。
+  if(c.set){}
+  else if(c.primer!=null){if(c.primer===2)primed(true)}
   else if(c.day)growth.daily(c.day);
   else if(!c.training)growth.solve(c.id);
   audio.effect('win');
   drawTask(c.last);
-  if(c.primer==null&&!c.training&&!stats().saved)toast('這次完成紀錄只保留到關閉分頁。');
+  if(c.primer==null&&!c.set&&!c.training&&!stats().saved)toast('這次完成紀錄只保留到關閉分頁。');
 }
 // Winning needs checkmate, and the story teaches it only in chapter ten.
 // Offer three mates in one before the very first game. Once is enough.
@@ -910,6 +925,8 @@ const actions={
   },
   score:()=>dialog('雙方分數',scorePage(standing(duel.game,duel.player),duel.player,rival().title)),
   primer:()=>openTask(primer()[0]),
+  'next-practice':()=>openTask(practiceTasks[challenge.step+1]),
+  'more-practice':()=>drillSet(challenge.set),
   'next-primer':()=>openTask(primer()[challenge.primer+1]),
   begin:()=>{primed(true);begin()},
   firstDuel:()=>{
@@ -1077,7 +1094,8 @@ if(developer){
 }else if(firstPage==='daily'){
   const day=today();
   openTask(dailyPuzzle(day),day,true);
-}else if(firstPage==='growth')showGrowth();
+}else if(sets[firstPage])drillSet(firstPage,true);
+else if(firstPage==='growth')showGrowth();
 else if(firstPage==='prologue')readChapter(0,false);
 else if(firstPage==='guide')readChapter(0,false,true);
 else if(firstPage==='story')readChapter(level,false);

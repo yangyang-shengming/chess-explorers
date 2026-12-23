@@ -365,7 +365,7 @@ function renderRecap() {
     byId('recap-play').querySelector('p').textContent = play.text;
     const link = byId('recap-play').querySelector('a');
     link.textContent = play.label;
-    link.href = './arena/' + (play.level ? '?level=' + play.level : '');
+    link.href = play.href ?? './arena/' + (play.level ? '?level=' + play.level : '');
   }
 }
 

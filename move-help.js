@@ -7,7 +7,7 @@ const row = (square) => Number(square[1]);
 const at = (x, y) => 'abcdefgh'[x] + y;
 
 // 兩格中間依序經過的格子；不在同一條直線、橫線或斜線上就沒有。
-function between(from, to) {
+export function between(from, to) {
   const dx = Math.sign(column(to) - column(from));
   const dy = Math.sign(row(to) - row(from));
   const steps = Math.max(Math.abs(column(to) - column(from)), Math.abs(row(to) - row(from)));
@@ -37,24 +37,33 @@ function kingTrouble(game, from, to, piece) {
     if (game.isCheck()) return '正在被將軍，不能王車易位。先救王！';
     return '現在還不能王車易位。王和車都要沒動過，中間沒有棋子，王經過和停下的格子也不能被攻擊。';
   }
-  if (Math.max(dx, dy) > 1) return '王一次只能走一格。';
+  const shape = shapeTrouble('k', from, to);
+  if (shape) return shape;
   // 王離開原來的格子以後，攻擊線可能會穿過來。
   const open = new Chess(game.fen(), { skipValidation: true });
   open.remove(from);
   return open.isAttacked(to, piece.color === 'w' ? 'b' : 'w') ? to + ' 被對手盯住了，王要走到安全的格子。' : '';
 }
 
-export function whyNot(game, from, to) {
-  const piece = game.get(from);
+// 不看盤面，只看這種棋的走法對不對。
+export function shapeTrouble(type, from, to) {
   const dx = Math.abs(column(from) - column(to));
   const dy = Math.abs(row(from) - row(to));
   const straight = !dx || !dy;
   const slanted = dx === dy;
+  if (type === 'n' && dx * dy !== 2) return '馬走 L 形，先數兩格，再往旁邊數一格。';
+  if (type === 'r' && !straight) return '車只能走直線或橫線。';
+  if (type === 'b' && !slanted) return '主教只能斜著走，沿著原本的格子顏色看看。';
+  if (type === 'q' && !straight && !slanted) return '皇后可以直走、橫走或走斜線。';
+  if (type === 'k' && Math.max(dx, dy) > 1) return '王一次只能走一格。';
+  return '';
+}
+
+export function whyNot(game, from, to) {
+  const piece = game.get(from);
   if (game.get(to)?.color === piece.color) return to + ' 已經有自己的棋了，換一格試試。';
-  if (piece.type === 'n' && dx * dy !== 2) return '馬走 L 形，先數兩格，再往旁邊數一格。';
-  if (piece.type === 'r' && !straight) return '車只能走直線或橫線。';
-  if (piece.type === 'b' && !slanted) return '主教只能斜著走，沿著原本的格子顏色看看。';
-  if (piece.type === 'q' && !straight && !slanted) return '皇后可以直走、橫走或走斜線。';
+  const shape = piece.type === 'k' ? '' : shapeTrouble(piece.type, from, to);
+  if (shape) return shape;
   if ('rbq'.includes(piece.type)) {
     const blocker = between(from, to).find((square) => game.get(square));
     if (blocker) return `${blocker} 有棋子擋住，${names[piece.type]}不能跳過去。`;

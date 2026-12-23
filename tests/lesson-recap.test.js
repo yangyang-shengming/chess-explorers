@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { recaps } from '../lesson-recap.js';
 import { lessons } from '../course.js';
 import { levels } from '../arena/levels.js';
@@ -13,11 +13,14 @@ test('每堂過關都有給孩子和家人的收尾，關卡與老師的小抄�
     assert.ok(title && dare.length === 2 && parent.length === 3, number);
     assert.ok(parent[2].length <= 30 && dare[1].length <= 30, `第 ${number} 堂的答案在小卡上各佔一行`);
     const teacher = firstTime[number].home.href;
-    if (!play) assert.match(teacher, /^\.\.\/#/, number);
-    else {
-      if (play.level) assert.ok(levels.some(({ id }) => id === play.level), number);
-      assert.equal(teacher, '../arena/' + (play.level ? '?level=' + play.level : ''), number);
+    assert.ok(play?.text && play.label, `第 ${number} 堂過關後有東西可以回家玩`);
+    if (play.level) assert.ok(levels.some(({ id }) => id === play.level), number);
+    if (play.href) {
+      const [file, query] = [play.href.replace(/[?#].*/, ''), play.href.replace(/^[^?#]*/, '')];
+      assert.ok(existsSync(new URL('.' + file + (file.endsWith('/') ? 'index.html' : ''), import.meta.url)), play.href);
+      assert.match(query, /^(#(rook|knight)|\?page=(rescue|mates))$/, play.href);
     }
+    assert.equal(teacher, '.' + (play.href ?? './arena/' + (play.level ? '?level=' + play.level : '')), number);
   }
 });
 

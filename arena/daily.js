@@ -145,11 +145,34 @@ export function dailyPuzzle(day) {
 
 // Three mates in one for a first game: the back rank, a queen beside her king
 // and two rooks. Each is the plainest form of a mate the student will need.
+const plain = ['城牆上的缺口', '秘塔的角落', '雙塔天梯'];
 export function primer() {
-  return ['城牆上的缺口', '秘塔的角落', '雙塔天梯'].map((name, i) => {
+  return plain.map((name, i) => {
     const [topic, pieces, title, hint, explanation] = puzzles.find(puzzle => puzzle[2] === name);
     const fen = position(pieces, 0);
     return {id: 'primer-' + i, primer: i, topic, title, fen, goal: goals[topic], hint,
+      answers: solutions(new Chess(fen), topic), explanation};
+  });
+}
+
+// 三題一組的回家練習，對應課堂第 3 堂的救王和第 4 堂的將死。每次抽不同的題目。
+export const sets = {
+  rescue: { title: '救王特訓', topics: ['escape', 'block', 'strike'], line: '走開、擋住、吃掉，三招各練一次。' },
+  mates: { title: '將死特訓', topics: ['mate', 'mate', 'mate'], line: '每題都是一步將死。' },
+};
+export function practice(name, recent = [], random = Math.random) {
+  const old = new Set(recent);
+  const used = new Set();
+  return sets[name].topics.map((topic, i) => {
+    // 將死的第一題一定是最基本的樣子，後面兩題才出變化。
+    const all = puzzles.filter(puzzle => puzzle[0] === topic && !used.has(puzzle[2]) && (name !== 'mates' || plain.includes(puzzle[2]) === (i === 0)));
+    const fresh = all.filter(puzzle => !old.has(puzzle[2]));
+    const pool = fresh.length ? fresh : all;
+    const [, pieces, title, hint, explanation] = pool[Math.floor(random() * pool.length)];
+    used.add(title);
+    // 和課堂一樣都執白棋，只左右翻轉。
+    const fen = position(pieces, Math.floor(random() * 2));
+    return {id: 'practice-' + name + '-' + i, set: name, step: i, topic, title, fen, goal: goals[topic], hint,
       answers: solutions(new Chess(fen), topic), explanation};
   });
 }

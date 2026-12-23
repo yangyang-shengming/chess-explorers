@@ -84,8 +84,8 @@ export function journal(s,party,shelf){
           ${s.mistakes.map(m=>`<div class="topic">
             <div><strong>${m.label}　<em>${m.count} 次</em></strong><p>${m.tip}</p></div>
             <button class="btn" data-drill="${m.key}">${m.unsolved?'練這題':'再練習'}</button></div>`).join('')||
-            `<p>${s.analyzed?'這些走法暫時沒有需要特訓的地方，挑戰下一位對手吧！':'覆盤後，這裡會用你自己的棋局出題。還沒有錯題？先試試今天的挑戰。'}</p>
-            <button class="btn" data-do="daily">${icon('sun')}去解每日挑戰</button>`}
+            `<p>${s.analyzed?'這些走法暫時沒有需要特訓的地方，挑戰下一位對手吧！':'覆盤後，這裡會用你自己的棋局出題。'+(s.today?'今天的挑戰完成了，去下一盤吧！':'還沒有錯題？先試試今天的挑戰。')}</p>
+            ${s.today?`<button class="btn" data-do="home">${icon('swords')}選個對手</button>`:`<button class="btn" data-do="daily">${icon('sun')}去解每日挑戰</button>`}`}
         </section>
       </div>
       <section><div class="log-row"><h2>各關戰績</h2><button class="text-link" data-do="party">遠征夥伴 ›</button></div>

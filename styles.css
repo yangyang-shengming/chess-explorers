@@ -343,6 +343,7 @@ h1 { font-size: clamp(1.35rem, 2.9vw, 2rem); letter-spacing: 0.045em; }
 .lesson-recap > .action-next { width: 100%; margin-top: 16px; }
 .controls .feedback { scroll-margin-top: 12px; }
 .recap-play { margin-top: 8px; }
+.lesson-recap:has(.recap-play:not([hidden])) > #next { margin-top: 14px; border-color: #68829c; background: #253e56; color: #f5f8fc; }
 .recap-play .action { margin-top: 8px; text-decoration: none; }
 
 .replay-panel {

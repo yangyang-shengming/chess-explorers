@@ -2,6 +2,8 @@
 
 依照西洋棋入門課綱 v4 製作的八堂課。第一堂依序練車、主教、皇后，第二堂依序練王、馬、兵。可點棋子再點落點、看提示、重試，最後與同伴共用棋盤對弈和復盤。認字還不多的孩子可以按「唸給我聽」，聽題目和答題回饋（`read-aloud.js`，用裝置內建的中文語音，沒有中文語音時不顯示按鈕）。走不了的時候，棋盤會標出那枚棋能去的格子。手機掃碼進來會直接看到題目，回饋和棋盤留在同一個畫面。
 
+每堂過關後都有一個「回家再玩」。第 1、2 堂是[收星星](stars.html)：用一枚車、主教、皇后、馬或王收完盤上的星星，盤面隨機產生，最少步數由程式算出，走最少步拿三顆星。規則在 `stars-game.js`，畫面在 `stars.js`，紀錄自己存一格，不影響課程和棋境遠征的進度。第 3、4 堂是棋境遠征的[救王特訓](arena/?page=rescue)和[將死特訓](arena/?page=mates)，一組三題，不計入每日挑戰、錯題和戰績。第 5 到 8 堂連到棋境遠征的對手。
+
 - [學生對戰站・棋境遠征](https://yangyang-shengming.github.io/chess-explorers/arena/)
 - [學生闖關](https://yangyang-shengming.github.io/chess-explorers/)
 - [教師備課](https://yangyang-shengming.github.io/chess-explorers/teacher/)

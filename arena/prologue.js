@@ -13,7 +13,7 @@ const seenKey='chess-odyssey:prologue:2';
 // of the first visit. A reload before leaving the opening does not dismiss it.
 export function entrance(params,storage){
   const page=params.get('page');
-  if(['story','prologue','guide','daily','growth','lobby'].includes(page))return page;
+  if(['story','prologue','guide','daily','growth','lobby','rescue','mates'].includes(page))return page;
   if(params.has('level'))return 'lobby';
   try{if(storage?.getItem(seenKey)==='1')return 'lobby'}catch{}
   return 'prologue';

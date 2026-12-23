@@ -4,7 +4,7 @@ import * as module from 'node:module';
 import { Worker as NodeWorker } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { Chess } from '../vendor/chess.js';
-import { dailyPuzzle, primer } from '../arena/daily.js';
+import { dailyPuzzle, practice, primer, sets } from '../arena/daily.js';
 import { chance } from '../review-engine.js';
 
 const date = n => new Date(Date.UTC(2026, 11, 22 + n)).toISOString().slice(0, 10);
@@ -81,6 +81,34 @@ test('the warm-up before a first game is three plain mates in one', () => {
       const board = new Chess(task.fen);
       board.move({from: answer.slice(0, 2), to: answer.slice(2, 4)});
       assert.equal(board.isCheckmate(), true, task.title);
+    }
+  }
+});
+
+test('回家練習一組三題，題目不重複，答案真的完成任務', () => {
+  let seed = 3;
+  const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  for (const name of Object.keys(sets)) {
+    let recent = [];
+    for (let round = 0; round < 40; round++) {
+      const tasks = practice(name, recent, random);
+      assert.deepEqual(tasks.map(({ step, set }) => [step, set]), [0, 1, 2].map((step) => [step, name]));
+      assert.deepEqual(tasks.map(({ topic }) => topic), sets[name].topics);
+      assert.equal(new Set(tasks.map(({ title }) => title)).size, 3);
+      if (name === 'mates') assert.ok(primer().some(({ title }) => title === tasks[0].title), '第一題是基本的將死');
+      for (const { fen, answers, goal, hint, topic } of tasks) {
+        assert.ok(goal && hint && answers.length, fen);
+        for (const answer of answers) {
+          const board = new Chess(fen);
+          assert.equal(board.turn(), 'w');
+          assert.equal(topic === 'mate' || board.isCheck(), true);
+          board.move({ from: answer.slice(0, 2), to: answer.slice(2, 4), promotion: answer[4] });
+          if (topic === 'mate') assert.equal(board.isCheckmate(), true, fen);
+        }
+      }
+      // 剛做過的題目，下一組先避開；同一種題只有三題，一定輪得完。
+      for (const { title, step } of tasks) if (name === 'rescue') assert.ok(!recent.slice(-3).includes(title), title + step);
+      recent = [...recent, ...tasks.map(({ title }) => title)].slice(-6);
     }
   }
 });
