@@ -15,6 +15,12 @@
 .rc-sheet header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 30px;align-items:baseline}.rc-sheet h2{font-size:1.35rem}.rc-sheet header p{font-size:.95rem}
 .rc-sheet table{width:100%;margin-top:10px;border-collapse:collapse;table-layout:fixed}.rc-sheet th,.rc-sheet td{border:1px solid #888;padding:6px 5px;vertical-align:top;font-size:.82rem;line-height:1.4;text-align:left}.rc-sheet th b{display:block;font-size:1rem}.rc-sheet th{font-weight:400}.rc-sheet .who{width:15%}.rc-sheet .more{width:13%}.rc-sheet tbody td{height:34px}
 .rc-key{margin-top:10px;line-height:1.7;font-size:.95rem}.rc-key b{margin-right:.2em}.rc-sheet,.rc-sheet header p,.rc-key{color:#111}
+.rc-tell{margin-top:44px;max-width:900px}.rc-tell h2{font-size:1.5rem}.rc-tell>p{margin-top:6px;line-height:1.75}
+.rc-tell fieldset{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0;padding:10px 0;border:0;border-top:1px solid var(--line)}.rc-tell legend{float:left;flex:1 1 320px;padding:0;font-weight:700;line-height:1.5}
+.rc-tell label{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:4px 14px;border:1px solid var(--line);border-radius:22px;background:#fff;cursor:pointer}.rc-tell label:has(:checked){border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);font-weight:700}.rc-tell label:has(:focus-visible){outline:3px solid var(--green);outline-offset:2px}.rc-tell input{width:18px;height:18px;margin:0;accent-color:var(--green)}
+.rc-tell textarea{display:block;width:100%;margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;color:#111;font:inherit;line-height:1.7;resize:vertical}.rc-tell .rc-tools{align-items:center;margin:12px 0 0}
+.rc-tell label:has([value=""]:checked){border-color:var(--line);background:transparent;box-shadow:none;font-weight:400}
+@media (max-width:600px){.rc-tell legend{flex-basis:100%}.rc-tell fieldset{gap:6px 8px}.rc-tell label{position:relative;padding:4px 13px}.rc-tell label:has(:checked){background:#e1ecd9}.rc-tell input{position:absolute;opacity:0}}@media print{.rc-tell{display:none}}
 @media print{@page{size:A4;margin:10mm}html:root,body{background:#fff;color:#000}.top,.site-header,.footer,.site-footer,footer,.skip,.rc>h1,.rc-lead,.rc-num,.rc-tools{display:none!important}
  .rc{width:auto;max-width:none;margin:0;padding:0}.rc-view{overflow:visible}.rc-sheet{min-width:0;padding:0;border:0;break-inside:avoid}.rc-sheet+.rc-sheet{margin:0;break-before:page}.rc-sheet h2{font-size:15pt;color:#000}.rc-sheet header p{font-size:10pt;color:#000}.rc-key{color:#000}
  .rc-sheet table{width:calc(100% - 1mm);margin-top:2mm}.rc-sheet th,.rc-sheet td{padding:1.2mm;font-size:8.4pt;color:#000}.rc-sheet th b{font-size:10.5pt}.rc-sheet tbody td{height:9.4mm;padding:0}.rc-key{margin-top:2.5mm;font-size:9.6pt;line-height:1.55}}
@@ -32,6 +38,10 @@
   <label class="rc-num">班上有 <input type="number" id="kids" min="1" max="60" inputmode="numeric" value="12"> 個孩子</label>
   <div class="rc-tools"><button type="button" class="button" id="print">列印</button><a class="button button-outline" href="./prep.html">開課準備</a></div>
   <div class="rc-view" id="sheets" tabindex="0" aria-label="紀錄表預覽"></div>
+  <section class="rc-tell" aria-labelledby="tell"><h2 id="tell">寫給一位家長</h2><p>看著紀錄表點 ○ 或 △，下面就寫好一段話。傳之前加一句你親眼看到的事。</p>
+    <div id="picks"></div>
+    <textarea id="message" rows="12" aria-label="寫給家長的話" placeholder="先在上面點一項"></textarea>
+    <div class="rc-tools"><button type="button" class="button" id="copy">複製</button><span role="status" id="copied"></span></div></section>
   </main>
   <footer class="frame footer"><span>棋盤探險隊　教師備課站</span><a href="../">學生闖關</a></footer>
   <script type="module" src="./record.js?v=night-1"></script>
