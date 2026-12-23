@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7f4">
+  <meta name="description" content="八堂西洋棋課上完，貼上名單就能印出每個孩子的證書。做到的項目由老師蓋章。">
+  <title>小棋手證書｜棋盤探險隊教師備課站</title>
+  <link rel="stylesheet" href="./teacher.css?v=night-1">
+  <style>
+    #content { padding-top: 26px; }
+    .ce-tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 260px); gap: 14px 24px; margin: 18px 0 26px; align-items: start; }
+    .ce-tools label { display: grid; gap: 4px; font-weight: 700; } .ce-tools label small { font-weight: 400; color: var(--muted); font-size: .95rem; }
+    .ce-tools textarea, .ce-tools input { width: 100%; min-height: 46px; padding: 9px 12px; border: 1px solid #a6bfb0; border-radius: 8px; background: #fff; color: inherit; font: inherit; font-weight: 400; } .ce-tools textarea { min-height: 176px; line-height: 1.6; resize: vertical; }
+    .ce-tools > div { display: grid; gap: 12px; }
+    .ce-scroll { overflow-x: auto; display: grid; gap: 22px; justify-content: start; }
+    .ce-page { width: 277mm; height: 188mm; padding: 9mm 14mm 8mm; display: flex; flex-direction: column; justify-content: space-between; text-align: center; background: #fffdf5; color: #16302a; border: 4mm double #164c3e; }
+    .ce-page p { color: inherit; } .ce-page small { font-size: 13pt; font-weight: 700; color: #7a5a16; } .ce-page h2 { font-size: 35pt; line-height: 1.3; letter-spacing: .06em; }
+    .ce-name { font-size: 16pt; font-weight: 700; } .ce-name strong { display: block; width: 105mm; min-height: 14mm; margin: 0 auto 2mm; border-bottom: 1.5px solid #333; font-size: 26pt; line-height: 14mm; }
+    .ce-page ol { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5mm 6mm; padding: 0; list-style: none; }
+    .ce-page li { position: relative; display: grid; justify-items: center; align-content: start; gap: 1mm; padding: 3mm 2mm 2mm; border: 1px solid #b9cdbf; border-radius: 3mm; background: #fff; font-size: 12.5pt; font-weight: 700; line-height: 1.45; text-wrap: balance; }
+    .ce-page li b { display: inline-block; } .ce-page li img { width: 15mm; height: 15mm; } .ce-page li i { position: absolute; right: 2.5mm; top: 2.5mm; width: 12mm; height: 12mm; border: 1.3px dashed #7a9486; border-radius: 50%; }
+    .ce-page footer { text-align: left; font-size: 13pt; font-weight: 700; } .ce-word { padding-bottom: 7mm; border-bottom: 1px solid #333; } .ce-page footer p + p { display: flex; justify-content: space-between; margin-top: 4mm; } .ce-page u { display: inline-block; width: 45mm; border-bottom: 1px solid #333; height: 1.2em; }
+    @media screen and (max-width: 1100px) { .ce-page { zoom: .66; } }
+    @media screen and (max-width: 760px) { .ce-page { zoom: .31; } }
+    @media (max-width: 760px) { .ce-tools { grid-template-columns: minmax(0, 1fr); } .ce-tools textarea { min-height: 120px; } }
+    @media print {
+      @page { size: A4 landscape; margin: 0; }
+      html:root, body { background: #fff; min-height: 0; } #content { padding-top: 0; } .top, .footer, .skip, #content > :not(.ce-scroll) { display: none !important; }
+      .frame { width: auto; max-width: none; margin: 0; padding: 0; } .ce-scroll { display: block; overflow: visible; }
+      .ce-page { margin: 10mm 10mm 0; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .ce-page + .ce-page { break-before: page; }
+    }
+  </style>
+  <script type="module" src="./certificate.js?v=night-1"></script>
+</head>
+<body>
+  <a class="skip" href="#content">跳至內容</a>
+  <header class="top"><div class="frame top-inner">
+    <a class="wordmark" href="./#home"><span class="brand-icon" aria-hidden="true"><img src="../assets/pieces/wn.png?v=3" alt=""></span><span><strong>棋盤探險隊</strong><small>← 回入口</small></span></a>
+    <nav aria-label="教師備課站"><a href="./#live" class="prep-live">一鍵上課</a><a href="./#lesson-8">第 8 堂教案</a><a href="./#materials">共用教材</a></nav>
+  </div></header>
+  <main class="frame" id="content" tabindex="-1">
+    <h1>小棋手證書</h1>
+    <p>貼上名單，一人印一張。孩子做到哪一項，就在右上角的圓圈蓋章。</p>
+    <form class="ce-tools" id="tools"><label>孩子的名字<small>一行一個，最多 40 位。名字不會存起來。</small><textarea id="names" autocomplete="off" spellcheck="false"></textarea></label>
+      <div><label>日期<input type="date" id="date"></label><label>班級<input type="text" id="group" maxlength="16" placeholder="可以不填"></label><button type="submit" class="button" id="print">列印空白證書</button></div></form>
+    <section class="ce-scroll" id="pages" tabindex="0" aria-label="證書預覽"></section>
+    <noscript>請開啟 JavaScript，以產生證書。</noscript>
+  </main>
+  <footer class="frame footer"><span>棋盤探險隊　教師備課站</span><a href="../">學生闖關</a></footer>
+</body>
+</html>
