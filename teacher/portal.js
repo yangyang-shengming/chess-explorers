@@ -101,6 +101,7 @@ export function showPortal(app, key, focus, destination) {
     <section class="gate-body">
       <div class="gate-kicker">${picker ? '棋盤王國' : '教師入口'}</div>
       <h1 tabindex="-1">${title}</h1>
+      ${picker ? '' : '<p class="gate-about">八堂西洋棋課，不會下棋也能教。<a href="./about.html">課程介紹</a></p>'}
       ${picker ?
         links(boards,'boards') + quick([
           [coverage,'coverage','攻擊線與熱點圖','比較每格的控制數'],

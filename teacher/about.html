@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7f4">
+  <meta name="description" content="給國小孩子的八堂西洋棋入門課。每堂 60 或 90 分鐘，有五分鐘小抄、一鍵上課和帶課單，老師不會下棋也能照著帶。">
+  <title>課程介紹｜棋盤探險隊</title>
+  <link rel="stylesheet" href="./teacher.css?v=night-1">
+  <style>
+    .ab { padding-bottom: 64px; }
+    .ab h2 { font-size: clamp(1.5rem, 3.4vw, 2.1rem); line-height: 1.35; }
+    .ab h2 + p { margin-top: 6px; font-size: 1.08rem; }
+    .ab section { margin-top: clamp(48px, 7vw, 84px); }
+    .ab-hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px 44px; align-items: center; margin-top: 38px !important; }
+    .ab-hero h1 { font-size: clamp(2rem, 4.6vw, 3.2rem); line-height: 1.25; }
+    .ab-hero h1 span { display: inline-block; }
+    .ab-hero p { margin-top: 14px; font-size: 1.14rem; line-height: 1.75; }
+    .ab-hero .button-row { margin-top: 22px; }
+    .ab img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 14px 34px #173c3020; }
+    .ab-lessons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 22px; margin-top: 24px; padding: 0; list-style: none; }
+    .ab-lessons small { display: block; margin-top: 10px; font-weight: 700; color: var(--muted); font-size: .92rem; }
+    .ab-lessons strong { display: block; font-size: 1.14rem; line-height: 1.45; }
+    .ab-lessons p { margin-top: 3px; line-height: 1.65; }
+    .ab-lessons a { font-weight: 700; display: inline-block; padding: 8px 0; }
+    .ab-board { display: grid; grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr)); aspect-ratio: 1; border: 1px solid #7fa292; border-radius: 6px; overflow: hidden; }
+    .ab-board span { position: relative; min-height: 0; display: grid; place-items: center; background: #f3f5e9; } .ab-board .dark { background: #95b6a7; } .ab-board .focus { background: #f4d68b; }
+    .ab-board img { width: 88%; height: 88%; border: 0; border-radius: 0; box-shadow: none; } .ab-board .mark::after { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: #c2571a; }
+    .ab-board .mark.taken::after { inset: 6%; background: none; border: 3px solid #c2571a; }
+    .ab-row { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 20px 40px; align-items: center; margin-top: 30px; }
+    .ab-row:nth-of-type(even) > :first-child { order: 2; } .ab-row h3 { font-size: 1.32rem; line-height: 1.45; } .ab-row p { margin-top: 6px; line-height: 1.75; }
+    .ab-row a { font-weight: 700; display: inline-block; padding: 8px 0; }
+    .ab-time { display: grid; gap: 4px; margin-top: 22px; padding: 0; list-style: none; }
+    .ab-time li { display: grid; grid-template-columns: 92px minmax(0, 1fr) 72px; gap: 14px; align-items: baseline; padding: 11px 16px; background: var(--paper); border-radius: 8px; }
+    .ab-time span { color: var(--muted); font-variant-numeric: tabular-nums; } .ab-time span:last-child { text-align: right; }
+    .ab-need { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 34px; margin: 22px 0 0; } .ab-need dt { font-weight: 800; font-size: 1.12rem; color: var(--green); } .ab-need dd { margin: 3px 0 0; line-height: 1.7; color: var(--muted); }
+    @media (max-width: 900px) { .ab-hero, .ab-row { grid-template-columns: minmax(0, 1fr); } .ab-row:nth-of-type(even) > :first-child { order: 0; } .ab-lessons { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ab-need { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 480px) { .ab-lessons { gap: 24px 16px; } .ab-time li { grid-template-columns: 78px minmax(0, 1fr) 56px; padding: 10px 12px; gap: 8px; } }
+    @media print { .top, .footer, .skip, .button-row, .ab a { display: none !important; } .ab section { margin-top: 24px; break-inside: avoid; } .ab img { box-shadow: none; } }
+  </style>
+  <script type="module" src="./about.js?v=night-1"></script>
+</head>
+<body>
+  <a class="skip" href="#content">跳至內容</a>
+  <header class="top"><div class="frame top-inner">
+    <a class="wordmark" href="./#home"><span class="brand-icon" aria-hidden="true"><img src="../assets/pieces/wn.png?v=3" alt=""></span><span><strong>棋盤探險隊</strong><small>← 回入口</small></span></a>
+    <nav aria-label="教師備課站"><a href="./#live" class="prep-live">一鍵上課</a><a href="./#overview">備課總覽</a><a href="./#materials">共用教材</a></nav>
+  </div></header>
+  <main class="frame ab" id="content" tabindex="-1">
+    <section class="ab-hero">
+      <div><h1><span>八堂課，</span><span>從認識棋子</span><span>到自己下完一盤</span></h1>
+        <p>給國小孩子的西洋棋入門課，每堂 60 或 90 分鐘。老師不會下棋，也能照著帶。</p>
+        <div class="button-row"><a class="button" href="./#live/1/go">看第 1 堂怎麼上</a><a class="button button-outline" href="../#1A">讓孩子試一題</a></div></div>
+      <img src="./about/live.webp" width="1200" height="675" alt="上課時的大螢幕：左邊問車能開到終點嗎，右邊是可以點選走棋的棋盤">
+    </section>
+    <section><h2>每堂課，孩子都多會一件事</h2><p>棋盤上橘色標出來的格子，就是這一堂要學會看的地方。</p>
+      <ol class="ab-lessons" id="lessons"></ol></section>
+    <section><h2>老師不用先會下棋</h2>
+      <div class="ab-row"><img src="./about/first.webp" width="1200" height="900" loading="lazy" alt="第 2 堂小抄：一句重點、三個棋盤圖解、照著唸的開場"><div><h3>上課前，看五分鐘小抄</h3><p>一句重點、三個圖、照著唸的開場、孩子常問的問題，還有最容易講錯的一句。</p><a href="./#lesson-1">看第 1 堂的小抄</a></div></div>
+      <div class="ab-row"><img src="./about/class.webp" width="1200" height="675" loading="lazy" alt="第 3 堂揭曉解答：白主教擋在黑車和白王中間，下方有段落、計時器和下一段按鈕"><div><h3>上課時，按「下一題」就好</h3><p>大螢幕會擺好棋盤、計時，也會提醒什麼時候換下一段。教室只有黑板時，可以先印出整堂的帶課單。</p><a href="./#live">選一堂課試試</a></div></div>
+    </section>
+    <section><h2>下課以後，還玩得下去</h2>
+      <div class="ab-row"><img src="./about/arena.webp" width="1200" height="675" loading="lazy" alt="棋境遠征第 1 關，棋盤圈出中央四格，對手是橘貓騎士"><div><h3>孩子回家和十位對手下棋</h3><p>每一關練一個觀念。下完一局，電腦會挑出值得回看的一步，再用孩子自己的棋局出題。</p><a href="../arena/">打開棋境遠征</a></div></div>
+      <div class="ab-row"><img src="./about/card.webp" width="900" height="644" loading="lazy" alt="聯絡簿小卡，寫著今天學了什麼、回家問孩子什麼，旁邊有 QR code"><div><h3>家長知道今天學了什麼</h3><p>聯絡簿小卡寫好今天的重點和一句可以問孩子的話，不會下棋的家長也能問。掃碼就能一起玩本堂的題目。</p><a href="./take-home.html">看聯絡簿小卡</a></div></div>
+    </section>
+    <section><h2>一堂 60 分鐘，這樣走</h2><p>以第 1 堂、中年級為例。每一段都短，看完就動手。</p>
+      <ol class="ab-time" id="time"></ol></section>
+    <section><h2>開課要準備什麼</h2>
+      <dl class="ab-need"><div><dt>棋盤和棋子</dt><dd>兩個孩子一副，一般的塑膠棋就可以。</dd></div><div><dt>大螢幕或黑板</dt><dd>有一種就能上課。用黑板時，先印好帶課單。</dd></div><div><dt>年級和人數</dt><dd>低、中、高年級和混齡班，各有不同的分鐘數和帶法。</dd></div></dl></section>
+    <noscript>請開啟 JavaScript，以顯示八堂課的內容。</noscript>
+  </main>
+  <footer class="frame footer"><span>棋盤探險隊　教師備課站</span><a href="../">學生闖關</a></footer>
+</body>
+</html>
