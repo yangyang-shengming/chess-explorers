@@ -104,7 +104,7 @@ export function journal(s,party,shelf){
       <div class="row"><button class="btn" data-do="passport">${icon('save')}取得遠征密碼</button>
       <button class="btn" data-do="passportEnter">${icon('right')}輸入遠征密碼</button></div>
     </section>
-    <p class="fine">資料只保存在這台裝置的瀏覽器。戰績依對戰難度統計，含認輸，不含重試或練習。好棋率和錯題採最近 ${s.analyzed} 局覆盤中你走的棋（上限 100 局，含未完局），「最佳一手」「漂亮好棋」「穩穩走」都算好棋。好棋率由電腦估算，同一局再算一次可能差幾個百分點。看長期的變化就好，不代表正式棋力積分。</p>
+    <p class="fine">資料只保存在這台裝置的瀏覽器。戰績依對戰難度統計，含認輸，不含重試或練習。好棋率和錯題採最近 ${s.analyzed} 局覆盤中你走的棋（上限 100 局，含未完局），「最佳一手」「漂亮好棋」「穩穩走」都算好棋。雙方差距已經很大時，不影響勝負的棋步標成「勝負已明」，不列入計算。好棋率由電腦估算，同一局再算一次可能差幾個百分點。看長期的變化就好，不代表正式棋力積分。</p>
   </section>`;
 }
 

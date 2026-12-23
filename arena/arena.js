@@ -656,8 +656,9 @@ async function beginReview(game){
     const moments=keyMoments(records,grades,player);
     const mine=grades.filter((g,i)=>g && records[i].move.color===player);
     const good=mine.filter(m=>['top','excellent','good'].includes(m.kind)).length;
+    const calm=mine.filter(m=>m.kind==='settled').length;
     $('#analysis').textContent=!mine.length?'分析完成 · 這局你還沒走棋':good?
-      `分析完成　你的 ${mine.length} 手中有 ${good} 手好棋`:'分析完成　看看哪一步可以換個走法。';
+      `分析完成　你的 ${mine.length} 手中有 ${good} 手好棋${calm?`，${calm} 手勝負已明，不評分`:''}`:'分析完成　看看哪一步可以換個走法。';
     if(moments.length){
       $('#moments').innerHTML='<strong>值得重看</strong>'+moments.map(i=>`<button class="jump" data-ply="${i}">第 ${Math.ceil(i/2)} 回合</button>`).join('');
       if(!review.interacted)review.index=moments[0];
@@ -843,7 +844,7 @@ async function weigh(move){
     const board=new Chess(c.fen);
     const played=board.move(move);
     const grades=await analyze([{fen:c.fen},{move:played,fen:board.fen()}],{signal:controller.signal});
-    verdict=['top','excellent','good'].includes(grades[1].kind)?'fine':'weak';
+    verdict=['top','excellent','good','settled'].includes(grades[1].kind)?'fine':'weak';
   }catch{}
   if(controller.signal.aborted||challenge!==c)return;
   c.busy=false;

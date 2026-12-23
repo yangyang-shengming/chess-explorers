@@ -19,6 +19,10 @@ const mateInOne = mateScore - 15;
 // Winning chances out of 100 for the side to move.
 export const chance = (score) => 100 / (1 + Math.exp(-0.00368208 * score));
 const top = { kind: 'top', symbol: '★', label: '正著' };
+// Once a side is far ahead, almost any move keeps the result. Such moves get no
+// praise and do not count as good ones, so random play cannot look skilful.
+const settled = { kind: 'settled', symbol: '－', label: '勝負已明' };
+const isSettled = (score) => chance(score) > 90 || chance(score) < 10;
 
 function assertActive(signal) {
   if (signal?.aborted) throw signal.reason ?? new DOMException('已停止分析。', 'AbortError');
@@ -143,6 +147,15 @@ function gradeMove({ move, terminal }, before, after) {
   // A mate in one that was passed by deserves a second look, even when the
   // game stays won.
   if (!best && before.score >= mateInOne && chanceLoss <= grades[1].maximumLoss) grade = grades[2];
+  if (!best && before.score < mateInOne) {
+    // The child saw what to capture and only used another piece. That is a find,
+    // not a slip, unless the wrong piece gives the gain back.
+    const found = move.captured && bestMove.slice(2, 4) === move.to && chanceLoss <= grades[3].maximumLoss && moveLoss <= 300;
+    // Getting closer to a forced mate still earns praise.
+    const closing = before.score >= mateScore - 1500 && moveLoss === 0;
+    if (found) grade = grades[Math.min(grades.indexOf(grade), 1)];
+    else if (!closing && isSettled(before.score) && grades.indexOf(grade) < 2) grade = settled;
+  }
   if (risk?.defense) grade = grades.at(-1);
   const { kind, symbol, label } = grade;
   return {

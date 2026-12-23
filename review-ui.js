@@ -3,6 +3,7 @@ const annotations = new Map([
   ['top', { symbol: '★', label: '正著' }],
   ['excellent', { symbol: '👍', label: '優秀' }],
   ['good', { symbol: '✓', label: '良好' }],
+  ['settled', { symbol: '－', label: '勝負已明', engineOnly: true }],
   ['interesting', { symbol: '!?', label: '有意思' }],
   ['inaccuracy', { symbol: '?!', label: '軟著' }],
   ['mistake', { symbol: '?', label: '錯著' }],
@@ -45,8 +46,8 @@ export function bindMoveAnalysis(onChange) {
   let request;
   let ply = 0;
 
-  for (const [kind, { symbol, label }] of annotations) {
-    legend.add(new Option(symbol + ' ' + label, kind));
+  for (const [kind, { symbol, label, engineOnly }] of annotations) {
+    if (!engineOnly) legend.add(new Option(symbol + ' ' + label, kind));
     const row = summary.tBodies[0].insertRow();
     const heading = document.createElement('th');
     heading.scope = 'row';
@@ -168,7 +169,7 @@ export function bindMoveAnalysis(onChange) {
     target.message = '準備分析…';
     render();
     try {
-      const { reviewGame } = await import('./review-engine.js?v=review-2');
+      const { reviewGame } = await import('./review-engine.js?v=night-1');
       if (run.signal.aborted) return;
       target.complete = false;
       target.notes = [];

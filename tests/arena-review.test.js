@@ -114,3 +114,14 @@ test('走得好的一步先說它好在哪裡，不叫孩子改掉', () => {
   }
   assert.match(lesson(records, 2, suggestion('e7e5', 'inaccuracy')).comment, /^試試建議走法/);
 });
+
+test('勝負已明的棋步不誇也不列進值得重看，說明分得出領先和落後', () => {
+  const game = new Chess('6k1/5ppp/8/8/8/8/5PPP/Q5K1 w - - 0 1');
+  const records = [{ fen: game.fen() }];
+  records.push({ move: game.move('h3'), fen: game.fen() });
+  const ahead = lesson(records, 1, { bestMove: 'a1a7', kind: 'settled', whiteScore: 900 });
+  assert.equal(ahead.label, '勝負已明');
+  assert.match(ahead.comment, /已經領先很多，這一步不評分/);
+  assert.match(lesson(records, 1, { bestMove: 'g2g3', kind: 'settled', whiteScore: -900 }).comment, /已經落後很多/);
+  assert.deepEqual(keyMoments(records, [null, { kind: 'settled', moveLoss: 400, chanceLoss: 1 }], 'w'), []);
+});

@@ -2,11 +2,11 @@ import { Chess } from '../vendor/chess.js';
 
 // The worker checks the whole move history and streams one grade per half-move.
 // A review and a game never share a worker or change each other's board.
-export { reviewGame as analyze, mateRisk } from '../review-engine.js?v=review-2';
+export { reviewGame as analyze, mateRisk } from '../review-engine.js?v=night-1';
 
 const labels = {
   top: '最佳一手', excellent: '漂亮好棋', good: '穩穩走',
-  inaccuracy: '還能更好', mistake: '再想一步', blunder: '關鍵轉折', pending: '回看這手',
+  settled: '勝負已明', inaccuracy: '還能更好', mistake: '再想一步', blunder: '關鍵轉折', pending: '回看這手',
 };
 const side = { w: '白', b: '黑' };
 const names = { k: '王', q: '皇后', r: '車', b: '主教', n: '馬', p: '兵' };
@@ -89,7 +89,7 @@ function danger(actual, best) {
   return '';
 }
 
-function explain(actual, best, kind, wasChecked) {
+function explain(actual, best, kind, wasChecked, ahead) {
   const { board, move } = actual;
   if (board.isCheckmate()) return opponent(move) + '王被將軍，已經沒有合法的解法。將死！';
   if (board.isStalemate()) {
@@ -108,6 +108,7 @@ function explain(actual, best, kind, wasChecked) {
     const risk = danger(actual, best);
     if (risk) return risk;
   }
+  if (kind === 'settled') return describe(actual, wasChecked) + (ahead ? '已經領先很多，這一步不評分。找找有沒有更快將死的路。' : '已經落後很多，這一步不評分。找找有沒有機會變成和局。');
   // 走得好就先說這步好在哪裡，不叫孩子改掉它。
   if (['top', 'excellent', 'good'].includes(kind)) return describe(actual, wasChecked) + '電腦還想到另一步，點下面比比看。';
   return '試試建議走法。' + describe(best, wasChecked);
@@ -139,7 +140,7 @@ export function lesson(records, index, result) {
     label: result?.forcedMate ? '無法避免' : labels[kind], kind, actual: notation(move), best: best ? notation(best.move) : '',
     comment: repeated(records, index) ? '同一個局面已經出現三次。回頭找找，可以在哪一手換個走法？'
       : result?.forcedMate ? '這時怎麼走，對手都能在下一步將死。回到前一回合，看看哪裡能先保護王。'
-      : explain({ board, move }, best, kind, wasChecked),
+      : explain({ board, move }, best, kind, wasChecked, (result?.whiteScore ?? 0) > 0 === (move.color === 'w')),
     from: best?.move.from ?? null, to: best?.move.to ?? null,
   };
 }
@@ -152,6 +153,6 @@ export function keyMoments(records, results, color) {
   // Show preventable mates first, even if the engine already saw a lost game.
   const mate = i => results[i].mateReply && !results[i].forcedMate ? 1 : 0;
   const cost = i => results[i].chanceLoss ?? results[i].moveLoss;
-  return plies.filter(i => !['top', 'excellent', 'good'].includes(results[i].kind))
+  return plies.filter(i => !['top', 'excellent', 'good', 'settled'].includes(results[i].kind))
     .sort((a, b) => mate(b) - mate(a) || cost(b) - cost(a) || a - b).slice(0, 3);
 }

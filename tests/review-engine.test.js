@@ -151,10 +151,48 @@ test('grades follow winning chances: a different way to stay far ahead is not an
   const result = await reviewGame(records);
   assert.equal(result[1].moveLoss, 2318);
   assert.ok(result[1].chanceLoss < 0.1);
-  assert.equal(result[1].kind, 'excellent');
+  assert.equal(result[1].kind, 'settled', 'far ahead, so neither praise nor blame');
   assert.equal(result[3].moveLoss, 250);
   assert.ok(result[3].chanceLoss > 20);
   assert.equal(result[3].kind, 'blunder');
   assert.ok(result[5].chanceLoss < 1);
   assert.equal(result[5].kind, 'inaccuracy', 'a passed mate in one is still worth a look');
+});
+
+test('moves made after the game is decided are neither praised nor counted as good', async (t) => {
+  const { records } = readPositionLog('1. e4 e5 2. Nf3 Nc6 3. Bc4 *');
+  // White is far behind and shuffles, then the same tiny loss in a level game.
+  useEngineResponses(t, [
+    ['cp -900', 'd2d4'], ['cp 905', 'c7c5'], ['cp -40', 'd2d4'], ['cp 45', 'g8f6'], ['cp 640', 'd2d4'], ['cp -640', 'g8f6'],
+  ]);
+  const result = await reviewGame(records);
+  assert.deepEqual(result.slice(1).map(({ kind }) => kind), ['settled', 'blunder', 'excellent', 'blunder', 'settled']);
+});
+
+test('the limits of a decided game sit at nine to one, and closing in on mate keeps its praise', async (t) => {
+  const { records } = readPositionLog('1. e4 e5 2. Nf3 Nc6 3. Bc4 *');
+  useEngineResponses(t, [
+    ['cp 596', 'd2d4'], ['cp -596', 'c7c5'], ['cp 597', 'd2d4'], ['cp -597', 'g8f6'], ['mate 5', 'd2d4'], ['mate -4', 'g8f6'],
+  ]);
+  const result = await reviewGame(records);
+  assert.equal(result[1].kind, 'excellent');
+  assert.equal(result[3].kind, 'settled');
+  assert.equal(result[5].kind, 'excellent', 'one step closer to the forced mate');
+});
+
+test('capturing the right piece with another piece is a good move, unless it gives the gain back', async (t) => {
+  // Black has just put the queen on d5. Both the pawn and the knight can take it.
+  const { records } = readPositionLog('1. e4 d5 2. Nc3 Qd6 3. a3 Qe6 4. a4 Qd6 5. a5 Qe5 6. h3 Qd4 7. h4 Qc5 8. g3 dxe4 9. b3 Qd5 10. Nxd5 *');
+  const at = records.length - 1;
+  const grade = async (before, after, best) => {
+    const evaluations = records.map(() => ['cp 0', 'a2a3']);
+    evaluations[at - 1] = [before, best];
+    evaluations[at] = [after, 'e7e6'];
+    useEngineResponses(t, evaluations);
+    return (await reviewGame(records))[at].kind;
+  };
+  assert.equal(await grade('cp 300', 'cp -130', 'e4d5'), 'good', 'an inaccuracy or mistake becomes a find');
+  assert.equal(await grade('cp 300', 'cp 100', 'e4d5'), 'blunder', 'the gain was given back');
+  assert.equal(await grade('cp 300', 'cp -130', 'd1g4'), 'mistake', 'the suggestion was a different idea');
+  assert.equal(await grade('mate 1', 'cp -900', 'e4d5'), 'inaccuracy', 'a passed mate in one still counts');
 });

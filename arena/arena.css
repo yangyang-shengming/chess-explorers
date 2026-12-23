@@ -144,6 +144,7 @@ body:not([data-mode=lobby]) #world:after{background:linear-gradient(90deg,#05112
 .assessment strong{font-size:1.15em}
 .grade{color:#92edd4;border:1px solid currentColor;padding:.1em .65em;border-radius:16px;font-size:.9em}
 .grade.inaccuracy,.grade.pending{color:#ffe69a}
+.grade.settled{color:#c5d3ea}
 .grade.mistake,.grade.blunder{color:#ffa387}
 #coach p{margin:.7em 0}
 .suggest{width:100%;justify-content:flex-start;font-size:1em;background:#144442ab;border-color:#69edcb6e;gap:1em;padding:.6em .85em;color:#98ffdf}

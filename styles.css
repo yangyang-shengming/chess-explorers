@@ -414,6 +414,7 @@ h1 { font-size: clamp(1.35rem, 2.9vw, 2rem); letter-spacing: 0.045em; }
   font-size: .75rem;
   line-height: 1;
 }
+.review-tag[data-kind="settled"] { background: #d5dbe6; color: #33415a; }
 .review-tag[data-kind="interesting"] { background: #c6d9ff; color: #263b5b; }
 .review-tag[data-kind="inaccuracy"] { background: #ffe2a4; color: #503b0f; }
 .review-tag[data-kind="mistake"], .review-tag[data-kind="blunder"] { background: #ffccc2; color: #571f20; }
