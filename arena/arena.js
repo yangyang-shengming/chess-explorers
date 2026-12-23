@@ -1,23 +1,24 @@
 import {Chess} from '../vendor/chess.js';
-import {levels,levelOf,names,num,side} from './levels.js?v=6';
+import {levels,levelOf,names,num,side} from './levels.js?v=7';
 import {createMusic,trackNames} from './music.js?v=7';
 import {runAwakening} from './cinema.js?v=1';
 import {icon,scenery} from './art.js?v=6';
 import {newDuel,playMove,undoTurn,canUndo,remember,validEntry,unpack,outcome,mistake,retryFrom} from './duel.js?v=5';
-import {chooseMove,stopEngine} from './engine.js?v=6';
-import {analyze,keyMoments,lesson} from './review.js?v=2';
+import {chooseMove,stopEngine} from './engine.js?v=7';
+import {analyze,keyMoments,lesson,mateRisk} from './review.js?v=3';
 import {boardInput} from './board.js?v=3';
 import {createView} from './view.js?v=5';
 import {dailyPuzzle,primer} from './daily.js?v=4';
-import {createGrowth} from './growth.js?v=6';
-import {createParty,adviceFrom,deeds,judge,earned,goal,opening,companionName,pinMessage} from './companions.js?v=6';
-import {today,journal,partyPage,passportPage,passportEntry} from './journal.js?v=6';
-import {dawn,entrance,acknowledge,legend,epilogue,runOpening,examplePage,demonstrate} from './prologue.js?v=6';
+import {createGrowth} from './growth.js?v=7';
+import {createParty,adviceFrom,deeds,tallyMove,earned,goal,opening,companionName,pinMessage,feat} from './companions.js?v=7';
+import {trainingTask,canTrain,invitation} from './training.js';
+import {today,journal,partyPage,passportPage,passportEntry} from './journal.js?v=7';
+import {dawn,entrance,acknowledge,legend,epilogue,runOpening,examplePage,demonstrate} from './prologue.js?v=7';
 import {flatArt} from './figures.js';
-import {awakenedKing,bossWin,bossBar,updateBossBar,phasePicker,reveal} from './boss.js?v=4';
+import {awakenedKing,bossWin,bossBar,updateBossBar,phasePicker,reveal} from './boss.js?v=5';
 import {previewStorage,previewPage,finalMove} from './preview.js?v=2';
-import {standing,scoreText,scorePage} from './score.js';
-import {encode,decode} from './passport.js';
+import {standing,scoreText,scorePage} from './score.js?v=2';
+import {encode,decode} from './passport.js?v=2';
 
 const $=s=>document.querySelector(s);
 const main=$('#content'), modal=$('dialog'), audio=createMusic(), scene=scenery();
@@ -30,10 +31,11 @@ let shelf=[],level=initial.id,colour='w',mode='lobby',duel,selected,notice='',th
 let muted=false,playing=false,soundRequest=0,work,review,toastTimer,flip=false,promotion;
 let storage,challenge,background,unavailable=false,animation=0,partnerLine='',lastAdvice='';
 // Real uses of the chapter idea in the game on the board, and its slips.
-const noDeeds=()=>({count:0,slips:0,last:'',turn:0});
+const noDeeds=()=>({count:0,recaptures:0,slips:0,last:'',turn:0});
 let tally=noDeeds();
 const primerKey='chess-odyssey:primer:1';
 let closeOpening,guided=false,trial=false,previewFen,film;
+let trainingSearch;
 try {
   storage=developer?previewStorage():localStorage;
   muted=storage.getItem('chess-odyssey:mute')==='1';
@@ -147,6 +149,7 @@ function header(){
   soundButton();
 }
 function stop(){
+  trainingSearch?.abort();
   endFilm();
   closeOpening?.();closeOpening=null;
   work?.abort();
@@ -254,6 +257,7 @@ function help(){
     <h3>故事從哪裡開始？</h3><p>點「新手導覽」，跟著亮光敲響黎明之鐘，再找橘貓。第一章按「看示範」和「走一步看結果」，就能親手試走和覆盤。</p>
     <h3>怎麼帶夥伴？</h3><p>一般對戰贏一次，守關者就會加入。在獲勝的對局裡真的用出他的棋招，還能敲響鐘聲印記。到「遠征夥伴」選一位同行，輪到你時看看他的提醒。再戰同一位夥伴時，他會回到對面。練習和重試局不計戰績。</p>
     <h3>每天怎麼練？</h3><p>「每日挑戰」每天換一個棋局。「成長紀錄」整理戰績和常犯錯誤，點「練這題」就能重走自己的棋局。資料存在目前的瀏覽器，清除網站資料會一起清除進度。</p>
+    <h3>戰後特訓</h3><p>如果這局沒用出第 5 關的捉雙或第 7 關的絕對牽制，結算時可以回到剛才的棋局找機會。沒遇到合適的局面，守關者會出一道練習題。特訓不改戰績，印記留給實戰。</p>
     <h3>怎麼再試一次？</h3><p>按「悔棋」回到你出手前。回「選對手」會保留棋譜，在「對局紀錄」可以繼續。</p>
     <h3>怎麼看懂覆盤？</h3><p>走完第一步就能按「AI 覆盤」。選自己的棋步，按「建議走法」或「看最佳路線」看綠色箭頭。按「從這手重試」就能開新局練習，原局會保留在對局紀錄。分析在這台裝置上進行，結果供練習參考。</p>
     <h3>音樂與操作</h3><p>選關或開始對戰就會播放該關原創曲。按喇叭切換聲音。鍵盤可用方向鍵選格、Enter 落子，覆盤按左右鍵換步。</p>
@@ -361,13 +365,19 @@ function endTrial(){
   readChapter(1);
 }
 // What the mission panel says about the bell seal in this game.
+function progressLabel(){
+  const target=goal(level);
+  return Math.min(tally.count,target)+' / '+target+
+    (level===3?(tally.recaptures?' · 已回吃':' · 還差安全回吃'):'');
+}
 function missionLine(){
   const l=rival();
   if(duel.awakened)return l.mission;
-  if(earned(level,tally))return '鐘聲印記達成 · '+tally.last;
-  if(tally.slips)return '✗ '+tally.last+'。按「悔棋」重走這一步，印記才敲得響。';
+  if(tally.lastSlip&&tally.slipTurn===tally.turn)return '第 '+tally.turn+' 手 · '+tally.lastSlip+'。'+
+    (earned(level,tally)?'已完成的任務仍然算數。':'下一手還有機會！');
+  if(earned(level,tally))return '任務完成 · '+tally.last;
   if(level===1&&tally.turn>=opening)return '開局過去了，這局站上中央 '+tally.count+' 次。下一局的前六手，再搶兩次。';
-  if(tally.count)return '印記進度 '+tally.count+' / '+goal(level)+' · '+tally.last;
+  if(tally.count)return '印記進度 '+progressLabel()+' · '+tally.last;
   return l.mission;
 }
 function companion(){
@@ -383,7 +393,7 @@ function companion(){
   const untouched=!mentor&&!duel.awakened&&!tally.count&&!tally.slips&&line===l.mission;
   $('#companion').innerHTML=`<button data-do="party" aria-label="選擇同行夥伴">${mentor?portrait(id):icon('compass')}
     <span>${mentor?companionName(id)+' · 同行中':'本關任務 · '+l.skill}</span>
-    ${mentor?`<small class="mission">${done?'✓ ':''}${l.skill}${!done&&tally.count?' '+tally.count+'/'+goal(level):''}</small>`:''}${icon('right')}</button>
+    ${mentor?`<small class="mission">${done?'✓ ':''}${l.skill}${!done&&tally.count?' '+progressLabel():''}</small>`:''}${icon('right')}</button>
     <p>${line}</p>${untouched?`<small class="seal-rule">${icon('bell')}鐘聲印記：${l.seal}</small>`:''}`;
 }
 function playable(){return mode==='play' && !duel.end && !thinking && duel.game.turn()===duel.player}
@@ -420,10 +430,8 @@ function commit(input){
   selected=null;notice=partnerLine='';
   if(move.color===duel.player&&!trial&&!duel.awakened){
     const had=earned(level,tally);
-    const {deed,slip}=judge(level,move,++tally.turn,duel.records.at(-2).move);
-    if(deed){tally.count++;tally.last=deed}
-    if(slip){tally.slips++;tally.last=slip}
-    if(!duel.end&&(deed||slip))toast(slip?'✗ '+slip:!had&&earned(level,tally)?'鐘聲印記達成！'+deed:'✓ '+deed);
+    const {deed,slip}=tallyMove(tally,level,move,duel.records.at(-2).move);
+    if(!duel.end&&(deed||slip))toast(slip?'再看一下 · '+slip:!had&&earned(level,tally)?'任務完成！'+deed:'✓ '+deed);
   }
   save();
   const ticket=++animation;
@@ -489,6 +497,7 @@ function showAwakening(won){
   sound(null,{restart:true,cinematic:true});
 }
 modal.addEventListener('close',()=>{
+  if(!modal.open)trainingSearch?.abort();
   if(modal.open||!film)return;
   endFilm();
   if(mode==='preview'){
@@ -496,13 +505,14 @@ modal.addEventListener('close',()=>{
   }else if(mode==='play'&&!secondForm&&duel.end&&!muted)sound();
 });
 function sealNote(sealed){
-  if(duel.awakened||trial)return '';
+  if(duel.awakened||trial||duel.practiceFrom!=null)return '';
   const l=levelOf(level);
-  if(sealed)return `<p class="achieved bell">${icon('bell')}鐘聲印記敲響了！這局你真的用出「${l.skill}」 · ${tally.last}</p>`;
+  const perfect=level===3&&earned(level,tally)&&!tally.slips?' 完美交換！整局沒有漏掉安全回吃或吃虧的交換。':'';
+  if(sealed)return `<p class="achieved bell">${icon('bell')}鐘聲印記敲響了！這局你真的用出「${l.skill}」 · ${tally.last}${perfect}</p>`;
   if(duel.end.result==='win'&&duel.practiceFrom==null&&!party.sealed(level)){
-    return `<p class="unsealed">${icon('bell')}鐘聲印記還沒響。條件是${l.seal}，這局${tally.slips?'有 '+tally.slips+' 次失誤':'做到 '+tally.count+' / '+goal(level)}。再贏一局就能敲響。</p>`;
+    return `<p class="unsealed">${icon('bell')}這局挑戰成功！要敲響印記，還要在勝局中${l.seal}。本局進度 ${progressLabel()}。</p>`;
   }
-  return tally.count&&!tally.slips?`<p class="achieved">本局用過「${l.skill}」 ${tally.count} 次 · ${tally.last}</p>`:'';
+  return tally.count?`<p class="achieved">本局用過「${l.skill}」 ${tally.count} 次 · ${tally.last}${perfect}</p>`:'';
 }
 function finish({won,sealed,magic}={}){
   const {end,records}=duel;
@@ -516,12 +526,35 @@ function finish({won,sealed,magic}={}){
    ${bossWin(duel)?'<p class="black-sun">'+icon('crown')+'「這一步，連我都沒看見。王座是你的了。」</p>':''}
    ${duel.awakened&&end.result!=='win'?'<p>主線已通關，隨時能回第 10 級再戰。</p>':''}
    ${sealNote(sealed)}
+   ${trainingOffer(tally.count)}
    ${magic?'<p class="hint">魔法棋盤打開了！下一局起，棋子會用 3D 動畫登場，隨時能按「2D」切回來。</p>':''}
    ${won?`<div class="joined">${portrait(level)}<strong>${companionName(level)} · 鐘聲 ${party.count} / 10</strong><p>「${levelOf(level).oath}」</p>
     ${party.active===level?'<strong class="invited">已加入隊伍，下一局見！</strong>':`<button data-ally="${level}" class="btn gold">${icon('party')}帶我同行</button>`}</div>`:''}
    ${end.result==='win'&&duel.practiceFrom==null&&!duel.awakened?nextStory():''}
    <div class="end-buttons">${button('review','AI 覆盤','chart','gold')}${button('again','再來一局','swords')}
    ${end.result==='win' && level<10?button('next','挑戰下一級','arrow'):button('home',developer?'回試播':'選對手','home')}</div>`);
+}
+
+function trainingOffer(count){
+  if(!canTrain(duel,count))return '';
+  return `<div class="training-offer">${portrait(level)}<div><strong>${companionName(level)}</strong>
+    <p>${invitation(level)}</p></div>${button('train','戰後特訓','sparkle')}</div>`;
+}
+
+async function train(){
+  const control=document.querySelector('[data-do=train]');
+  if(!control||control.disabled)return;
+  const label=control.innerHTML;
+  control.disabled=true;
+  control.textContent='尋找棋步…';
+  const controller=trainingSearch=new AbortController();
+  try{
+    const task=await trainingTask(duel,controller.signal);
+    if(!controller.signal.aborted&&task)openTask(task);
+  }finally{
+    control.disabled=false;
+    control.innerHTML=label;
+  }
 }
 
 function nextStory(){
@@ -573,6 +606,7 @@ async function beginReview(game){
   const {records,player}=duel;
   const n=records.length-1;
   review={index:Math.max(1,records.findIndex(r=>r.move?.color===player)),grades:[null],advice:false,interacted:false};
+  const training=canTrain(duel);
   const controller=work=new AbortController();
   header();
   if(playing)sound();
@@ -592,6 +626,7 @@ async function beginReview(game){
       <div id="coach" aria-live="polite"></div>
       <div id="moments"></div>
       <div id="review-list">${moves(records,review.index,true)}</div>
+      ${training?button('train','戰後特訓 · '+rival().skill,'sparkle','training-link'):''}
       <div class="actions">
         ${trial?button('firstDuel','正式挑戰橘貓騎士','swords','gold')+button('endTrial','回故事','book'):
           `<button id="practice" data-do="practice" class="btn">${icon('undo')}從這手重試</button>`+
@@ -702,7 +737,7 @@ function openTask(task,day,quiet=false){
   if(task.level)level=task.level;
   header();
   if(!quiet)sound('select');
-  const title=task.primer!=null?'將死暖身':day?'每日挑戰':'弱點特訓';
+  const title=task.training?'戰後特訓':task.primer!=null?'將死暖身':day?'每日挑戰':'弱點特訓';
   main.innerHTML=`<div class="table task">
     <section class="playing-field">
       <div class="rival"><strong>${title}</strong><span>${view.buttons()}</span>${tool('flip','翻轉棋盤','flip')}</div>
@@ -710,9 +745,10 @@ function openTask(task,day,quiet=false){
       <div class="player"><i class="stone ${game.turn()}"></i>你執${side(game.turn())[0]}棋<span id="task-info"></span></div>
     </section>
     <section class="hud">
-      <div class="realm">${task.primer!=null?'出發前暖身　·　第 '+(task.primer+1)+' / 3 題':day?day.replaceAll('-',' / '):'你的對局　·　Lv. '+num(level)}</div>
+      <div class="realm">${task.training?task.source+'　·　'+rival().skill:task.primer!=null?'出發前暖身　·　第 '+(task.primer+1)+' / 3 題':day?day.replaceAll('-',' / '):'你的對局　·　Lv. '+num(level)}</div>
       <div class="dashboard">
         <h2>${task.title}</h2><p>${task.goal}</p>
+        ${task.training?'<small class="training-note">只練這一步，原局戰績和印記不變。</small>':''}
         <div id="feedback" role="status"></div>
         <div id="task-buttons" class="actions"></div>
       </div>
@@ -736,6 +772,11 @@ function drawTask(motion,focus){
   feedback.textContent=c.done?'成功！'+c.explanation:
     [notice,hints[c.hintStep]].filter(Boolean).join(' ')||'先自己試試看，走一步完成任務。';
   const lastPrimer=c.primer===2;
+  if(c.training){
+    $('#task-buttons').innerHTML=(c.done?button('again','再戰一局','swords','gold'):
+      button('hint',['給我提示','提示起點','看走法','收起提示'][c.hintStep],'sparkle'))+button('review','原局覆盤','chart');
+    return;
+  }
   $('#task-buttons').innerHTML=(c.done?
     (c.primer!=null?button(lastPrimer?'begin':'next-primer',lastPrimer?'開始對戰':'下一題',lastPrimer?'swords':'right','gold'):
       c.day?button('repeat','再練一次','undo'):status.mistakes.some(m=>m.unsolved)?button('next-task','下一題','right','gold'):''):
@@ -761,8 +802,25 @@ function tryTask(move){
   const c=challenge;
   if(c.busy)return;
   selected=null;
+  if(c.training){
+    const deed=feat(c.level,move);
+    if(deed)return solveTask(move,deed+'。');
+    c.attempts++;
+    notice=c.level===7?'再找一條線，把敵棋和王串起來。':'再找兩個對手來不及一起保護的目標。';
+    drawTask();
+    return;
+  }
+  if(!c.day&&c.primer==null){
+    const risk=mateRisk(move);
+    if(risk?.defense){
+      c.attempts++;
+      notice='小心！這樣對手下一手就能將死你。先看看怎麼守住王。';
+      drawTask();
+      return;
+    }
+  }
   if(c.answers.includes(move.from+move.to+(move.promotion||'')))return solveTask(move);
-  if(!c.day&&c.primer==null)return weigh(move);
+  if(!c.day&&c.primer==null&&c.key!=='mate')return weigh(move);
   c.attempts++;
   notice='這步可以走，還沒達成任務。試試別的走法。';
   drawTask();
@@ -797,10 +855,10 @@ function solveTask(move,praise){
   if(praise)c.explanation=praise;
   if(c.primer!=null){if(c.primer===2)primed(true)}
   else if(c.day)growth.daily(c.day);
-  else growth.solve(c.id);
+  else if(!c.training)growth.solve(c.id);
   audio.effect('win');
   drawTask(c.last);
-  if(c.primer==null&&!stats().saved)toast('這次完成紀錄只保留到關閉分頁。');
+  if(c.primer==null&&!c.training&&!stats().saved)toast('這次完成紀錄只保留到關閉分頁。');
 }
 // Winning needs checkmate, and the story teaches it only in chapter ten.
 // Offer three mates in one before the very first game. Once is enough.
@@ -865,12 +923,14 @@ const actions={
   passportApply:()=>{
     try{
       const carried=decode(modal.querySelector('.code-field').value);
-      const kept=party.merge(carried.party)&&growth.adopt(carried);
+      const membersSaved=party.merge(carried.party);
+      const resultsSaved=growth.adopt(carried);
       showGrowth();
-      toast(kept?'接續成功！夥伴 '+party.count+' 位，鐘聲印記 '+party.seals+' 枚。':'已接續，但這台裝置無法儲存，關閉分頁後會消失。');
+      toast(membersSaved&&resultsSaved?'接續成功！夥伴 '+party.count+' 位，鐘聲印記 '+party.seals+' 枚。':
+        (!membersSaved&&!resultsSaved?'夥伴與戰績':!membersSaved?'夥伴':'戰績')+'只在這個分頁生效。請保留原密碼。');
     }catch(error){modal.querySelector('.code-error').textContent=error.message}
   },
-  daily,growth:showGrowth,party:showParty,
+  daily,train,growth:showGrowth,party:showParty,
   prologue:()=>readChapter(0,true,false),story:()=>readChapter(level),
   guide:()=>readChapter(0,true,true),ending:()=>readChapter(levels.length+1),
   tryMove:()=>{

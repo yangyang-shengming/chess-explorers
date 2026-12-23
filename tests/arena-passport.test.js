@@ -4,6 +4,7 @@ import {encode,decode} from '../arena/passport.js';
 import {createParty} from '../arena/companions.js';
 import {createGrowth} from '../arena/growth.js';
 import {newDuel,playMove} from '../arena/duel.js';
+import {journal,passportEntry,passportPage} from '../arena/journal.js';
 
 const blank=()=>Array.from({length:10},()=>({wins:0,draws:0,losses:0}));
 function memory(){
@@ -41,6 +42,32 @@ test('copying by hand is forgiven, a wrong character is not',()=>{
   // A seal or an active companion without the companion is dropped.
   const odd=encode({party:{members:[2],seals:[2],active:2,defeatedAwakened:true},levels:blank(),days:[]});
   assert.equal(decode(odd).party.defeatedAwakened,false);
+});
+
+test('moving devices keeps the higher count per result and the latest 180 distinct challenge dates',()=>{
+  const home=createGrowth(memory()), school=createGrowth(memory()), party=createParty(memory(),[]);
+  const levels=blank();
+  levels[0]={wins:3,draws:1,losses:2};
+  const days=Array.from({length:181},(_,i)=>20000+i);
+  home.adopt({levels,days});
+  const code=encode({party:party.snapshot(),...home.carry()});
+  const incoming=decode(code);
+  assert.deepEqual(incoming.days,days.slice(1));
+  assert.equal(home.snapshot().days,181);
+  levels[0]={wins:2,draws:2,losses:1};
+  school.adopt({levels,days:[20000]});
+  school.adopt(incoming);
+  assert.deepEqual(school.snapshot().levels[0],{level:1,wins:3,draws:2,losses:2,games:7});
+  assert.equal(school.snapshot().days,181);
+  assert.equal(school.snapshot().recent.length,0);
+  for(const page of [passportPage(code),passportEntry()]){
+    assert.match(page,/勝、和、負.*取較大/);
+    assert.match(page,/保留 3 勝/);
+  }
+  for(const page of [journal(home.snapshot(),party,[]),passportEntry()]){
+    assert.match(page,/最近 180 次/);
+    assert.match(page,/棋譜和錯題留在原裝置/);
+  }
 });
 
 test('entering a code merges two devices and entering it twice adds nothing',()=>{

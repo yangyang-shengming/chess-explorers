@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Chess} from '../vendor/chess.js';
-import {swap,loot,waiting,threats,sound,wins,flights,worth} from '../arena/tactics.js';
+import {swap,loot,waiting,threats,sound,wins,flights,worth,mateInOne} from '../arena/tactics.js';
 
 const after=(fen,san)=>{const game=new Chess(fen);return game.move(san)};
 
@@ -42,6 +42,21 @@ test('a fork wins only if every reply still loses material',()=>{
   assert.equal(wins(after('rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2','Qh5')),false,'two guarded pawns');
   assert.equal(wins(after('5r2/2q5/1r4k1/8/8/2N5/PPP5/1K6 w - - 0 1','Nd5')),false,'the reply is mate on the back rank');
   assert.equal(wins(after('4k3/8/8/1p1p4/8/2N5/8/4K3 w - - 0 1','Nxb5')),false,'one loose pawn is no fork');
+});
+
+test('mating replies outrank material and respect the fifty-move draw',()=>{
+  const game=new Chess();
+  for(const san of ['f4','e5','g3','exf4'])game.move(san);
+  assert.equal(mateInOne(waiting(game)),undefined,'the pawn still covers h4');
+  const grab=game.move('gxf4');
+  const before=game.fen();
+  assert.equal(loot(game),0);
+  assert.equal(mateInOne(game).san,'Qh4#');
+  assert.equal(sound(grab),false);
+  assert.equal(game.fen(),before);
+  const draw=new Chess(before.replace(/ 0 3$/,' 100 3'));
+  assert.ok(draw.isDraw());
+  assert.equal(mateInOne(draw),undefined);
 });
 
 test('flight squares are the legal king steps of the side to move',()=>{

@@ -1,4 +1,4 @@
-import {levelOf} from './levels.js?v=6';
+import {levelOf} from './levels.js?v=7';
 import {icon} from './art.js?v=6';
 
 // A second form of the same guardian. It never adds an eleventh story slot.

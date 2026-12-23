@@ -1,6 +1,7 @@
-import {levels,levelOf,num} from './levels.js?v=6';
-import {companionName} from './companions.js?v=6';
+import {levels,levelOf,num} from './levels.js?v=7';
+import {companionName} from './companions.js?v=7';
 import {icon} from './art.js?v=6';
+import {dayLimit} from './passport.js?v=2';
 
 export function today(date=new Date()){
   return [date.getFullYear(),num(date.getMonth()+1),num(date.getDate())].join('-');
@@ -81,7 +82,7 @@ export function journal(s,party,shelf){
     </div>
     <section class="passport">
       <div><h2>換裝置繼續</h2>
-      <p>遠征密碼會把夥伴、鐘聲印記、各關戰績和每日紀錄帶到另一台裝置。棋譜和錯題會留在這裡。</p></div>
+      <p>用遠征密碼帶走夥伴、鐘聲印記和各關戰績。每日挑戰可帶走最近 ${dayLimit} 次的過關日期。棋譜和錯題留在原裝置。</p></div>
       <div class="row"><button class="btn" data-do="passport">${icon('save')}取得遠征密碼</button>
       <button class="btn" data-do="passportEnter">${icon('right')}輸入遠征密碼</button></div>
     </section>
@@ -89,15 +90,19 @@ export function journal(s,party,shelf){
   </section>`;
 }
 
+const carryRules='每關的勝、和、負場數分別取較大的數字。例如同一關在平板上有 2 勝，電腦上有 3 勝，搬家後保留 3 勝，不會加成 5 勝。';
+
 export function passportPage(code){
-  return `<p>把這組密碼抄下來或拍照。在另一台裝置打開棋境遠征，到「成長紀錄」輸入，就能接著玩。</p>
+  return `<p>複製密碼或拍照。在另一台裝置打開棋境遠征，到「成長紀錄」輸入，就能接著玩。</p>
     <output class="code" aria-label="遠征密碼">${code}</output>
     <div class="end-buttons"><button class="btn gold" data-do="passportCopy">${icon('save')}複製密碼</button>
     <button class="btn" data-do="dismiss">完成</button></div>
-    <p class="fine">密碼只記到現在為止。之後有新的進度，請再取得一次。</p>`;
+    <p class="fine">${carryRules}</p>
+    <p class="fine">密碼只記到現在為止。換裝置前，記得再取得一次最新的密碼。</p>`;
 }
 export function passportEntry(){
-  return `<p>輸入另一台裝置的遠征密碼。這台裝置原本的進度不會消失，兩邊會合在一起。</p>
+  return `<p>輸入另一台裝置的遠征密碼。夥伴和印記會合併。每日挑戰可帶走最近 ${dayLimit} 次的過關日期。棋譜和錯題留在原裝置。</p>
+    <p>${carryRules}</p>
     <input class="code-field" aria-label="遠征密碼" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如 04G2H-…">
     <p class="code-error" role="alert"></p>
     <div class="end-buttons"><button class="btn gold" data-do="passportApply">${icon('right')}接續遠征</button>

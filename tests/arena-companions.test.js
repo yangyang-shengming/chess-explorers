@@ -5,7 +5,7 @@ import {Chess} from '../vendor/chess.js';
 import {newDuel, playMove, retryFrom, pack} from '../arena/duel.js';
 import {levels, levelOf} from '../arena/levels.js';
 import {trackNames} from '../arena/music.js';
-import {createParty, companionName, feat, adviceFrom, judge, deeds, earned, goal, opening} from '../arena/companions.js';
+import {createParty, companionName, feat, adviceFrom, judge, deeds, earned, goal, opening, isRecapture, tallyMove} from '../arena/companions.js';
 
 function memory(initial) {
   const store = new Map();
@@ -154,6 +154,9 @@ test('an older tab saving progress preserves companions unlocked in the other ta
   const tabB = createParty(storage, []);
   assert.equal(tabA.enlist(finished(3)), true);
   assert.equal(tabB.enlist(finished(5)), true);
+  assert.equal(tabB.seal(finished(5), {count:1}), true);
+  assert.deepEqual(tabA.snapshot().members, [3,5], 'export from an older tab includes later recruits');
+  assert.deepEqual(tabA.snapshot().seals, [5]);
   assert.equal(tabA.choose(3), true);
   const merged = createParty(storage, []);
   assert.equal(merged.count, 2);
@@ -182,7 +185,7 @@ test('each chapter notices its position and rewards its own chess motif without 
     [2, 'e4 d5', 'Nc3', /e4.*d5.*保護/, /守住.*e4/],
     [3, 'e4 d5', 'exd5', /d5.*吃回/, /能吃回/],
     [4, 'e4 e5 Nf3 Nc6 Bc4 Bc5', 'O-O', /可以王車易位/, /王車易位/],
-    [5, '8/2q5/5k2/8/8/2N5/8/1K6 w - - 0 1', 'Nd5+', /c3.*同時攻擊/, /c7.*f6|f6.*c7/],
+    [5, '8/2q5/5k2/8/8/2N5/1P6/1K6 w - - 0 1', 'Nd5+', /c3.*同時攻擊/, /c7.*f6|f6.*c7/],
     [6, 'e4 f6', 'Qh5+', /d1.*將軍/, /h5.*將軍/],
     [7, 'e4 d6 Nf3 Nc6', 'Bb5', /f1.*絕對牽制/, /絕對牽制.*c6/],
     [8, '7k/8/R7/8/8/8/8/6K1 w - - 0 1', 'Ra7', /h8.*出口/, /封住.*[gh]7/],
@@ -241,7 +244,7 @@ test('a lucky move is not a lesson: tasks reject moves that only look like the i
   assert.equal(feat(8, position('7k/5K2/8/6Q1/8/8/8/8 w - - 0 1').move('Qg6')), '');
 });
 
-test('a seal needs enough real uses: two central steps in the opening, no losing capture', () => {
+test('a seal needs enough real uses: two central steps in the opening, or two safe captures including a recapture', () => {
   assert.deepEqual(levels.map(l => goal(l.id)), [2, 2, 2, 1, 1, 2, 1, 2, 2, 1]);
   for (const l of levels) assert.ok(l.seal.length > 3);
   const centre = newDuel(1, 'w');
@@ -264,12 +267,26 @@ test('a seal needs enough real uses: two central steps in the opening, no losing
   playMove(hawk, 'dxe5');
   tally = deeds(3, hawk.records, 'w');
   assert.equal(tally.count, 2);
-  assert.equal(earned(3, tally), true);
+  assert.equal(earned(3, tally), false, 'two safe captures but no recapture');
+  assert.equal(tally.recaptures, 0);
+  assert.match(levelOf(3).seal, /至少一次是回吃/);
+  const black = deeds(3, hawk.records, 'b');
+  assert.equal(black.recaptures, 1, 'Black took back on d5');
   for (const san of ['Qxe5+', 'Be2', 'Bg4', 'Nf3', 'Bxf3', 'a3']) playMove(hawk, san);
   tally = deeds(3, hawk.records, 'w');
   assert.equal(tally.slips, 1, 'the bishop on f3 was not taken back');
-  assert.match(tally.last, /沒有吃回 f3/);
+  assert.match(tally.lastSlip, /沒有吃回 f3/);
+  assert.match(tally.last, /不吃虧/);
+  assert.equal(tally.slipTurn, 8);
   assert.equal(earned(3, tally), false);
+  // A good exchange after a missed one still completes the lesson.
+  const prior = playMove(hawk, 'Bxa3');
+  const took = playMove(hawk, 'bxa3');
+  assert.match(tallyMove(tally, 3, took, prior).deed, /吃回主教/);
+  assert.equal(tally.recaptures, 1);
+  assert.equal(tally.slips, 1);
+  assert.equal(earned(3, tally), true, 'slips affect the perfect challenge only');
+  assert.deepEqual(tally, deeds(3, hawk.records, 'w'), 'reload preserves the error and the recovery separately');
   const greedy = position('e4 d5 Qg4 c6');
   assert.match(judge(3, greedy.move('Qxc8'), 3).slip, /吃了主教/);
   assert.equal(judge(3, position('f3 e5 g4').move('Qh4#'), 3).slip, '');
@@ -296,20 +313,77 @@ test('bell seals are kept with the party, only for ordinary wins with the idea i
   assert.equal(party.sealed(4), true);
   assert.equal(party.seals, 1);
   party.enlist(finished(3));
-  assert.equal(party.seal(finished(3), {count: 2, slips: 1}), false, 'a losing capture spoils the third seal');
+  assert.equal(party.seal(finished(3), {count: 2, slips: 0}), false, 'a recapture is required');
   const practice = finished(3);
   practice.practiceFrom = 0;
-  assert.equal(party.seal(practice, {count: 2, slips: 0}), false);
+  const learned = {count: 2, recaptures: 1, slips: 1};
+  assert.equal(party.seal(practice, learned), false);
+  assert.equal(party.seal(finished(3, 'w'), learned), false);
+  assert.equal(party.seal(finished(3), learned), true, 'an ordinary win counts even after an earlier lapse');
   party.enlist(finished(10));
   assert.equal(party.seal(finished(10, 'b', true), {count: 1, slips: 0}), false);
   const reopened = createParty(storage, []);
-  assert.deepEqual(reopened.snapshot(), {members: [3, 4, 10], seals: [4], active: 4, defeatedAwakened: false});
+  assert.deepEqual(reopened.snapshot(), {members: [3, 4, 10], seals: [3,4], active: 4, defeatedAwakened: false});
   // Parties saved before seals existed still load, and a seal without its companion does not.
   const legacy = createParty(memory(JSON.stringify({members: [1, 2], active: 2, defeatedAwakened: false})), []);
   assert.equal(legacy.seals, 0);
   assert.equal(legacy.sealed(1), false);
   const forged = createParty(memory(JSON.stringify({members: [1], active: 1, seals: [1, 7, 'x']})), []);
   assert.deepEqual(forged.snapshot().seals, [1]);
+});
+
+test('en passant and promotion recaptures use the landing square of the last capture', () => {
+  const game = position('e4 a6 e5');
+  const push = game.move('d5');
+  const ep = game.move('exd6');
+  const back = game.move('cxd6');
+  assert.equal(isRecapture(ep, push), false, 'a double push did not take a piece');
+  assert.equal(isRecapture(back, ep), true);
+  assert.match(judge(3, back, 3, ep).deed, /吃回兵/);
+  const promo = position('rr2k3/1P6/8/8/8/8/8/4K2R w K - 0 1');
+  const queen = promo.move('bxa8=Q');
+  assert.match(judge(3, promo.move('Rxa8'), 1, queen).deed, /吃回皇后/);
+});
+
+test('moving the g3 defender creates mate on h4, while Nf3 must never be penalized', () => {
+  const g = position('f4 e5 g3 exf4');
+  const before = g.fen();
+  const reply = g.history({verbose:true}).at(-1);
+  const first = adviceFrom(3, g);
+  const second = adviceFrom(3, g, first);
+  assert.match(first, /g3.*f4.*h4.*將死/);
+  assert.match(second, /將死.*h4/);
+  assert.notEqual(first, second);
+  assert.equal(g.fen(), before);
+  const bad = g.move('gxf4');
+  assert.equal(feat(3, bad), '');
+  assert.match(judge(3, bad, 3, reply).slip, /h4.*將死/);
+  assert.ok(g.moves().includes('Qh4#'));
+  g.undo();
+  const good = g.move('Nf3');
+  assert.equal(judge(3, good, 3, reply).slip, '');
+  assert.ok(!g.moves().some(s => s.endsWith('#')));
+});
+
+test('repeated warnings still mention the urgent square, however tempting the chapter task', () => {
+  const castle = position('e4 e5 Nf3 Nc6 Bc4 d6 Qe2 Nd4');
+  const attacks = [
+    [castle, /e2 的皇后.*d4/],
+    [position('f3 e5 g4'), /d8.*一步將死|一步將死.*d8/],
+    [position('f3 e5 g4 a6'), /皇后.*h4.*將死/],
+    [position('e4 f6 Qh5+'), /先救王/],
+  ];
+  for (const {id} of levels) for (const [game, hint] of attacks) {
+    const before = game.fen();
+    const first = adviceFrom(id, game);
+    const second = adviceFrom(id, game, first);
+    assert.match(first, hint);
+    assert.match(second, hint);
+    assert.notEqual(first, second);
+    assert.equal(before, game.fen());
+  }
+  assert.equal(feat(4, castle.move('O-O')), '', 'castling drops the queen');
+  assert.ok(castle.moves().includes('Nxe2+'));
 });
 
 test('a companion never points at a move that loses a piece, and does not repeat itself', () => {
@@ -337,7 +411,7 @@ test('a companion never points at a move that loses a piece, and does not repeat
   }
 });
 
-test('players moving at random almost never complete a task by accident', () => {
+test('random play rarely hits the strict motifs and chapter three filters out free captures alone', () => {
   // A fixed generator keeps the sample the same on every run.
   let seed = 20261223;
   const random = () => {
@@ -347,6 +421,7 @@ test('players moving at random almost never complete a task by accident', () => 
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
   const games = 16;
+  let twoCaptures = 0;
   const lucky = Array(11).fill(0);
   for (let n = 0; n < games; n++) {
     const duel = newDuel(1, 'w');
@@ -354,12 +429,18 @@ test('players moving at random almost never complete a task by accident', () => 
       const moves = duel.game.moves();
       playMove(duel, moves[Math.floor(random() * moves.length)]);
     }
-    for (const {id} of levels) if (earned(id, deeds(id, duel.records, 'w'))) lucky[id]++;
+    for (const {id} of levels) {
+      const tally = deeds(id, duel.records, 'w');
+      if (id === 3 && tally.count >= 2) twoCaptures++;
+      if (earned(id, tally)) lucky[id]++;
+    }
   }
   // Two random players hang pieces on every move, far more than any guardian
   // does, so forks, checks and rescues do turn up. The ideas that need care
-  // stay rare even here. Rates against the real opponents are in the README.
-  const strict = [1, 2, 3, 4, 7, 10];
+  // stay rare even here. A recapture, unlike an entirely error-free game,
+  // does allow comebacks. Check it filters most pure capture streaks.
+  assert.ok(twoCaptures >= games / 2 && lucky[3] <= twoCaptures / 3);
+  const strict = [1, 2, 4, 7, 10];
   for (const {id} of levels) {
     assert.ok(lucky[id] <= (strict.includes(id) ? 2 : games / 2), 'chapter ' + id + ': ' + lucky[id] + ' of ' + games);
   }

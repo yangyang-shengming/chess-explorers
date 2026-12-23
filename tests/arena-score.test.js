@@ -35,8 +35,19 @@ test('the explanation shows both totals, the difference and why points are not t
   assert.match(ahead,/<b>36<\/b>/);
   assert.match(ahead,/松果神偷/);
   assert.match(ahead,/你領先 1 分/);
-  assert.match(ahead,/將死才算贏/);
+  assert.match(ahead,/子力落後.*將死.*獲勝/);
   assert.match(ahead,/皇后 <b>9<\/b>/);
   assert.match(scorePage(standing(game,'b'),'b','松果神偷'),/你落後 1 分/);
-  assert.match(scorePage(standing(new Chess(),'w'),'w','橘貓騎士'),/雙方平手/);
+  assert.match(scorePage(standing(new Chess(),'w'),'w','橘貓騎士'),/雙方子力同分.*種類和數量都相同/);
+});
+
+test('one knight and three pawns have equal material without equal piece counts',()=>{
+  const game=new Chess('4k3/ppp5/8/8/8/8/8/4K1N1 w - - 0 1');
+  for(const side of ['w','b']){
+    const score=standing(game,side);
+    assert.equal(score.lead,0);
+    const page=scorePage(score,side,'松果神偷');
+    assert.match(page,/雙方子力同分.*各多了哪些棋子/);
+    assert.doesNotMatch(page,/棋子一樣多|數量都相同/);
+  }
 });

@@ -1,6 +1,6 @@
 import { Chess } from '../vendor/chess.js';
 import { unpack, validEntry } from './duel.js?v=5';
-import { lesson } from './review.js?v=2';
+import { lesson } from './review.js?v=3';
 
 const storageKey = 'chess-odyssey:growth:1';
 const topics = {
@@ -89,10 +89,11 @@ function summarize(duel, grades, previous) {
     const checked = better.isCheck();
     const best = play(better, grade.bestMove);
     if (!best) continue;
+    // Keep every graded move in the rate, even when it isn't useful as a drill.
+    summary.moves++;
     const key = classify(new Chess(after), better, best, checked);
     // An engine's taste in the first four moves is not a mistake to drill.
     if (key === 'plan' && i <= 8) continue;
-    summary.moves++;
     summary.counts[key] = (summary.counts[key] || 0) + 1;
     const solved = previous?.drills.some(d => d.i === i && d.fen === fen && d.solved) ?? false;
     examples.push({ i, fen, key, actual: move.lan, best: best.lan, solved });
@@ -246,7 +247,10 @@ export function createGrowth(storage) {
       refresh();
       if (!validEntry(entry) || !entry.result || !regular(entry) ||
           entry.moves.length < (entry.player === 'w' ? 1 : 2)) return false;
-      return !data.reviews.some(r => r.id === entry.id && r.line === entry.moves.join(' '));
+      // An older summary may have skipped opening moves. Reanalyse that game
+      // once if its full move list is still available on this device.
+      const turns = Math.floor((entry.moves.length + (entry.player === 'w' ? 1 : 0)) / 2);
+      return !data.reviews.some(r => r.id === entry.id && r.moves === turns && r.line === entry.moves.join(' '));
     },
     review(duel, grades) {
       if (!regular(duel)) return;

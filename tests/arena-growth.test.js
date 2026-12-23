@@ -124,6 +124,51 @@ test('re-analysis replaces a review, preserves completion, and never grades the 
   assert.equal(restored.puzzle('danger', restored.puzzle().id).id, task.id);
 });
 
+test('opening plans count in the rate without creating drills or triggering endless auto-reviews', () => {
+  const db = memory();
+  const g = createGrowth(db);
+  const first = game('f3 e5');
+  const plans = [null, grade('e2e4', 'inaccuracy'), grade('e7e5')];
+  first.end = outcome(first.game, 'w', true);
+  g.record(first);
+  g.review(first, plans);
+  const restored = createGrowth(db);
+  const s = restored.snapshot();
+  assert.deepEqual([s.good, s.moves, s.analyzed], [0, 1, 1]);
+  assert.deepEqual(s.mistakes, []);
+  assert.equal(restored.puzzle(), null);
+  assert.equal(restored.needsReview(pack(first)), false);
+  const second = game('f3 e5 e4');
+  second.end = outcome(second.game, 'w', true);
+  restored.record(second);
+  restored.review(second, [...plans, grade('e2e4')]);
+  const recent = restored.snapshot().recent.at(-1);
+  assert.deepEqual([recent.good, recent.moves], [1, 2]);
+  assert.equal(restored.needsReview(pack(second)), false);
+});
+
+test('an incomplete old summary is refreshed once, including games played as black', () => {
+  const db = memory();
+  const g = createGrowth(db);
+  const duel = game('e4 a6 d4 d5 Nc3', 'b');
+  duel.end = outcome(duel.game, 'b', true);
+  const entry = pack(duel);
+  const grades = [null, grade('e2e4'), grade('e7e5', 'inaccuracy'), grade('d2d4'), grade('d7d5'), grade('b1c3')];
+  g.record(duel);
+  g.review(duel, grades);
+  const key = 'chess-odyssey:growth:1';
+  const old = JSON.parse(db.getItem(key));
+  old.reviews[0].moves = 1;
+  db.setItem(key, JSON.stringify(old));
+  const restored = createGrowth(db);
+  assert.equal(restored.needsReview(entry), true);
+  restored.review(duel, grades);
+  const current = createGrowth(db);
+  assert.equal(current.needsReview(entry), false);
+  const s = current.snapshot();
+  assert.deepEqual([s.games, s.good, s.moves, s.analyzed], [1, 1, 2, 1]);
+});
+
 test('unfinished reviews support practice, undo invalidates mistakes, changes prompt fresh analysis', () => {
   const g = createGrowth(memory());
   const unfinished = game('f3 e5 g4');

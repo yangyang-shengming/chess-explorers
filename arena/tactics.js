@@ -72,13 +72,22 @@ export function threats(game){
   return list.sort((a,b)=>b.loss-a.loss);
 }
 
-// A move is sound when the reply cannot win more than the move itself took.
+// SAN already distinguishes mate from check. Use the cheaper non-verbose list
+// for the hot path (the guardian also tests prospective forks and pins).
+export function mateInOne(game){
+  if(!game||game.isDrawByFiftyMoves()||game.isThreefoldRepetition())return;
+  const san=game.moves().find(s=>s.endsWith('#'));
+  if(san)return game.moves({verbose:true}).find(m=>m.san===san);
+}
+
+// Checkmate takes precedence over any amount of material. Only then compare
+// the best immediate reply with the material the move itself gained.
 // A check only postpones a capture: a piece that was already hanging is still
 // hanging once the king has stepped aside.
 export function sound(move){
   const after=new Chess(move.after);
   if(after.isCheckmate())return true;
-  if(after.isStalemate())return false;
+  if(after.isDraw()||mateInOne(after))return false;
   if(loot(after)>prize(move))return false;
   if(!after.isCheck())return true;
   return !threats(new Chess(move.before)).some(p=>p.square!==move.from&&p.loss>prize(move)

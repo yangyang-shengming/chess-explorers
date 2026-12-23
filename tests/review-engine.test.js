@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { readPositionLog } from '../game-log.js';
-import { reviewGame } from '../review-engine.js';
+import { mateRisk, reviewGame } from '../review-engine.js';
+import { Chess } from '../vendor/chess.js';
 
 function useEngineResponses(t, evaluations) {
   let next = 0;
@@ -66,6 +67,55 @@ test('annotates checkmate without searching the terminal board', async (t) => {
   assert.equal(engine.searchCount(), records.length - 1);
   assert.equal(result.at(-1).kind, 'top');
   assert.ok(result.at(-1).whiteScore < -1000);
+});
+
+test('PR 19: a preventable mate in one is a blunder even with negligible chances left', async (t) => {
+  const { records } = readPositionLog(
+    '1.a4 e5 2.Ra3 Bxa3 3.Nh3 d5 4.Ng5 Be7 5.Ne6 Bxe6 6.Na3 Nc6 7.Nb5 a6 8.Nc3 d4 9.Nd5 Bxd5 10.f3 Bf8 11.g4 Qh4# 0-1'
+  );
+  const evaluations = records.slice(1, 21).map(r => ['cp 0', r.move.lan]);
+  evaluations.push(['cp -1290', 'e2e4'], ['mate 1', 'd8h4']);
+  useEngineResponses(t, evaluations);
+  const grades = await reviewGame(records);
+  assert.equal(grades[21].kind, 'blunder');
+  assert.ok(grades[21].chanceLoss < 1);
+  assert.equal(grades[21].mateReply, 'Qh4#');
+  assert.equal(grades[21].forcedMate, false);
+  assert.equal(grades[21].bestMove, 'e2e4');
+  assert.equal(grades[22].kind, 'top');
+});
+
+test('a one-move drill rejects mate even if a shallow search recommends the move', async (t) => {
+  const { records } = readPositionLog('1. f4 e5 2. g3 exf4 3. gxf4 *');
+  useEngineResponses(t, [['cp -1800', 'g3f4'], ['cp 1800', 'g8f6']]);
+  const [, grade] = await reviewGame(records.slice(-2));
+  assert.equal(grade.kind, 'blunder');
+  assert.equal(grade.mateReply, 'Qh4#');
+  const before = new Chess(records.at(-2).fen);
+  assert.equal(mateRisk(before.move(grade.bestMove)), null);
+  before.undo();
+  assert.equal(mateRisk(before.move('Nf3')), null);
+});
+
+test('when every legal move allows mate, there is no mistake to drill', async (t) => {
+  const game = new Chess('8/8/8/8/8/3q4/2k4P/K7 w - - 0 1');
+  for (const move of game.moves({ verbose: true })) assert.equal(mateRisk(move).defense, null);
+  const move = game.move('h3');
+  useEngineResponses(t, [['mate -1', 'a1a2'], ['mate 1', 'd3a6']]);
+  const [, grade] = await reviewGame([{ fen: move.before }, { move, fen: move.after }]);
+  assert.equal(grade.kind, 'top');
+  assert.equal(grade.forcedMate, true);
+  assert.equal(grade.bestMove, move.lan);
+});
+
+test('a draw at the fifty move limit ends the game before any mating reply', async (t) => {
+  const game = new Chess('8/8/8/8/8/3q4/2k4P/K7 w - - 99 1');
+  const move = game.move('Ka2');
+  assert.equal(mateRisk(move), null);
+  const worker = useEngineResponses(t, [['cp 0', 'a1a2']]);
+  const [, grade] = await reviewGame([{ fen: move.before }, { move, fen: move.after }]);
+  assert.equal(worker.searchCount(), 1);
+  assert.equal(grade.mateReply, undefined);
 });
 
 test('cancellation closes the worker and stops future updates', async (t) => {

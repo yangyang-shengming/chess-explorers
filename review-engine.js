@@ -26,7 +26,7 @@ function assertActive(signal) {
 
 function terminalEvaluation(position) {
   if (position.isCheckmate()) return { score: -mateScore, bestMove: null, checkmate: true };
-  if (position.isStalemate() || position.isInsufficientMaterial()) return { score: 0, bestMove: null };
+  if (position.isDraw()) return { score: 0, bestMove: null };
   return null;
 }
 
@@ -40,11 +40,7 @@ function readReviewPositions(records) {
     const positions = records.slice(1).map((record) => {
       const move = position.move(record.move);
       if (move.color !== record.move.color || position.fen() !== record.fen) throw new Error();
-      return {
-        notation: move.from + move.to + (move.promotion ?? ''),
-        color: move.color,
-        terminal: terminalEvaluation(position),
-      };
+      return { move, terminal: terminalEvaluation(position) };
     });
     return { initial, positions };
   } catch {
@@ -118,20 +114,42 @@ function evaluate(worker, setup, signal) {
   }, signal, 8000);
 }
 
-function gradeMove(position, before, after) {
+function matingReply(fen) {
+  const board = new Chess(fen);
+  if (!board.isDrawByFiftyMoves()) return board.moves().find(san => san.endsWith('#'));
+}
+
+// Even at nearly zero winning chances, a child can still learn to stop mate.
+// Only examine alternatives when the opponent actually has a legal mate in one.
+export function mateRisk(move, preferred) {
+  const mateReply = matingReply(move.after);
+  if (!mateReply) return null;
+  const options = new Chess(move.before).moves({ verbose: true });
+  const safe = m => m.lan !== move.lan && !matingReply(m.after);
+  const defense = options.find(m => m.san.endsWith('#')) ??
+    options.find(m => m.lan === preferred && safe(m)) ?? options.find(safe);
+  return { mateReply, defense: defense?.lan ?? null };
+}
+
+function gradeMove({ move, terminal }, before, after) {
+  const risk = !terminal && mateRisk(move, before.bestMove);
+  // If every legal move permits mate, there is no better alternative to show.
+  const bestMove = risk ? risk.defense ?? move.lan : before.bestMove;
   // UCI scores favor the side to move. The side to move changes after a ply.
-  const best = before.bestMove === position.notation || after.checkmate;
+  const best = bestMove === move.lan || after.checkmate;
   const moveLoss = best ? 0 : Math.max(0, before.score + after.score);
   const chanceLoss = best ? 0 : Math.max(0, chance(before.score) - chance(-after.score));
   let grade = best ? top : grades.find((entry) => chanceLoss <= entry.maximumLoss);
   // A mate in one that was passed by deserves a second look, even when the
   // game stays won.
   if (!best && before.score >= mateInOne && chanceLoss <= grades[1].maximumLoss) grade = grades[2];
+  if (risk?.defense) grade = grades.at(-1);
   const { kind, symbol, label } = grade;
   return {
     kind, symbol, label, moveLoss, chanceLoss: Math.round(chanceLoss * 10) / 10,
-    whiteScore: position.color === 'w' ? -after.score : after.score,
-    bestMove: before.bestMove,
+    whiteScore: move.color === 'w' ? -after.score : after.score,
+    bestMove,
+    ...(risk && { mateReply: risk.mateReply, forcedMate: !risk.defense }),
   };
 }
 
@@ -152,7 +170,7 @@ export async function reviewGame(records, { signal, onMove } = {}) {
     const moves = [];
     const results = [null];
     for (const [index, position] of positions.entries()) {
-      moves.push(position.notation);
+      moves.push(position.move.lan);
       const after = position.terminal ?? await evaluate(worker, setup + ' moves ' + moves.join(' '), signal);
       const result = gradeMove(position, before, after);
       results.push(result);

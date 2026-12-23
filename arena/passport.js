@@ -4,7 +4,7 @@
 const alphabet='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const version=1;
 const levelCount=10;
-const dayLimit=180;
+export const dayLimit=180;
 
 function varint(bytes,value){
   while(value>127){bytes.push(value&127|128);value=Math.floor(value/128)}
