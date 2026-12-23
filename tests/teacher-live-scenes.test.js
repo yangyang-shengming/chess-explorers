@@ -7,7 +7,9 @@ import { classSizes } from '../teacher/planner.js';
 import { livePlan, activityPages, sceneAt } from '../teacher/live-model.js';
 import { allAsks, allReplies, allScenes, askFor } from '../teacher/live-scenes.js';
 import { exercises } from '../course.js';
-import { stage } from '../teacher/live-view.js';
+import { afterClass, lobby, panel, stage } from '../teacher/live-view.js';
+import { parentMessage } from '../teacher/parent-message.js';
+import { recaps } from '../lesson-recap.js';
 import { sceneModel, staticScene } from '../teacher/live-board.js';
 
 const names = { k: '王', q: '后', r: '車', b: '主教', n: '馬', p: '兵' };
@@ -145,4 +147,16 @@ test('沒有答案的段落不放揭曉解答，寫給老師的話不會投影�
     assert.equal(at(false).includes('揭曉解答'), Boolean(row.cue.reply), row.title);
     if (row.cue.reply) assert.ok(at(true).includes(row.cue.reply), row.title);
   });
+});
+
+test('下課時全班答一題，結束後給老師可以傳給家長的訊息', () => {
+  for (const plan of plans) {
+    const at = { ...plan, index: plan.rows.length - 1, page: 'task' };
+    const closing = panel(at, 'finish');
+    assert.ok(closing.includes(recaps[plan.lesson.number].dare[0]) && closing.includes(recaps[plan.lesson.number].dare[1]));
+    const note = afterClass(plan.lesson, 'https://example.org/teacher/');
+    assert.ok(note.includes(parentMessage(plan.lesson, 'https://example.org/teacher/')));
+    assert.ok(lobby(plan, null, note).includes('id="parent-message"'));
+    assert.ok(!lobby(plan, null).includes('id="parent-message"'));
+  }
 });

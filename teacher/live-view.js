@@ -12,6 +12,8 @@ import { staticBoard, staticScene } from './live-board.js?v=night-1';
 import { askFor } from './live-scenes.js?v=night-1';
 import { setupText } from './live-print.js?v=night-1';
 import { firstTime } from './first-time.js?v=night-1';
+import { recaps } from '../lesson-recap.js?v=night-1';
+import { parentMessage } from './parent-message.js?v=night-1';
 
 const panels = [null, 1, 8, 2, 5, 6, 12, 4, 10];
 const num = value => String(value).padStart(2,'0');
@@ -42,7 +44,15 @@ function switcher(track) {
 
 const printButton = () => button('print', '列印帶課單<span>含教師解答</span>', 'print','lc-print');
 
-export function lobby(state, saved) {
+// 剛上完課：訊息直接放在眼前，不用回備課包找。
+export const afterClass = (lesson, page) => `<section class="lc-after">
+      <h2 tabindex="-1">第 ${lesson.number} 堂上完了，辛苦了！</h2>
+      <p>趁還記得，傳給家長。加一句今天看到的好棋，家長會更有感覺。傳到群組時，不寫個別孩子的名字。</p>
+      <textarea id="parent-message" rows="10" aria-label="傳給家長的訊息">${parentMessage(lesson, page)}</textarea>
+      <div><button type="button" class="lc-btn lc-gold" data-copy-message>複製訊息</button><span role="status"></span></div>
+    </section>`;
+
+export function lobby(state, saved, finished = '') {
   const {lesson, track, options} = state;
   const resume = saved ? `<a class="lc-resume" href="${liveLink(saved)}">${icon('restart')}繼續第 ${saved.lesson.number} 堂 · 第 ${saved.index+1} 段 ${icon('right')}</a>` : '';
   return `<div class="lc-setup">
@@ -50,6 +60,7 @@ export function lobby(state, saved) {
       <a href="#home" class="lc-back">${icon('left')}回教師入口</a>
       ${resume}
     </header>
+    ${finished}
     <div class="lc-pick">
       <section>
         <div class="lc-kicker">棋盤探險隊</div>
@@ -239,7 +250,8 @@ export function panel(state, key) {
       <details><summary>教具與分組</summary><p>${guide.materials.filter(m=>!m.includes('投影')).join('、')}</p><p>${group.setup}</p><p>${lessonTiming[number].grade[options.audience]}</p></details>
       <p class="lc-notice">共用螢幕時，全班都看得到這裡的內容。</p>`;
   } else {
-    body = `<h3>${lessonName(lesson)}</h3><p>${plans[number].goal}</p>
+    body = `<h3>全班一起答</h3><p class="lc-dare">${recaps[number].dare[0]}</p>
+      <details><summary>看答案</summary><p>${recaps[number].dare[1]}</p></details>
       <p>請每個人示範一手，說說為什麼這樣走，再和同學一起清點棋子。</p>
       <div class="lc-actions">${button('close','回到課堂','left')}${button('finish','結束並回選課','flag','lc-gold')}</div>`;
   }

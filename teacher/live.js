@@ -1,12 +1,13 @@
 import { icon } from './3d/icons.js?v=realm-4';
 import { guessIndex } from './story-quiz.js?v=spell-1';
 import { activityPages, countdown, destination, liveLink, livePlan, sceneAt } from './live-model.js?v=night-1';
-import { lobby, panel, shell, stage, navigation } from './live-view.js?v=night-1';
+import { afterClass, lobby, panel, shell, stage, navigation } from './live-view.js?v=night-1';
 import { mountLiveBoard, mountScene } from './live-board.js?v=night-1';
 import { printPack } from './live-print.js?v=night-1';
 
 const recent = 'chess-explorers:live-resume:v1';
 const room = 'chess-explorers:live-room:v1';
+let finished = 0;
 function read(key) {
   try { return localStorage.getItem(key); } catch { return null; }
 }
@@ -21,6 +22,9 @@ export function startLive(app, timing, saveTiming, diagram) {
   const saved = livePlan(read(recent) ?? '', timing);
   const initial = location.hash === '#live' && saved.active ? '#live/'+saved.lesson.number : location.hash;
   let state = livePlan(initial,timing,read(room));
+  // 只有剛下課那一次顯示給家長的訊息，換堂或再開同一堂就收起來。
+  let justDone = finished;
+  finished = 0;
   const events = new AbortController();
   const session = {};
   const $ = selector => app.querySelector(selector);
@@ -112,8 +116,10 @@ export function startLive(app, timing, saveTiming, diagram) {
   }
 
   function setup(selector) {
-    root.innerHTML=lobby(state,saved.active?saved:null);
-    if (selector) $(selector)?.focus({preventScroll:true});
+    const done=justDone===state.lesson.number;
+    root.innerHTML=lobby(state,saved.active && !done?saved:null,done?afterClass(state.lesson,location.href):'');
+    if (done && !selector) $('.lc-after h2').focus();
+    else if (selector) $(selector)?.focus({preventScroll:true});
     else focusPrompt();
   }
 
@@ -187,6 +193,7 @@ export function startLive(app, timing, saveTiming, diagram) {
     close:()=>$('.lc-modal').close(),
     finish:()=>{
       save(recent,null);
+      finished=state.lesson.number;
       location.hash='live/'+state.lesson.number;
     },
   };
@@ -206,6 +213,7 @@ export function startLive(app, timing, saveTiming, diagram) {
     if (!ctrl || ctrl.disabled) return;
     const {run,step,page,guess,track,classNo}=ctrl.dataset;
     if (classNo) {
+      justDone=0;
       state=livePlan('#live/'+classNo,state.options,state.track);
       history.replaceState(null,'','#live/'+classNo);
       setup(`[data-class-no="${classNo}"]`);
