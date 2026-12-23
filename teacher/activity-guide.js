@@ -40,7 +40,7 @@ export const teachingResearch = [
 export const activityGuides = {
   1: {
     goal: '能看起點、方向與路障，替車、主教或皇后選一個合法落點。',
-    materials: ['每兩人一副有座標的棋盤與棋子', '每組兩枚透明標記片', '1A、1B、1C 與空白棋盤紙'],
+    materials: ['每兩人一副有座標的棋盤與棋子', '每組兩枚標記片', '三張方向卡', '1A、1B、1C 與空白棋盤紙'],
     activities: [
       {
         title: '車能走到哪裡',
@@ -71,7 +71,7 @@ export const activityGuides = {
     materials: [
       '每兩人一副有座標的棋盤與完整棋組',
       '每組至少黑白各三枚兵',
-      '透明標記片、可寫「空格／可吃／己方佔住」的小紙片與答案紙',
+      '標記片、三張格子卡（空格、可吃、自己的棋）與答案紙',
       '2A–2I 線上題目或投影',
     ],
     activities: [
@@ -152,7 +152,7 @@ export const activityGuides = {
   },
   3: {
     goal: '先找出將軍的棋，再試一種救王的走法，走完回頭檢查王的安全。',
-    materials: ['每兩人一副棋盤與棋子', '移王、擋線、吃子三種提示卡', '3A、3B、3C'],
+    materials: ['每兩人一副棋盤與棋子', '三張救王卡（移王、擋線、吃子）', '3A、3B、3C'],
     activities: [
       {
         title: '三張救王卡',
@@ -180,7 +180,7 @@ export const activityGuides = {
   },
   4: {
     goal: '分辨將死、逼和與還能走，用「有沒有被將軍」和「有沒有棋能走」解釋。',
-    materials: ['每兩人兩王、一后及一枚黑兵', '可圈格的棋盤紙', '4A、4B、4C'],
+    materials: ['每兩人兩王、一后及一枚黑兵', '標記片與空白棋盤紙', '4A、4B、4C'],
     activities: [
       {
         title: '先圈逃生格，再為結果命名',
@@ -207,7 +207,7 @@ export const activityGuides = {
   },
   5: {
     goal: '能在小盤面實做易位、升變和吃過路兵，並能說出抽到的走法何時成立。',
-    materials: ['每兩人一副棋組', '額外皇后或換棋標記', '5A、5B、5C、5D 與回合記錄紙'],
+    materials: ['每兩人一副棋組', '額外皇后或升變卡，還有標記片', '5A、5B、5C、5D', '回合記錄紙（印第 8 堂的練習單）'],
     activities: [
       {
         title: '易位判斷三次',
@@ -254,7 +254,7 @@ export const activityGuides = {
   },
   6: {
     goal: '能先查對手威脅，找出一個馬叉落點，並說出馬同時攻擊哪兩枚棋。',
-    materials: ['每兩人一副棋盤與棋子', '三枚透明標記片', '6W、6A、6B'],
+    materials: ['每兩人一副棋盤與棋子', '三枚標記片', '6W、6A、6B'],
     activities: [
       {
         title: '先找威脅，再從兩個目標回推',
@@ -309,7 +309,7 @@ export const activityGuides = {
   },
   8: {
     goal: '能正確開局，留下一步可重播的走法，並提出一個合法的替代走法。',
-    materials: ['每兩人一副棋盤或一台裝置', '8A 雙人棋盤', '可寫原走法、威脅與替代走法的空紙'],
+    materials: ['每兩人一副棋盤或一台裝置', '8A 雙人棋盤', '空白棋盤紙，寫下原走法、威脅與替代走法'],
     activities: [
       {
         title: '開局互查再下短局',

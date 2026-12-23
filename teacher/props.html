@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7f4">
+  <meta name="description" content="空白棋盤、方向卡、格子卡、救王卡、升變卡和標記片，印兩張 A4，八堂共用。">
+  <title>課堂道具｜棋盤探險隊教師備課站</title>
+  <link rel="stylesheet" href="./teacher.css?v=night-1">
+  <style>
+    #content { padding-top: 26px; } #content > p { color: var(--muted); margin: 6px 0 14px; }
+    .ps-pages { overflow-x: auto; display: grid; gap: 22px; justify-content: start; margin-top: 22px; }
+    .ps-page { width: 190mm; height: 273mm; padding: 2mm; background: #fff; color: #111; display: flex; flex-direction: column; font-size: 10.5pt; line-height: 1.5; }
+    .ps-page p { color: inherit; } .ps-page small { font-size: 9pt; color: #164f3e; font-weight: 700; } .ps-page h2 { font-size: 19pt; line-height: 1.25; } .ps-page h3 { font-size: 13pt; }
+    .ps-page header { display: grid; grid-template-columns: auto 1fr; align-items: end; column-gap: 8mm; margin-bottom: 3mm; } .ps-page header small { grid-column: 1 / 3; }
+    .ps-board { display: grid; grid-template-columns: 6mm 172mm; grid-template-rows: 172mm 6mm; margin: 0 auto; } .ps-board i { font-style: normal; font-size: 10pt; color: #333; }
+    .ps-ranks { display: grid; grid-template-rows: repeat(8, 1fr); align-items: center; justify-items: center; } .ps-files { grid-column: 2; display: grid; grid-template-columns: repeat(8, 1fr); justify-items: center; align-items: end; }
+    .ps-cells { display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); border: 1px solid #333; } .ps-cells .dark { background: #c5d2ca; }
+    .pr-boards { display: grid; grid-template-columns: 1fr 1fr; gap: 9mm 6mm; margin-top: 4mm; } .pr-boards .ps-board { grid-template-columns: 5mm 84mm; grid-template-rows: 84mm 5mm; } .pr-boards p { margin: 4mm 0 0 5mm; }
+    .pr-boards u { display: inline-block; width: 38mm; height: 1.1em; margin-right: 4mm; border-bottom: 1px solid #333; } .pr-boards u.short { width: 12mm; margin-right: 1mm; }
+    .pr-cards section { margin-bottom: 4mm; } .pr-cards h3 { margin-bottom: 1.5mm; } .pr-cards h3 small { margin-left: 4mm; color: #333; font-weight: 400; font-size: 10pt; }
+    .pr-row { display: grid; grid-template-columns: repeat(3, 60mm); margin: 0; padding: 0; list-style: none; } .pr-row li { width: 60mm; height: 43mm; margin: 0 -1px -1px 0; padding: 2mm; border: 1px dashed #777; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+    .pr-row h4 { margin: 1.5mm 0 0; font-size: 14pt; line-height: 1.25; } .pr-row p { font-size: 10pt; line-height: 1.35; } .pr-strip { width: 42mm; height: auto; overflow: visible; } .pr-way { width: 21mm; height: 21mm; } .pr-way path { fill: none; stroke: #164f3e; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; } .pr-strip path { fill: none; stroke: #b4472d; stroke-width: 2.4; } .pr-strip .tip { fill: #b4472d; stroke: none; }
+    .pr-row.two li { height: 24mm; flex-direction: row; gap: 3mm; } .pr-row.two img { width: 14mm; height: 14mm; } .pr-row.two h4 { font-size: 11pt; margin: 0; }
+    .pr-dots { display: flex; gap: 4mm; margin: 0; padding: 0; list-style: none; } .pr-dots li { width: 18mm; height: 18mm; border: 1px dashed #777; border-radius: 50%; background: #f3d48a; }
+    @media screen { .ps-page { padding: 8mm; width: 206mm; height: 289mm; border: 1px solid var(--line); } }
+    @media screen and (max-width: 900px) { .ps-page { zoom: .6; } }
+    @media screen and (max-width: 560px) { .ps-page { zoom: .42; } }
+    @media print {
+      @page { size: A4 portrait; margin: 12mm 10mm; }
+      html:root, body { background: #fff; min-height: 0; } .top, .footer, .skip, #content > :not(.ps-pages) { display: none !important; }
+      #content { padding: 0; } .frame { width: auto; max-width: none; margin: 0; } .ps-pages { display: block; margin: 0; overflow: visible; }
+      .ps-page { height: 272mm; padding: 0; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .ps-page + .ps-page { break-before: page; } [data-only="blank"] .pr-cards, [data-only="cards"] .pr-blank { display: none; } [data-only="cards"] .pr-cards { break-before: auto; }
+    }
+  </style>
+  <script type="module" src="./props.js?v=night-1"></script>
+</head>
+<body>
+  <a class="skip" href="#content">跳至內容</a>
+  <header class="top"><div class="frame top-inner">
+    <a class="wordmark" href="./#home"><span class="brand-icon" aria-hidden="true"><img src="../assets/pieces/wn.png?v=3" alt=""></span><span><strong>棋盤探險隊</strong><small>← 回入口</small></span></a>
+    <nav aria-label="教師備課站"><a href="./#live" class="prep-live">一鍵上課</a><a href="./#overview">備課總覽</a><a href="./#materials">共用教材</a></nav>
+  </div></header>
+  <main class="frame" id="content" tabindex="-1">
+    <h1>課堂道具</h1>
+    <p>教案裡提到的空白棋盤、卡片和標記片，都在這兩張 A4。兩個孩子一份就夠。</p>
+    <button type="button" class="button" data-print="all">列印兩張</button> <button type="button" class="button button-outline" data-print="blank">只印空白棋盤</button> <button type="button" class="button button-outline" data-print="cards">只印卡片</button>
+    <section class="ps-pages" id="pages" tabindex="0" aria-label="課堂道具預覽"></section>
+    <noscript>請開啟 JavaScript，以產生課堂道具。</noscript>
+  </main>
+  <footer class="frame footer"><span>棋盤探險隊　教師備課站</span><a href="../">學生闖關</a></footer>
+</body>
+</html>

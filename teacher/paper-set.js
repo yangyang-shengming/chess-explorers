@@ -31,8 +31,10 @@ export const games = [
 
 const cells = Array.from({ length: 64 }, (_, i) => (i + (i >> 3)) % 2 ? '<span class="dark"></span>' : '<span></span>').join('');
 const edge = (list) => list.map((mark) => `<b>${mark}</b>`).join('');
+// 課堂道具的空白棋盤也用這一張，所以單獨放出來。
+export const grid = `<div class="ps-board"><i class="ps-ranks">${edge([...'87654321'])}</i><div class="ps-cells">${cells}</div><i class="ps-files">${edge([...'abcdefgh'])}</i></div>`;
 export const boardPage = `<article class="ps-page"><header><small>棋盤探險隊　紙棋組 1</small><h2>我的棋盤</h2><p>坐好以後，自己的右下角要是淺色格。</p></header>
-  <div class="ps-board"><i class="ps-ranks">${edge([...'87654321'])}</i><div class="ps-cells">${cells}</div><i class="ps-files">${edge([...'abcdefgh'])}</i></div>
+  ${grid}
   <ol class="ps-games">${games.map(({ after, name, set, play, win }) => `<li><small>第 ${after} 堂上完就能玩</small><h3>${name}</h3><p>${set}</p><p>${play}</p><p><strong>${win}</strong></p></li>`).join('')}</ol></article>`;
 
 const token = (color) => (type) => `<li class="${color}"><img src="${pieceArt(color, type)}" alt=""><b>${names[type]}</b></li>`;
@@ -42,7 +44,7 @@ export const piecePage = `<article class="ps-page"><header><small>棋盤探險�
   <p class="ps-tip">每種顏色多一枚皇后。兵走到對面底線要升級時，就換上它。玩完放進信封，下次再玩。</p>
   <p class="ps-owner">這副棋的主人 <u></u></p></article>`;
 
-if (typeof document !== 'undefined') {
+if (typeof document !== 'undefined' && document.querySelector('#print')) {
   document.querySelector('#pages').innerHTML = boardPage + piecePage;
   document.querySelector('#print').onclick = () => print();
 }
