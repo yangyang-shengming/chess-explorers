@@ -659,3 +659,24 @@ h1 { font-size: clamp(1.35rem, 2.9vw, 2rem); letter-spacing: 0.045em; }
 @media (prefers-reduced-motion: reduce) {
   .lesson-link, #progress-fill { transition: none; }
 }
+
+/* 手機打橫：選單和選課收窄，棋盤和題目一打開就在同一個畫面。 */
+@media (min-width: 600px) and (max-width: 960px) and (max-height: 480px) {
+  .site { width: calc(100% - 28px); padding-top: 6px; }
+  .topbar { display: block; margin-bottom: 6px; }
+  .brand, .topbar .progress, .lesson-topic, .lesson-intro, .lesson-notes { display: none; }
+  .play-nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .play-nav a { flex: none; }
+  .mobile-picker { margin-bottom: 6px; }
+  .lesson-header { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .game { grid-template-columns: calc(100vh - 84px) minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: "board mission" "board controls"; column-gap: 12px; }
+  .mission, .controls, .board-panel { padding: 10px 14px; }
+  .mission { border-radius: 18px 18px 0 0; }
+  .controls { border-radius: 0 0 18px 18px; }
+  .board-panel { align-self: start; border: 1px solid var(--border); border-radius: 18px; padding: 6px 12px 0 2px; }
+  .board-shell { grid-template-rows: auto 20px; }
+  .puzzles { flex-wrap: nowrap; overflow-x: auto; margin-bottom: 6px; scrollbar-width: none; }
+  .puzzle-choice { flex: none; }
+  .mission h3 { font-size: 1.25rem; }
+  .objective { margin-top: 4px; font-size: 1rem; line-height: 1.5; }
+}
