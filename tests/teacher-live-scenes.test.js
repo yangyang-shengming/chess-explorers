@@ -5,7 +5,8 @@ import { course } from '../teacher/course-data.js';
 import { gradeBands } from '../teacher/timing.js';
 import { classSizes } from '../teacher/planner.js';
 import { livePlan, activityPages, sceneAt } from '../teacher/live-model.js';
-import { allReplies, allScenes } from '../teacher/live-scenes.js';
+import { allAsks, allReplies, allScenes, askFor } from '../teacher/live-scenes.js';
+import { exercises } from '../course.js';
 import { sceneModel, staticScene } from '../teacher/live-board.js';
 
 const names = { k: '王', q: '后', r: '車', b: '主教', n: '馬', p: '兵' };
@@ -107,4 +108,26 @@ test('示範盤可以點選、換色、將軍提示，三兵渡河一次只走�
   const finished = tapAll(race, 'a2 a3 c7 c6 a3 a4 c6 c5 a4 a5 c5 c4 a5 a6 c4 c3 a6 b7 c3 b2 b7 b8');
   assert.ok(finished.complete);
   assert.match(finished.message, /白兵先到對岸/);
+});
+
+test('一段有好幾盤時，每一頁的說明都講眼前這一盤', () => {
+  const kinds = { 王: 'k', 皇后: 'q', 后: 'q', 車: 'r', 主教: 'b', 馬: 'n', 兵: 'p' };
+  const fenOf = (row, page) => sceneAt(row, page)?.fen ?? exercises.find(({ id }) => id === page).fen;
+  const used = new Set();
+  for (const { lesson, rows } of plans) for (const row of rows) {
+    const pages = activityPages(row);
+    // 有示範盤又不只一頁的段落，每一頁都要有自己的說明。
+    if (pages.length > 1 && row.cue.scenes.length) for (const page of pages) assert.ok(askFor(lesson.number, row.title, page), `${row.title} ${page}`);
+    for (const page of pages) if (askFor(lesson.number, row.title, page)) used.add([lesson.number, row.title, page].join());
+  }
+  for (const { number, title, page, ask } of allAsks) {
+    assert.ok(used.has([number, title, page].join()), `用不到的說明：${title} ${page}`);
+    assert.ok(ask.length <= 42, ask);
+    const board = new Chess(fenOf(stageOf(number, title), page), { skipValidation: true });
+    // 「白車在 b2」這種句子，棋盤上那一格就要真的有那枚棋。挪到、走到、換到的也一樣。
+    for (const [, color, name, square] of ask.matchAll(/([白黑])(王|皇后|后|車|主教|馬|兵)(?:在|挪到|換到|走近到) ([a-h][1-8])/g)) {
+      const piece = board.get(square);
+      assert.deepEqual([piece?.color, piece?.type], [color === '白' ? 'w' : 'b', kinds[name]], `${title} ${page}：${ask}`);
+    }
+  }
 });

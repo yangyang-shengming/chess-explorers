@@ -37,6 +37,7 @@
 .live-room :is(button,a,select):focus-visible { outline:3px solid #ffdc82; outline-offset:3px }
 .live-room h1:focus { outline:0 }
 .lc-phrase { display:inline-block; max-width:100% }
+.lc-word { white-space: nowrap; }
 .live-room :is(.lc-btn,.lc-back,.lc-resume,.lc-selected :where(a),.lc-track :where(button),.lc-pages :where(button)) {
   display:inline-flex; justify-content:center; align-items:center; gap:.5em;
   min-height:44px; padding:8px 15px; font-weight:700; color:inherit;

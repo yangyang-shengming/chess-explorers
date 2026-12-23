@@ -9,6 +9,7 @@ import { quizFor, letters } from './story-quiz.js?v=spell-1';
 import { chessStories } from '../chess-stories.js?v=history-1';
 import { activityPages, liveLink, destination, sceneAt } from './live-model.js?v=night-1';
 import { staticBoard, staticScene } from './live-board.js?v=night-1';
+import { askFor } from './live-scenes.js?v=night-1';
 import { setupText } from './live-print.js?v=night-1';
 import { firstTime } from './first-time.js?v=night-1';
 
@@ -25,9 +26,11 @@ function solution(q) {
   if (q.id==='3C') return '白王可以走到 '+q.answer.replaceAll('e2 到 ','').replaceAll('；','、');
   return q.answer;
 }
+// 大標題換行時，這些詞不拆開。
+const together = /你選|發現|自己人|往哪裡走、|往哪裡吃|三種|管住|通過|能同時攻擊|有效/g;
 const heading = title => title.split('，').map((part,i,parts) => {
   const phrase = part + (i<parts.length-1 ? '，' : '');
-  return phrase.length<=9 ? `<span class="lc-phrase">${phrase}</span>` : phrase;
+  return phrase.length<=9 ? `<span class="lc-phrase">${phrase}</span>` : phrase.replace(together,'<span class="lc-word">$&</span>');
 }).join('');
 
 function switcher(track) {
@@ -147,7 +150,7 @@ export function stage(state, diagram) {
   const isStory = page.startsWith('story');
   const isIntro = page.startsWith('intro');
   const info = isIntro ? opener(page,revealed,diagram) : isStory ? story(page,revealed,guess) : {
-    question:row.cue.prompt, task:`<p>${row.cue.task}</p>`,
+    question:row.cue.prompt, task:`<p>${askFor(lesson.number,row.title,page) || row.cue.task}</p>`,
     picture:puzzle || scene ? '<div class="lc-board" data-live-board></div>' :
       painting(row.title.startsWith('休息') ? 7 : index===rows.length-1 ? 10 : panels[lesson.number]),
     answer:revealed ? puzzle ? `${row.cue.reply ? `<b>${row.cue.reply}</b><p>${page}：${solution(puzzle)}</p>` : `<b>${solution(puzzle)}</b>`}<p>${puzzle.explain || ''}</p>`
