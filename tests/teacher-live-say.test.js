@@ -42,3 +42,15 @@ test('稿子裡說出的答案，照棋規走得通', () => {
   assert.deepEqual(last.moves({ verbose: true }).map(move => move.to), ['h8']);
   assert.equal(last.isCheck(), false);
 });
+
+test('孩子還沒猜之前，開始那一句不說出答案；最後一句兩盤都說得通', () => {
+  const start = (number, title) => sayFor(number, title).start, after = (number, title) => sayFor(number, title).after;
+  assert.doesNotMatch(start(1, '皇后比較古今走法'), /斜/);
+  assert.match(after(1, '皇后比較古今走法'), /只能斜走一格/);
+  assert.doesNotMatch(start(2, '兵的前進與吃子'), /斜|直/);
+  assert.doesNotMatch(start(2, '落點分類並換角色'), /跳過|自己人/);
+  assert.doesNotMatch(start(5, '5C 重演上一步'), /斜斜/);
+  // 這兩段各有兩盤棋，稿子不能只講其中一盤。
+  assert.doesNotMatch(start(2, '獨立馬題與收棋') + after(2, '獨立馬題與收棋'), /[a-h][1-8]/);
+  assert.match(after(4, '新盤個別作答與收棋'), /平手.*將死/);
+});

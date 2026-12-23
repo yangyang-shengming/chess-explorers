@@ -14,7 +14,11 @@ export const skills = {
   8: ['b', '和同學下一盤，再回頭看自己的棋'],
 };
 
-export const namesFrom = (text) => text.split(/[\n,，、]/).map((name) => name.trim()).filter(Boolean).slice(0, 40);
+// 班級名單常帶座號，也有「Smith, John」這種寫法。貼上好幾行時，一行就是一個人。
+export const namesFrom = (text) => {
+  const lines = text.trim().split('\n'), clean = (name) => name.replace(/^\s*\d+\s*[.．、,，)）:：]?/, '').trim();
+  return lines.flatMap((line) => clean(line).split(lines.length > 1 ? /[，、]/ : /[,，、]/)).map(clean).filter(Boolean).slice(0, 40);
+};
 const safe = (value) => String(value).replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
 
 export function certificate({ name = '', group = '', when = '' }) {
