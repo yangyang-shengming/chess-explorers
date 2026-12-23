@@ -358,7 +358,7 @@ function render(motion,focus){
     selected ? '已選 '+names[game.get(selected).type]+' '+selected+'，點亮起的格子走棋。':
     duel.practiceFrom===records.length-1?'回到第 '+Math.ceil(records.length/2)+' 回合。試試另一手，原局已保留。':
     last ? side(last.color)+' · '+names[last.piece]+' '+last.from+' → '+last.to :
-    trial?'我們來搶棋盤中央的格子。':level===10?'一枚敵棋一格血，將死就歸零！':player==='w'?'點棋再點落點。3D 拖曳轉視角，2D 可拖棋。':'白棋先走，準備接招！');
+    trial?'我們來搶棋盤中央的格子。':level===10?'一枚敵棋一格血，將死就歸零！':player==='w'?'你先走。點一枚白棋，再點亮起的格子。':'白棋先走，準備接招！');
   $('#message').innerHTML=`<h2 class="${checked?'alarm':''}">${turnText()}</h2><p>${detail}</p>`;
   const log=$('#moves');
   log.innerHTML=moves(records,records.length-1,false);
@@ -407,7 +407,7 @@ function missionLine(){
     (earned(level,tally)?'已完成的任務仍然算數。':'下一手還有機會！');
   if(earned(level,tally))return '任務完成 · '+tally.last;
   if(level===1&&tally.turn>=opening)return '開局過去了，這局站上中央 '+tally.count+' 次。接下來，把對方的王將死！';
-  if(tally.count)return '印記進度 '+progressLabel()+' · '+tally.last;
+  if(tally.count)return level===1?tally.last+'，第 '+tally.count+' 次了！再 '+(goal(1)-tally.count)+' 次就能敲鐘。':'印記進度 '+progressLabel()+' · '+tally.last;
   return l.mission;
 }
 function companion(){
@@ -422,10 +422,12 @@ function companion(){
   if(coach&&mine&&!partnerLine)partnerLine=lastAdvice=adviceFrom(coach,duel.game,lastAdvice);
   const tip=coach&&(mine?partnerLine:'等對方走完，先看他的棋瞄準了誰。');
   const untouched=!duel.awakened&&!tally.count&&!tally.slips&&line===l.mission;
-  $('#companion').innerHTML=`<button data-do="party" aria-label="選擇同行夥伴">${mentor?portrait(id):icon('compass')}
+  // 第一關先放橘貓的提醒，手機上不用往下捲就看得到。
+  const whisper=tip?`<p class="whisper">${mentor?'':'<b>'+l.title+'</b> '}${tip}</p>`:'';
+  $('#companion').innerHTML=`${mentor?'':whisper}<button data-do="party" aria-label="選擇同行夥伴">${mentor?portrait(id):icon('compass')}
     <span>${mentor?companionName(id)+' · 同行中':'本關任務 · '+l.skill}</span>
     ${mentor?`<small class="mission">${done?'✓ ':''}${l.skill}${!done&&tally.count?' '+progressLabel():''}</small>`:''}${icon('right')}</button>
-    <p>${line}</p>${tip?`<p class="whisper">${mentor?'':'<b>'+l.title+'</b> '}${tip}</p>`:''}${untouched?`<small class="seal-rule">${icon('bell')}鐘聲印記：${l.seal}</small>`:''}`;
+    <p>${line}</p>${mentor?whisper:''}${untouched?`<small class="seal-rule">${icon('bell')}鐘聲印記：${l.seal}</small>`:''}`;
 }
 function playable(){return mode==='play' && !duel.end && !thinking && duel.game.turn()===duel.player}
 function owns(sq){return mode==='task'?(!challenge.done&&challenge.game.get(sq)?.color===challenge.game.turn()):playable() && duel.game.get(sq)?.color===duel.player}

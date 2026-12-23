@@ -227,3 +227,4 @@ dialog .fine{font-size:.86em;color:#b6c8e5}
 .dashboard>.read-aloud:not([hidden])~#message,.dashboard>.read-aloud:not([hidden])+h2{padding-right:112px}
 @media(max-width:820px){.dashboard>.read-aloud:not([hidden])~#message{min-height:36px;display:grid;align-items:center}}
 .journey-nav a{display:flex;align-items:center;color:inherit;font-weight:700;text-decoration:none}
+#companion .whisper:first-child{margin:0 0 .45em;padding:0 0 .45em;border-top:0;border-bottom:1px solid #a7e0ff30}
