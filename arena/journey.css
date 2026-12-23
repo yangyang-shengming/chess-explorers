@@ -34,10 +34,11 @@
 #feedback.success,.achieved{border-color:#6df2bb;background:#0c6f5252;color:#95ffdf}
 #feedback.again{border-color:#ffb759;background:#76542355;color:#ffdfac}
 #task-info{color:var(--gold)}
-.joined{text-align:center;margin-top:1em;padding:1.3em;border:1px solid #fcd89255;background:radial-gradient(ellipse at 50% 30%,#644b3f77,transparent 68%),#0e1d36;border-radius:14px}
-.joined img{display:block;margin:0 auto 12px;width:88px;height:88px;box-shadow:0 0 28px #ffe18a60}
-.joined strong{font-size:1.3em;color:#ffdf96}
-.joined .btn{margin:14px auto 0}
+.joined{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:16px;margin-top:1em;padding:1.3em;border:1px solid #fcd89255;background:radial-gradient(ellipse at 50% 30%,#644b3f77,transparent 68%),#0e1d36;border-radius:14px}
+.joined img{grid-row:span 3;width:72px;height:72px;box-shadow:0 0 28px #ffe18a60}
+.joined strong{font-size:1.2em;color:#ffdf96}
+.continue-story+.hint{margin-top:12px}
+.joined .btn{margin:10px 0 0;justify-self:start}
 .achieved{margin-top:.6em;padding:.5em;border-radius:10px}
 .teammate{gap:14px;padding:12px 0;border-bottom:1px solid #afc1ef30}
 .teammate img{width:54px;height:54px}

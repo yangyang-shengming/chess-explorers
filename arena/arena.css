@@ -174,6 +174,8 @@ details summary{cursor:pointer;color:var(--gold)}
 .empty{text-align:center;padding:2em 0}
 .end-buttons,.promote{gap:12px;flex-wrap:wrap;margin:18px 0 5px}
 .end-buttons button{flex:1}
+/* 結算視窗再長，下一步的按鈕也留在畫面上。 */
+.end-buttons.stay{position:sticky;bottom:-24px;margin:18px -24px -24px;padding:12px 24px 18px;background:#0b1931;border-top:1px solid #e6ca8c40}
 .promote button{flex:1;padding:14px 0;border-radius:10px;background:#83a5b7ad}
 .promote img{width:100%;display:block}
 #toast{position:fixed;bottom:5vh;left:50%;transform:translateX(-50%);opacity:0;pointer-events:none;transition:opacity .2s;background:#071122f7;border:1px solid var(--gold);padding:12px 20px;border-radius:1em;width:max-content;max-width:90%;z-index:20}
@@ -275,6 +277,8 @@ details summary{cursor:pointer;color:var(--gold)}
  .lobby{padding-bottom:18px}
  .modal-head{margin-bottom:10px}
  dialog{padding:16px}
+ .end-buttons.stay{bottom:-16px;margin:16px -16px -16px;padding:10px 16px 14px;gap:9px}
+ .end-buttons.stay .gold{flex-basis:100%}
  .entry{gap:7px}
  .entry strong{font-size:.94em}
  .entry .portrait{display:none}

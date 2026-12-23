@@ -7,7 +7,7 @@ import {afterword,newDuel,playMove,undoTurn,canUndo,remember,validEntry,unpack,o
 import {chooseMove,stopEngine} from './engine.js?v=night-1';
 import {analyze,keyMoments,lesson,mateRisk} from './review.js?v=night-1';
 import {boardInput} from './board.js?v=3';
-import {createView} from './view.js?v=5';
+import {createView} from './view.js?v=night-1';
 import {dailyPuzzle,primer,nearMiss} from './daily.js?v=night-1';
 import {createGrowth} from './growth.js?v=night-1';
 import {createParty,adviceFrom,deeds,tallyMove,earned,goal,opening,companionName,pinMessage,feat} from './companions.js?v=night-1';
@@ -51,7 +51,7 @@ function setScene(){
   scene(mode==='prologue'?dawn:rival());
 }
 growth.seed(shelf);
-const normalView=createView({tap,toast,storage,magic:party.count>0});
+const normalView=createView({tap,toast,storage});
 let view=normalView;
 const stats=()=>growth.snapshot(today());
 function toast(line) {
@@ -474,8 +474,8 @@ function award(){
   growth.record(duel);
   const won=party.enlist(duel);
   const sealed=party.seal(duel,tally);
-  // The first companion opens the animated board for the next game.
-  const magic=won&&party.count===1&&normalView.unlock();
+  // The first companion brings an invitation to try the animated board.
+  const magic=won&&party.count===1&&normalView.offer();
   autoReview();
   return {won,sealed,magic};
 }
@@ -531,12 +531,13 @@ function finish({won,sealed,magic}={}){
    ${afterword(duel)?`<p class="afterword">${afterword(duel)}</p>`:''}
    ${sealNote(sealed)}
    ${trainingOffer(tally.count)}
-   ${magic?'<p class="hint">魔法棋盤打開了！下一局起，棋子會用 3D 動畫登場。<button data-view="2d" class="btn">先留在 2D</button></p>':''}
-   ${won?`<div class="joined">${portrait(level)}<strong>${companionName(level)} · 鐘聲 ${party.count} / 10</strong><p>「${levelOf(level).oath}」</p>
+   ${won?`<div class="joined">${portrait(level)}<strong>${companionName(level)} · <span class="nowrap">鐘聲 ${party.count} / 10</span></strong><p>「${levelOf(level).oath}」</p>
     ${party.active===level?'<strong class="invited">已加入隊伍，下一局見！</strong>':`<button data-ally="${level}" class="btn gold">${icon('party')}帶我同行</button>`}</div>`:''}
    ${end.result==='win'&&duel.practiceFrom==null&&!duel.awakened?nextStory():''}
-   <div class="end-buttons">${button('review','AI 覆盤','chart','gold')}${button('again','再來一局','swords')}
-   ${end.result==='win' && level<10?button('next','挑戰下一級','arrow'):button('home',developer?'回試播':'選對手','home')}</div>`);
+   ${magic?'<p class="hint">禮物：魔法棋盤打開了，棋子會用 3D 動畫登場。<button data-view="3d" class="btn">下一局用 3D 試試</button></p>':''}
+   <div class="end-buttons stay">${end.result==='win'&&level<10
+    ?button('next','挑戰下一級','arrow','gold')+button('review','AI 覆盤','chart')+button('again','再來一局','swords')
+    :button('review','AI 覆盤','chart','gold')+button('again','再來一局','swords')+button('home',developer?'回試播':'選對手','home')}</div>`);
 }
 
 function trainingOffer(count){
@@ -1001,7 +1002,7 @@ document.addEventListener('click',event=>{
   if(d.view){
     view.switchTo(d.view==='3d');
     const note=btn.closest('.hint');
-    if(note)note.textContent='好，下一局還是 2D。想看魔法動畫，按棋盤旁的「3D」就行。';
+    if(note)note.textContent='好，下一局用 3D 棋盤。看不清楚時，按棋盤旁的「2D」就能換回來。';
   }else if(d.drill){
     drill(d.drill);
   }else if(d.ally){

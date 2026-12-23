@@ -3,17 +3,14 @@ import {board,animateMove} from './board.js?v=3';
 // Keep one live renderer for the current view. A late import must never
 // overwrite another game or a switch back to the flat board.
 // A new player meets the flat board, where every piece is easy to tell apart.
-// The animated board opens with the first companion, unless the player has
-// already picked a board.
-export function createView({tap,toast,storage,flatOnly=false,magic=true}){
+// Winning the first companion offers the animated board, and the player decides.
+export function createView({tap,toast,storage,flatOnly=false}){
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let three=magic&&!still,chosen=flatOnly;
+  let three=false,chosen=flatOnly;
   try{const stored=storage?.getItem('chess-odyssey:board');if(stored){three=stored==='3d';chosen=true}}catch{}
   if(flatOnly)three=false;
-  function unlock(){
-    if(chosen||still||three)return false;
-    return three=true;
-  }
+  // Offer the animated board only to players who have not picked one yet.
+  const offer=()=>!chosen&&!still;
   let stage,request,last;
   function close(){
     request=null;
@@ -71,5 +68,5 @@ export function createView({tap,toast,storage,flatOnly=false,magic=true}){
     }).catch(fail);
     return ticket.pending;
   }
-  return {draw,buttons,close,switchTo,unlock};
+  return {draw,buttons,close,switchTo,offer};
 }
