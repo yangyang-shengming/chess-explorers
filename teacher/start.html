@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7f4">
+  <meta name="description" content="不會下棋的老師，照六個小步驟準備，約一個多小時就能上第一堂。">
+  <title>從零開始｜棋盤探險隊教師備課站</title>
+  <link rel="stylesheet" href="./teacher.css?v=night-1">
+<style>
+.st{padding-bottom:64px}.st h1{margin-top:30px}.st-lead{margin-top:8px;font-size:1.12rem;line-height:1.75}
+.st section{margin-top:clamp(32px,5vw,52px)}.st h2{font-size:clamp(1.3rem,3vw,1.7rem);line-height:1.4}
+.st ol,.st ul{margin:14px 0 0;padding:0;list-style:none}
+.st-steps li{display:grid;grid-template-columns:44px minmax(0,1.5fr) minmax(0,1fr);gap:6px 18px;padding:20px 0;border-top:1px solid var(--line)}
+.st-steps li>b{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--green);color:#fff;font-size:1.2rem}
+.st h3{font-size:1.2rem;line-height:1.5}.st h3 small{margin-left:.7em;color:var(--muted);font-size:1rem;font-weight:400;white-space:nowrap}.st-steps p{margin-top:4px;line-height:1.75}
+.st-steps label{display:flex;gap:11px;align-items:flex-start;align-self:start;padding:12px 14px;border-radius:10px;background:#e3efe6;line-height:1.6;cursor:pointer}
+.st-steps label strong{display:block;color:var(--green);font-size:.95rem}.st-steps input{flex:none;width:24px;height:24px;margin:2px 0 0;accent-color:var(--green)}
+.st-lines li{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:4px 18px;padding:13px 0;border-top:1px solid var(--line);line-height:1.7}.st-lines li>a{align-self:start}
+.st-lines button{min-height:46px;width:100%;padding:8px 14px;border:0;border-radius:10px;background:#e3efe6;color:var(--muted);font:inherit;text-align:left;cursor:pointer}
+.st-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 44px}.st-two li{padding:12px 0;border-top:1px solid var(--line);line-height:1.7}.st-two li b{display:block}
+.st a:not(.brand):not(.button){color:var(--green);text-underline-offset:3px;font-weight:700}
+.st-tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+@media screen and (max-width:760px){.st-steps li{grid-template-columns:44px minmax(0,1fr)}.st-steps label{grid-column:1/-1}.st-lines li,.st-two{grid-template-columns:minmax(0,1fr)}}
+@media print{@page{size:A4;margin:9mm 13mm}html:root,body{background:#fff;color:#000;font-size:9.6pt}.top,.site-header,.footer,.site-footer,footer,.skip,.st-tools,.st-lead{display:none!important}
+ .st{width:auto;max-width:none;margin:0;padding:0}.st h1{margin:0;font-size:19pt;line-height:1.3}.st section{margin-top:3.5mm}.st h2{font-size:12pt}.st p,.st li,.st h2,.st h3{color:#000}.st ol,.st ul{margin-top:1.5mm}
+ .st-steps li{grid-template-columns:7mm minmax(0,1.5fr) minmax(0,1fr);gap:0 3mm;padding:1.4mm 0;border-color:#999}.st-steps li>b{width:6mm;height:6mm;background:#fff;color:#000;border:1px solid #000;font-size:9pt}.st h3{font-size:10.6pt}.st h3 small{font-size:9pt;color:#000}.st-steps p{margin-top:.3mm;line-height:1.45}
+ .st-steps label{padding:0;background:none;gap:2mm;line-height:1.45}.st-steps label strong{display:inline;margin-right:.6em;color:#000;font-size:9.6pt}.st-steps input{appearance:none;width:3.6mm;height:3.6mm;margin-top:.5mm;border:1px solid #000}
+ .st-lines li{grid-template-columns:38mm minmax(0,1fr);padding:1mm 0;line-height:1.45;border-color:#999}.st-two{gap:0 8mm}.st-two li{padding:1mm 0;line-height:1.45;border-color:#999}.st a:not(.brand):not(.button){color:#000;text-decoration:none;font-weight:400}.st-lines li>a{font-weight:700!important}.st-lines button{display:none}.st-lines li>span[hidden]{display:block!important}}
+</style>
+</head>
+<body>
+  <a class="skip" href="#content">跳至內容</a>
+  <header class="top"><div class="frame top-inner">
+    <a class="wordmark" href="./#home"><span class="brand-icon" aria-hidden="true"><img src="../assets/pieces/wn.png?v=3" alt=""></span><span><strong>棋盤探險隊</strong><small>← 回入口</small></span></a>
+    <nav aria-label="教師備課站"><a href="./#live" class="prep-live">一鍵上課</a><a href="./#overview">備課總覽</a><a href="./#materials">共用教材</a></nav>
+  </div></header>
+  <main class="frame st" id="content" tabindex="-1">
+  <h1>從零開始</h1>
+  <p class="st-lead">不會下棋，也能從今天開始準備。照這六步走，大約七十分鐘，就能上第一堂。王車易位和吃過路兵到第 5 堂才會教，不急著學。</p>
+  <section><h2>上第一堂課之前</h2>
+    <ol class="st-steps">
+      <li><b>1</b><div><h3>認識六種棋<small>15 分鐘</small></h3><p>到<a href="../#1A">學生闖關</a>，自己走完第 1、2 堂的十二題。走錯沒關係，畫面會告訴你差在哪。</p></div><label><input type="checkbox" data-id="1"><span><strong>過關</strong>不看說明，說得出馬怎麼走、兵怎麼吃。</span></label></li>
+      <li><b>2</b><div><h3>分清楚三個詞<small>10 分鐘</small></h3><p>再走<a href="../#3A">第 3、4 堂</a>的六題。<br>將軍：王被攻擊，還有救。<br>將死：王被攻擊，救不了，輸了。<br>逼和：沒被攻擊，但一步都不能走，平手。</p></div><label><input type="checkbox" data-id="2"><span><strong>過關</strong>說得出將死和逼和差在哪。</span></label></li>
+      <li><b>3</b><div><h3>下完一盤棋<small>20 分鐘</small></h3><p>到<a href="../arena/">棋境遠征</a>，找第一位對手下一盤。會下到最後就好，不必贏。</p></div><label><input type="checkbox" data-id="3"><span><strong>過關</strong>把一盤棋下到最後，輸了也算。</span></label></li>
+      <li><b>4</b><div><h3>讀第 1 堂的小抄<small>5 分鐘</small></h3><p>打開<a href="./#lesson-1">第 1 堂</a>，記住最上面那一句，再按「先考考自己」。</p></div><label><input type="checkbox" data-id="4"><span><strong>過關</strong>孩子常問的問題，都答得出來。</span></label></li>
+      <li><b>5</b><div><h3>對著鏡子教一次<small>15 分鐘</small></h3><p>打開<a href="./#live/1">一鍵上課</a>，把「照著唸」大聲唸出來，每一段都按過一次。</p></div><label><input type="checkbox" data-id="5"><span><strong>過關</strong>不看螢幕，說得出接下來要做什麼。</span></label></li>
+      <li><b>6</b><div><h3>先想好臨場怎麼說<small>5 分鐘</small></h3><p>看一次<a href="./moments.html">臨場怎麼說</a>，挑三句自己說得順口的，抄在小抄旁邊。</p></div><label><input type="checkbox" data-id="6"><span><strong>過關</strong>孩子輸了哭、吵架、坐不住，各有一句話。</span></label></li>
+    </ol>
+    <div class="st-tools"><button type="button" class="button" id="print">印成一張 A4</button><a class="button button-outline" href="./prep.html">開課準備：數棋子、印紙張</a></div></section>
+  <section><h2>八堂課，就是這八句話</h2><p class="st-lead">先遮住，看著課名說一遍，再點開對答案。</p><ul class="st-lines" id="lines"></ul></section>
+  <section class="st-two"><div><h2>好老師都在做的五件事</h2><ul>
+        <li><b>問完，心裡數三下</b>多等一下，會有更多孩子開口。</li>
+        <li><b>先讓兩個人互相說</b>再請一組說給全班聽，害羞的孩子也有機會。</li>
+        <li><b>誇他做了什麼</b>「你有先看對手的棋，再走。」比「好棒」更有用。</li>
+        <li><b>示範一次，就讓孩子動手</b>一次說超過三分鐘，孩子就坐不住了。</li>
+        <li><b>不知道，就大方說不知道</b>「好問題，我們一起找答案。」記下來，下一堂回答。</li>
+      </ul></div>
+    <div><h2>下課後，問自己三件事</h2><ul>
+        <li><b>每個孩子都動過手、說過話了嗎？</b>漏掉的，下一堂第一個請他。</li>
+        <li><b>我有沒有一次講太久？</b>下次把那一段改成問題。</li>
+        <li><b>孩子說得出今天那一句嗎？</b>說不出來，下一堂開場再問一次。</li>
+      </ul></div></section>
+  </main>
+  <footer class="frame footer"><span>棋盤探險隊　教師備課站</span><a href="../">學生闖關</a></footer>
+  <script type="module" src="./start.js?v=night-1"></script>
+</body>
+</html>

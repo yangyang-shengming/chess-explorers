@@ -121,5 +121,6 @@
 }
 .gate-body h1:has(+ .gate-about) {margin-bottom:0}
 .gate-about {margin:4px 0 clamp(14px,2.4vh,26px);text-align:center;font-size:clamp(16px,1.25vw,20px);color:#f6ecd2;text-shadow:0 2px 8px #041129}
-.gate-about span {display:inline-block}
+.gate-about span {display:inline-flex;gap:0 1em;margin-left:.6em}
+@media (max-width:600px) {.gate-about span {display:grid;grid-template-columns:auto auto;justify-content:center;gap:0 2em;margin:0}}
 .gate-about a {display:inline-block;padding:8px 6px;color:var(--gold);font-weight:700;text-underline-offset:.25em}
