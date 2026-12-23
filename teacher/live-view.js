@@ -9,7 +9,7 @@ import { quizFor, letters } from './story-quiz.js?v=spell-1';
 import { chessStories } from '../chess-stories.js?v=history-1';
 import { activityPages, liveLink, destination, sceneAt } from './live-model.js?v=night-1';
 import { staticBoard, staticScene } from './live-board.js?v=night-1';
-import { askFor } from './live-scenes.js?v=night-1';
+import { askFor, liveTitles, pageReply } from './live-scenes.js?v=night-1';
 import { setupText } from './live-print.js?v=night-1';
 import { firstTime } from './first-time.js?v=night-1';
 import { recaps } from '../lesson-recap.js?v=night-1';
@@ -168,16 +168,17 @@ export function stage(state, diagram) {
     const id = puzzle?.id || row.cue.ids[0];
     return blackboard({...state,page:id},row,exercise(id));
   }
+  const reply = pageReply(lesson.number,row.title,page) || row.cue.reply;
   const isStory = page.startsWith('story');
   const isIntro = page.startsWith('intro');
   const info = isIntro ? opener(page,revealed,diagram) : isStory ? story(page,revealed,guess) : {
     question:row.cue.prompt, task:`<p>${askFor(lesson.number,row.title,page) || row.cue.task}</p>`,
     picture:puzzle || scene ? '<div class="lc-board" data-live-board></div>' :
       painting(row.title.startsWith('休息') ? 7 : index===rows.length-1 ? 10 : panels[lesson.number]),
-    answer:revealed ? puzzle ? `${row.cue.reply ? `<b>${row.cue.reply}</b><p>${page}：${solution(puzzle)}</p>` : `<b>${solution(puzzle)}</b>`}<p>${puzzle.explain || ''}</p>`
+    answer:revealed ? puzzle ? `${reply ? `<b>${reply}</b><p>${page}：${solution(puzzle)}</p>` : `<b>${solution(puzzle)}</b>`}<p>${puzzle.explain || ''}</p>`
       : scene ? `<b>${scene.answer}</b>` : `<b>${row.cue.reply}</b>` : '',
   };
-  const title = isStory ? '故事投票' : isIntro ? '雙語破冰' : puzzle ? `${page}　${puzzle.title}` : scene ? scene.label : row.title;
+  const title = isStory ? '故事投票' : isIntro ? '雙語破冰' : puzzle ? `${page}　${liveTitles[page] ?? puzzle.title}` : scene ? scene.label : row.title;
   return `<div class="lc-prompt">
       <div class="lc-kicker">${title}</div>
       <h1 tabindex="-1">${heading(info.question)}</h1>

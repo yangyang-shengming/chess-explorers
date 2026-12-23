@@ -29,7 +29,7 @@ const instructions = {
   '2H': '點出白王和白皇后的家。',
   '2I': '點出白馬能跳到的所有格子。',
   '3A': '走一步救王。試試移王或擋線。',
-  '3B': '哪一枚白棋能吃掉黑車？',
+  '3B': '黑車緊貼著白王，怎麼救？',
   '3C': '點白王，躲開馬的將軍。',
   '4A': '白方先走，試試一步將死！',
   '5A': '試試白方的短易位。',
@@ -37,9 +37,9 @@ const instructions = {
   '5C': '黑兵剛從 d7 衝到 d5，白兵怎麼吃？',
   '5D': '讓 g1 的馬同時攻擊 d4 和 e5。',
   '6W': '點出正被黑車攻擊的白棋。',
-  '6A': '讓白馬同時攻擊黑王和黑車。',
+  '6A': '走一步，同時攻擊黑王和黑車。',
   '6B': '白馬先吃子，再同時攻擊黑王和黑車。',
-  '7A': '白王靠近哪一格，才能幫皇后將死？',
+  '7A': '先猜，再走一步看看。',
   '7B': '白后走 f5 或 g4，哪個能留路給黑王？',
 };
 
@@ -141,6 +141,7 @@ export function sceneModel({ fen, race = false }) {
     const other = side(chess.turn() === 'w' ? 'b' : 'w');
     if (race) {
       if ('18'.includes(model.lastMove?.to[1])) { model.complete = true; return other + '兵先到對岸，' + other + '方贏！'; }
+      if (!chess.board().flat().some(piece => piece?.color === chess.turn())) { model.complete = true; return mover + '兵全被吃光，' + other + '方贏！'; }
       if (!chess.board().flat().some(piece => piece?.color === chess.turn() && movesFrom(piece.square).length)) { model.complete = true; return mover + '方沒路可走，平手。'; }
       return mover + '兵走一格，也可以斜吃。';
     }

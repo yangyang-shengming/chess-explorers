@@ -68,14 +68,14 @@ test('teacher and student views of the same segment keep solutions separate', ()
   assert.match(panel(state,'notes'),/看教師解答/);
 });
 
-test('story votes reveal the answer on demand then lead straight to the matching board', () => {
-  for (const [hash,exercise] of [['#live/1/screen/4','1C'],['#live/2/screen/3','2B']]) {
+test('故事投票按了才揭曉，第 1 堂接著走棋，第 2 堂先走過再投票', () => {
+  for (const [hash,exercise,way] of [['#live/1/screen/4','1C',1],['#live/2/screen/3/story35','2B',-1]]) {
     const state=livePlan(hash);
     assert.equal(stage(state).match(/data-guess=/g).length,3);
     const result=stage({...state,guess:1,revealed:true});
     assert.match(result,/答案 [ABC]/);
     assert.doesNotMatch(result,/data-guess=/);
-    assert.deepEqual(destination(state,1),{page:exercise,sameStage:true,index:state.index});
+    assert.deepEqual(destination(state,way),{page:exercise,sameStage:true,index:state.index});
   }
 });
 

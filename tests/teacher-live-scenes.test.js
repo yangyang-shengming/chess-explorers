@@ -5,7 +5,7 @@ import { course } from '../teacher/course-data.js';
 import { gradeBands } from '../teacher/timing.js';
 import { classSizes } from '../teacher/planner.js';
 import { livePlan, activityPages, sceneAt } from '../teacher/live-model.js';
-import { allAsks, allReplies, allScenes, askFor } from '../teacher/live-scenes.js';
+import { allAsks, allReplies, allScenes, askFor, liveTitles, pageReply } from '../teacher/live-scenes.js';
 import { exercises } from '../course.js';
 import { afterClass, lobby, panel, stage } from '../teacher/live-view.js';
 import { parentMessage } from '../teacher/parent-message.js';
@@ -172,4 +172,28 @@ test('揭曉的答案有回答投影上的問題', async () => {
   assert.match(reply(7, '用 7A 停格預測再實走'), /^白王先走/);
   assert.match(reply(3, '找一條直線威脅'), /^黑車/);
   assert.match(reply(6, '6W 找對手威脅'), /^c3 的白主教/);
+});
+
+test('三兵渡河：吃光對方的兵算贏，兩邊都還有兵卻沒路走才是平手', () => {
+  const race = allScenes.find(item => item.race);
+  const play = moves => {
+    const model = sceneModel(race);
+    for (const move of moves.split(' ')) { model.tap(move.slice(0, 2)); model.tap(move.slice(2)); }
+    return model;
+  };
+  const eaten = play('a2a3 a7a6 c2c3 a6a5 a3a4 c7c6 c3c4 b7b6 b2b3 b6b5 c4b5 c6b5 a4b5 a5a4 b3a4');
+  assert.equal(eaten.complete, true);
+  assert.equal(eaten.message, '黑兵全被吃光，白方贏！');
+  const stuck = sceneModel({ fen: '8/8/8/p7/P7/8/8/8 w - - 0 1', race: true });
+  assert.equal(stuck.message, '白方沒路可走，平手。');
+});
+
+test('同一段換題時，每一頁的答案和題名都對得上那一盤', () => {
+  assert.match(pageReply(3, '桌上輪流驗證 3A、3B', '3B'), /白車去吃/);
+  const rook = new Chess('7k/8/8/7b/8/8/1R2r3/4K3 w - - 0 1').moves().sort().join(' ');
+  assert.equal(rook, 'Kd1 Kf1 Rxe2');
+  const last = new Chess('3r3k/8/8/8/8/8/3K4/1B6 w - - 0 1').moves({ verbose: true }).filter(move => move.piece === 'k').map(move => move.to).sort();
+  const said = allScenes.find(item => item.number === 3 && item.label === '最後一盤').answer;
+  for (const square of last) assert.ok(said.includes(square), square);
+  assert.doesNotMatch(liveTitles['3B'] + liveTitles['7A'], /吃掉|靠近/);
 });

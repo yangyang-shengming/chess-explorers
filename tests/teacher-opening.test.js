@@ -9,7 +9,8 @@ const read = file => readFile(new URL('../' + file, import.meta.url), 'utf8');
 test('第 1 堂先認識國王，不先考將死', () => {
   const last = prompts.find(p => p.title === '國王是哪一枚？');
   assert.equal(last.title, '國王是哪一枚？');
-  assert.match(last.answer, /e1 和 e8/);
+  assert.match(last.answer, /同一直排的兩頭/);
+  assert.doesNotMatch(last.answer, /[a-h][1-8]/, '這時還沒教座標');
   assert.match(startBoard.fen, /^rnbqkbnr\/pppppppp\/8\/8\/8\/8\/PPPPPPPP\/RNBQKBNR w/);
   assert.equal(lessonTiming[1].core[0].title, '雙語破冰與找國王');
   assert.doesNotMatch(prompts.map(p => p.question + p.direction).join(''), /將死|checkmate|get out of check/);

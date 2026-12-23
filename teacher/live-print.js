@@ -103,7 +103,7 @@ export function printPack({ lesson, rows, options }) {
       <p><b>備品</b>　每組一副棋具，另備${supplies[number]}。</p>
       <p><b>分組</b>　${text(group.setup)}</p>
       <p><b>帶法</b>　${text(lessonTiming[number].grade[band.id])}</p>
-      <p><b>照著唸</b>　到「${text(firstTime[number].when)}」時說：${text(firstTime[number].open[0])}</p>
+      <p><b>照著唸</b>　到「${text(firstTime[number].when)}」時說：${text(firstTime[number].open[0])}（等孩子回答）${text(firstTime[number].open[1])}</p>
       <table>
         <thead><tr><th>分鐘／圖號</th><th>黑板提問與實作口令</th><th>何時換下一段</th></tr></thead>
         <tbody>${rows.map(({ from, end, cue, advance }) =>

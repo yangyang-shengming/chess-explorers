@@ -25,7 +25,7 @@ export const prompts = [
     title: '國王是哪一枚？',
     question: 'Which one is the king?',
     direction: '這是開局的樣子，兩邊各有十六枚棋。找出兩位國王，他們頭上有十字架。',
-    answer: '<p><strong>國王站在 e1 和 e8，兩邊正好面對面。</strong></p><p>國王被攻擊，又逃不掉，就叫 <strong lang="en">checkmate</strong>（將死），這一盤就輸了。所以大家都要保護國王。</p>',
+    answer: '<p><strong>兩位國王站在同一直排的兩頭，正好面對面。</strong></p><p>國王被攻擊，又逃不掉，就叫 <strong lang="en">checkmate</strong>（將死），這一盤就輸了。所以大家都要保護國王。</p>',
     teacher: '桌上最高、頭上有十字架的是國王，旁邊戴皇冠的是皇后。今天只要知道國王逃不掉就輸了，怎麼判斷將死留到第 4 堂。',
   },
   {

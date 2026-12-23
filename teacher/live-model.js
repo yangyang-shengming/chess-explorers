@@ -39,7 +39,7 @@ export function activityPages(row,track='screen') {
   }
   if (row.title === '雙語破冰與找國王') return ['intro1', 'intro2', 'intro3', 'intro4', 'intro5'];
   if (row.title === '皇后比較古今走法') return ['story19', ...row.cue.ids];
-  if (row.title === '故事與中央馬示範') return ['story35', ...row.cue.ids];
+  if (row.title === '故事與中央馬示範') return [...row.cue.ids, 'story35'];
   const pages = [...row.cue.ids, ...scenePages(row)];
   return pages.length ? pages : ['task'];
 }
