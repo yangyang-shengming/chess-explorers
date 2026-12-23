@@ -100,3 +100,35 @@ test('clock is manual, compensates for inactive tabs, pauses, expires, restarts 
   assert.equal(clock.running,false);
   assert.equal(clock.remaining(),120);
 });
+
+test('換段或重新整理後，倒數接著原來的時間', () => {
+  let now=1000;
+  const first=countdown(5,()=>now);
+  first.toggle();
+  now+=60000;
+  const running=countdown(5,()=>now,first.keep());
+  assert.equal(running.running,true);
+  assert.equal(running.remaining(),240);
+  first.toggle();
+  now+=90000;
+  const held=countdown(5,()=>now,first.keep());
+  assert.equal(held.running,false);
+  assert.equal(held.remaining(),240);
+  now+=600000;
+  assert.equal(countdown(5,()=>now,running.keep()).remaining(),0,'關掉太久就是時間到');
+});
+
+test('選課頁先說要帶什麼到教室，不出現題號', () => {
+  for (let n=1;n<=8;n++) {
+    const bring=lobby(livePlan('#live/'+n)).match(/<p class="lc-bring">(.*?)<\/p>/)[1];
+    assert.match(bring,/每兩人/,'第 '+n+' 堂');
+    assert.doesNotMatch(bring,/\d[A-Z]/,'第 '+n+' 堂');
+  }
+});
+
+test('第 1 堂送貨之前，先教孩子找 d6', () => {
+  const intro=activityPages(livePlan('#live/1/go').rows[0]);
+  assert.equal(intro.at(-1),'intro5');
+  const page=stage(livePlan('#live/1/screen/1/intro5'),({from})=>'<b data-from="'+from+'"></b>');
+  assert.match(page,/d6 在哪裡？[\s\S]*往上數到 6[\s\S]*找座標[\s\S]*<i>8<\/i>[\s\S]*<i>a<\/i>/);
+});

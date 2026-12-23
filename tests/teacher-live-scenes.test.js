@@ -160,3 +160,16 @@ test('下課時全班答一題，結束後給老師可以傳給家長的訊息',
     assert.ok(!lobby(plan, null).includes('id="parent-message"'));
   }
 });
+
+test('揭曉的答案有回答投影上的問題', async () => {
+  const { Chess } = await import('../vendor/chess.js');
+  const { course } = await import('../teacher/course-data.js');
+  const { livePlan } = await import('../teacher/live-model.js');
+  const reply = (lesson, title) => [60, 90].flatMap(duration => livePlan('#live/' + lesson, { duration, audience: 'middle', size: 'medium' }).rows).find(row => row.title === title).cue.reply;
+  const board = new Chess(course.exercises.find(item => item.id === '3A').fen);
+  const escapes = board.moves({ verbose: true, piece: 'k' }).map(move => move.to).sort();
+  assert.deepEqual(reply(4, '複習救王').match(/[a-h][1-8]/g).sort(), escapes);
+  assert.match(reply(7, '用 7A 停格預測再實走'), /^白王先走/);
+  assert.match(reply(3, '找一條直線威脅'), /^黑車/);
+  assert.match(reply(6, '6W 找對手威脅'), /^c3 的白主教/);
+});

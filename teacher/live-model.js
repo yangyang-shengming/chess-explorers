@@ -37,7 +37,7 @@ export function activityPages(row,track='screen') {
     const boards = [...row.cue.ids, ...scenePages(row)];
     return boards.length ? boards : [activityPages(row)[0]];
   }
-  if (row.title === '雙語破冰與找國王') return ['intro1', 'intro2', 'intro3', 'intro4'];
+  if (row.title === '雙語破冰與找國王') return ['intro1', 'intro2', 'intro3', 'intro4', 'intro5'];
   if (row.title === '皇后比較古今走法') return ['story19', ...row.cue.ids];
   if (row.title === '故事與中央馬示範') return ['story35', ...row.cue.ids];
   const pages = [...row.cue.ids, ...scenePages(row)];
@@ -62,9 +62,10 @@ export function liveLink({ lesson, track, index, page, options }) {
   return `#live/${lesson.number}/${track}/${index+1}/${page}/${duration}-${audience}-${size}`;
 }
 
-export function countdown(minutes, now = Date.now) {
-  let balance = minutes * 60000;
-  let deadline = null;
+// kept 是上次留下的進度：until 還在跑，left 是停住時剩下的時間。
+export function countdown(minutes, now = Date.now, kept = null) {
+  let balance = kept?.left ?? minutes * 60000;
+  let deadline = kept?.until ?? null;
   function remaining() {
     if (deadline !== null) {
       balance = Math.max(0, deadline - now());
@@ -75,6 +76,7 @@ export function countdown(minutes, now = Date.now) {
   return {
     remaining,
     get running() { return deadline !== null; },
+    keep() { remaining(); return deadline === null ? { left: balance } : { until: deadline }; },
     reset() { deadline = null; balance = minutes * 60000; },
     toggle() {
       if (deadline !== null) { remaining(); deadline = null; }

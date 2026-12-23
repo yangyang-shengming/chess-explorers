@@ -4,7 +4,7 @@ import { activityGuides } from './activity-guide.js?v=night-1';
 import { lessonTiming, gradeBands } from './timing.js?v=night-1';
 import { classSizes } from './planner.js?v=night-1';
 import { icon } from './3d/icons.js?v=realm-4';
-import { prompts, startBoard } from './opening.js?v=night-1';
+import { labelled, prompts, startBoard } from './opening.js?v=night-1';
 import { quizFor, letters } from './story-quiz.js?v=spell-1';
 import { chessStories } from '../chess-stories.js?v=history-1';
 import { activityPages, liveLink, destination, sceneAt } from './live-model.js?v=night-1';
@@ -52,6 +52,9 @@ export const afterClass = (lesson, page) => `<section class="lc-after">
       <div><button type="button" class="lc-btn lc-gold" data-copy-message>複製訊息</button><span role="status"></span></div>
     </section>`;
 
+// 投影片裡的題號老師還看不懂，這裡只列要拿到教室的東西。
+const bring = lesson => activityGuides[lesson.number].materials.filter(item => !/\d[A-Z]|投影/.test(item)).join('、');
+
 export function lobby(state, saved, finished = '') {
   const {lesson, track, options} = state;
   const resume = saved ? `<a class="lc-resume" href="${liveLink(saved)}">${icon('restart')}繼續第 ${saved.lesson.number} 堂 · 第 ${saved.index+1} 段 ${icon('right')}</a>` : '';
@@ -77,6 +80,7 @@ export function lobby(state, saved, finished = '') {
         <p>${plans[lesson.number].goal}</p>
         ${switcher(track)}
         <p class="lc-advice">${track==='screen' ? '全班一起看大字提問，直接在棋盤上試走。' : '老師看口令，學生用實體棋。先印帶課單，沒網路也能教。'}</p>
+        <p class="lc-bring"><b>先準備</b>${bring(lesson)}。卡片和標記片<a href="./props.html">在這裡印</a></p>
         <div class="lc-conditions">
           ${field('duration','課長',options.duration,[{id:60,label:'60 分鐘'},{id:90,label:'90 分鐘'}])}
           ${field('audience','年級',options.audience,gradeBands.map(g=>({...g,label:g.label.split('（')[0]})))}
@@ -94,7 +98,7 @@ function pageStrip(state, row) {
   const pages = activityPages(row,state.track);
   if (pages.length < 2) return '';
   return `<div class="lc-pages" role="group" aria-label="本段題目">${pages.map((p,i)=>{
-    const label = p.startsWith('intro') ? ['聊聊棋','象棋','怎麼贏','找國王'][i] : p.startsWith('story') ? '故事投票' : sceneAt(row,p)?.label ?? p;
+    const label = p.startsWith('intro') ? ['聊聊棋','象棋','怎麼贏','找國王','找座標'][i] : p.startsWith('story') ? '故事投票' : sceneAt(row,p)?.label ?? p;
     return `<button data-page="${p}" aria-pressed="${state.page===p}">${label}</button>`;
   }).join('')}</div>`;
 }
@@ -105,8 +109,9 @@ function opener(page, revealed, diagram) {
   return {
     question:prompt.title,
     task: `<p class="lc-en" lang="en">${prompt.question}</p><p>${prompt.direction}</p>`,
-    picture:index === 3 ? `<figure class="lc-kings" aria-label="開局的棋盤">${diagram(revealed ? {...startBoard,from:'e1',to:'e8'} : startBoard)}</figure>` : painting([11,0,9][index]),
+    picture:index > 2 ? `<figure class="lc-kings" aria-label="開局的棋盤">${labelled(diagram(revealed ? {...startBoard,...(index === 3 ? {from:'e1',to:'e8'} : {from:'d6'})} : startBoard))}</figure>` : painting([11,0,9][index]),
     answer:revealed ? prompt.answer : '',
+    reveal:prompt.reveal,
   };
 }
 
@@ -176,7 +181,7 @@ export function stage(state, diagram) {
       ${pageStrip(state,row)}
       <div class="lc-actions">
         ${page==='8A' || (page==='task' && !row.cue.reply) ? '' :
-          button('reveal',revealed ? '收起解答' : '揭曉解答', 'eye','lc-reveal')}
+          button('reveal',revealed ? info.reveal ? '收起' : '收起解答' : info.reveal || '揭曉解答', 'eye','lc-reveal')}
         ${puzzle && page!=='8A' ? button('realm','魔法 3D','cube') : ''}
         ${puzzle && !['4B','4C','8A'].includes(page) ? button('heat','攻防熱點','heat') : ''}
       </div>
@@ -235,7 +240,7 @@ export function panel(state, key) {
     body = `<p>${options.duration} 分鐘 · ${gradeBands.find(g=>g.id===options.audience).label} · ${group.label}</p>
       <div class="lc-jump">${rows.map((r,i)=>`<button data-step="${i}" ${i===index?'aria-current="step"':''}>
         <b>${num(i+1)}</b>${r.title}<span>${r.from}–${r.end} 分</span>${icon('right')}</button>`).join('')}</div>
-      <p>按 ← → 依序換題、換段。點時間開始或暫停倒數，時間到時由老師決定何時換段。</p>
+      <p>按 ← → 依序換題、換段。進到一段就開始倒數，點時間可以暫停；回到上過的段落，會接著剩下的時間。時間到時由老師決定何時換段。</p>
       ${printButton()}`;
   } else if (key==='notes') {
     const guide = activityGuides[number];

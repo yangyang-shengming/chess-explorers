@@ -7,7 +7,7 @@ import { lessonTiming } from '../teacher/timing.js';
 const read = file => readFile(new URL('../' + file, import.meta.url), 'utf8');
 
 test('第 1 堂先認識國王，不先考將死', () => {
-  const last = prompts.at(-1);
+  const last = prompts.find(p => p.title === '國王是哪一枚？');
   assert.equal(last.title, '國王是哪一枚？');
   assert.match(last.answer, /e1 和 e8/);
   assert.match(startBoard.fen, /^rnbqkbnr\/pppppppp\/8\/8\/8\/8\/PPPPPPPP\/RNBQKBNR w/);

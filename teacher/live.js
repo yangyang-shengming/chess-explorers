@@ -7,6 +7,7 @@ import { printPack } from './live-print.js?v=night-1';
 
 const recent = 'chess-explorers:live-resume:v1';
 const room = 'chess-explorers:live-room:v1';
+const clocks = 'chess-explorers:live-clocks:v1';
 let finished = 0;
 function read(key) {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -32,6 +33,19 @@ export function startLive(app, timing, saveTiming, diagram) {
   const row = () => state.rows[state.index];
   let clock;
   let tick;
+  // 每一段剩多少時間都記著，換段或重新整理都接得回來。三小時沒動，就當作下一班。
+  const course = [state.lesson.number,...Object.values(state.options)].join('-');
+  let kept = {};
+  try {
+    const last = JSON.parse(read(clocks));
+    if (last?.course===course && Date.now()-last.at<108e5 && location.hash.split('/')[3]) kept=last.kept;
+  } catch { /* 沒有紀錄就從頭計時 */ }
+  function keepClock(leaving=false) {
+    const running=clock.running;
+    if (leaving && running) clock.toggle();
+    kept[state.index]={...clock.keep(),resume:running};
+    save(clocks,JSON.stringify({course,at:Date.now(),kept}));
+  }
   let projected;
   const root = document.createElement('div');
   root.className = 'live-room';
@@ -107,9 +121,14 @@ export function startLive(app, timing, saveTiming, diagram) {
     if (!state.rows[index]) return;
     clearInterval(tick);
     projected=null;
+    if (clock) keepClock(true);
     state.page=page;
     state.index=index;
-    clock=countdown(row().minutes);
+    const was=kept[index];
+    clock=countdown(row().minutes,Date.now,was);
+    if (!was || (was.resume && !clock.running && clock.remaining())) clock.toggle();
+    if (clock.running) tick=setInterval(refreshClock,250);
+    keepClock();
     state.revealed=false;
     state.guess=null;
     renderSession();
@@ -181,9 +200,16 @@ export function startLive(app, timing, saveTiming, diagram) {
       clock.toggle();
       clearInterval(tick);
       if (clock.running) tick=setInterval(refreshClock,250);
+      keepClock();
       refreshClock();
     },
-    reset:()=>{clock.reset();refreshClock();},
+    reset:()=>{
+      const running=clock.running;
+      clock.reset();
+      if (running) clock.toggle();
+      keepClock();
+      refreshClock();
+    },
     reveal:()=>reveal(),
     print:()=>{
       $('.lc-modal')?.close();
@@ -193,6 +219,7 @@ export function startLive(app, timing, saveTiming, diagram) {
     close:()=>$('.lc-modal').close(),
     finish:()=>{
       save(recent,null);
+      save(clocks,null);
       finished=state.lesson.number;
       location.hash='live/'+state.lesson.number;
     },
@@ -209,6 +236,7 @@ export function startLive(app, timing, saveTiming, diagram) {
   });
 
   on(root,'click',event=>{
+    if (event.target.closest('.lc-start')) save(clocks,null);
     const ctrl=event.target.closest('button');
     if (!ctrl || ctrl.disabled) return;
     const {run,step,page,guess,track,classNo}=ctrl.dataset;

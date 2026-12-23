@@ -351,3 +351,6 @@
 @media(max-height:500px) and (orientation:landscape) {
   .lc-foot { position:static }
 }
+.lc-kings .board-names { font-size:clamp(16px,1.7vw,26px); color:var(--sun) }
+.lc-settings .lc-bring { margin:-8px 0 18px; font-size:.94em; line-height:1.55 }
+.lc-bring b { margin-right:.7em; color:var(--sun) }
