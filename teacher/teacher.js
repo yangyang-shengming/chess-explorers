@@ -326,6 +326,24 @@ function firstTimeBoard({ fen, from, to, move, dots, line, hits, squares }) {
     <div class="first-files" aria-hidden="true">${[...files].map((file) => `<i>${file}</i>`).join('')}</div></div>`;
 }
 
+const peek = '<button type="button" class="button button-outline first-peek" data-first-peek>看答案</button>';
+
+// 蓋住答案只影響螢幕，列印時一定都在。
+function coverAnswers(control) {
+  const sheet = control.closest('.first-time');
+  const covered = sheet.classList.toggle('quiz');
+  control.setAttribute('aria-pressed', String(covered));
+  control.textContent = covered ? '顯示全部答案' : '先考考自己';
+  for (const answer of sheet.querySelectorAll('.first-answer')) answer.classList.remove('seen');
+}
+
+function peekAnswer(control) {
+  const answer = control.previousElementSibling;
+  answer.classList.add('seen');
+  answer.tabIndex = -1;
+  answer.focus({ preventScroll: true });
+}
+
 function firstTimeSheet(number) {
   const guide = firstTime[number];
   return `<details class="panel page-section first-time" id="first-time" tabindex="-1" open>
@@ -335,12 +353,12 @@ function firstTimeSheet(number) {
     <p class="first-read">${text(readSquares)}</p>
     <div class="first-pair">
       <section class="first-say"><h3>開場，照著唸就好</h3><small class="first-when">一鍵上課走到「${text(guide.when)}」時唸</small><p>${text(guide.open[0])}</p><small>等孩子回答</small><p>${text(guide.open[1])}</p></section>
-      <section><h3>這句最容易講錯</h3><p><s>${text(guide.slip[0])}</s></p><p>${text(guide.slip[1])}</p>
+      <section><h3>這句最容易講錯</h3><p><s>${text(guide.slip[0])}</s></p><p class="first-answer">${text(guide.slip[1])}</p>${peek}
         <h3>回家玩什麼</h3><p>${text(guide.home.text)}</p><a class="button button-outline" href="${guide.home.href}" target="_blank" rel="noopener">${text(guide.home.label)}</a>
         <a class="button button-outline" href="./worksheet.html#lesson-${number}">印練習單</a> <a class="button button-outline" href="./take-home.html#lesson-${number}">印聯絡簿小卡</a>${number === 8 ? ' <a class="button button-outline" href="./certificate.html">印小棋手證書</a>' : ''}</section>
     </div>
-    <h3>孩子很可能會問</h3>
-    <dl class="first-ask">${guide.ask.map(([question, answer]) => `<div><dt>${text(question)}</dt><dd>${text(answer)}</dd></div>`).join('')}</dl>
+    <div class="first-quiz-head"><h3>孩子很可能會問</h3><button type="button" class="button button-outline" data-first-quiz aria-pressed="false">先考考自己</button><p>答案先蓋起來了，上面「容易講錯」的那句也是。自己說一次，再打開來對。</p></div>
+    <dl class="first-ask">${guide.ask.map(([question, answer]) => `<div><dt>${text(question)}</dt><dd class="first-answer">${text(answer)}</dd>${peek}</div>`).join('')}</dl>
   </details>`;
 }
 
@@ -541,6 +559,12 @@ app.addEventListener('change', (event) => {
 });
 
 app.addEventListener('click', (event) => {
+  const quiz = event.target.closest('[data-first-quiz], [data-first-peek]');
+  if (quiz) {
+    if ('firstQuiz' in quiz.dataset) coverAnswers(quiz);
+    else peekAnswer(quiz);
+    return;
+  }
   const control = event.target.closest('[data-demo-action]');
   if (control) { controlDemo(control); return; }
   const segment = event.target.closest('[data-timeline-row]');

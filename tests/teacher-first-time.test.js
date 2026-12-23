@@ -79,3 +79,14 @@ test('開場白對應的段落，在每一種課長和年級的流程裡都找�
     }
   }
 });
+
+test('「先考考自己」只在螢幕上蓋住答案，列印時答案一定都在', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../teacher/teacher.css', import.meta.url), 'utf8');
+  const rule = '.quiz .first-answer:not(.seen) { display: none; }';
+  assert.equal(css.split(rule).length, 2);
+  assert.match(css.slice(0, css.indexOf(rule)).split('\n').at(-1), /^@media screen \{/);
+  const code = readFileSync(new URL('../teacher/teacher.js', import.meta.url), 'utf8');
+  // 三個常見問題和「容易講錯」的那句，都有答案和「看答案」按鈕。
+  assert.equal(code.match(/class="first-answer">[^`]*?\$\{peek\}/g).length, 2);
+});
