@@ -321,7 +321,7 @@ export const exercises = [
   {
     id: '8A',
     title: '雙人對弈棋盤',
-    objective: '兩人輪流走棋。完成的棋局會存入對局庫，隨時可回看。',
+    objective: '兩個人輪流走，白棋先走。下完的棋會存起來，隨時可以回看。',
     match: true,
   },
 ];

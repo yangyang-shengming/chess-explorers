@@ -79,6 +79,28 @@ export function bindElo({ startMatch, startPractice, finishMatch, retrySave, ope
   let refreshVersion = 0;
   let persistenceRequested = false;
 
+  // 親子在家下棋用不到班級計分。有選手名單、從登記連結進來，或老師按過，才整個打開。
+  const classKey = 'chess-explorers:class-mode:v1';
+  let classChoice = null;
+  try { classChoice = localStorage.getItem(classKey); } catch { /* 每次重新判斷 */ }
+  function renderClassMode() {
+    const visible = Boolean(current?.visible);
+    const on = classChoice ? classChoice === 'on' : snapshot.players.size > 0;
+    byId('elo-play').hidden = !visible;
+    byId('elo-play').dataset.class = byId('elo-panel').dataset.class = on ? 'on' : 'off';
+    byId('elo-panel').hidden = !visible || (!on && !snapshot.entries.length);
+    byId('elo-open-history').hidden = !on && !snapshot.entries.length;
+    byId('class-mode-row').hidden = !visible;
+    byId('class-mode').textContent = on ? '收起班級計分' : '老師用：班級計分';
+    byId('class-mode').setAttribute('aria-expanded', String(on));
+    return on;
+  }
+  function setClassMode(on) {
+    classChoice = on ? 'on' : 'off';
+    try { localStorage.setItem(classKey, classChoice); } catch { /* 這次仍會照選的顯示 */ }
+    renderClassMode();
+  }
+
   async function refresh() {
     const version = ++refreshVersion;
     try {
@@ -92,6 +114,7 @@ export function bindElo({ startMatch, startPractice, finishMatch, retrySave, ope
     renderRoster();
     renderHistory();
     renderMatch();
+    renderClassMode();
   }
 
   function applyPlayerChange({ from, to }) {
@@ -304,6 +327,7 @@ export function bindElo({ startMatch, startPractice, finishMatch, retrySave, ope
   }
 
   function openManual(entry) {
+    if (!renderClassMode()) setClassMode(true);
     byId('class-tools').open = true;
     if (entry) {
       editing = entry;
@@ -359,6 +383,11 @@ export function bindElo({ startMatch, startPractice, finishMatch, retrySave, ope
     byId('elo-setup').open = false;
     message('elo-board-status', '已開啟練習局。');
     byId('puzzle-title').focus({ preventScroll: true });
+  });
+  byId('class-mode').addEventListener('click', () => {
+    const on = !renderClassMode();
+    setClassMode(on);
+    if (on) focusSection('elo-title');
   });
   byId('elo-jump').addEventListener('click', () => openManual());
   byId('elo-open-history').addEventListener('click', () => focusSection('elo-history-title'));
@@ -515,8 +544,7 @@ export function bindElo({ startMatch, startPractice, finishMatch, retrySave, ope
     show(match) {
       const opened = match.visible && !current?.visible;
       current = match;
-      byId('elo-play').hidden = !match.visible;
-      byId('elo-panel').hidden = !match.visible;
+      renderClassMode();
       if (!match.visible) {
         byId('elo-finish').hidden = true;
         byId('elo-retry-save').hidden = true;

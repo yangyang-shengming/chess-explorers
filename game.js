@@ -280,7 +280,7 @@ function keepAnswerInView() {
 
 function reportTurn() {
   if (state.outcome) {
-    report('success', state.outcome.title, state.outcome.text);
+    report('success', state.outcome.title, state.outcome.text + (completed.has(exercise.id) ? '' : `回看完，第 ${lesson.number} 堂就過關了。`));
     return;
   }
   const white = state.position.turn() === 'w';
@@ -408,6 +408,13 @@ function openExercise(id, { focusTitle = false, reset = false, keepHash = false 
   byId('lesson-intro').textContent = lesson.intro;
   byId('activity').textContent = lesson.activity;
   byId('parent-focus').textContent = recaps[lesson.number].parent[0];
+  byId('parent-pieces').replaceChildren(...(recaps[lesson.number].pieces ?? []).map(([type, name]) => {
+    const item = node('span', '', name), picture = node('img', '');
+    picture.src = pieceArt('w', type);
+    picture.alt = '';
+    item.prepend(picture);
+    return item;
+  }));
   byId('parent-ask').textContent = askAtHome(lesson.number);
   exerciseTitle.textContent = exercise.title;
   byId('objective').textContent = currentStage().objective ?? exercise.objective;

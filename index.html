@@ -61,6 +61,7 @@
           <details class="lesson-notes" id="parent-note">
             <summary>給爸爸媽媽</summary>
             <p id="parent-focus"></p>
+            <p id="parent-pieces" class="parent-pieces"></p>
             <p id="parent-ask"></p>
             <p>孩子完成這一堂後，頁面下方會出現一題，換孩子考你。</p>
           </details>
@@ -215,9 +216,10 @@
           </section>
         </div>
 
+        <p class="class-mode" id="class-mode-row" hidden><button id="class-mode" class="text-action" type="button" aria-expanded="false" aria-controls="elo-panel">老師用：班級計分</button></p>
         <section id="elo-panel" class="elo-panel" aria-labelledby="elo-title" hidden>
           <header class="elo-header">
-            <h3 id="elo-title">班內 Elo</h3>
+            <h3 id="elo-title" tabindex="-1">班內 Elo</h3>
             <p>未有賽果的選手顯示「未定級」，第一筆賽果從 <strong>200</strong> 分起算。對局資料庫保存在這個瀏覽器。</p>
           </header>
           <datalist id="elo-player-options"></datalist>
