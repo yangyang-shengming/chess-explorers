@@ -8,6 +8,8 @@ import { printPack } from './live-print.js?v=night-1';
 const recent = 'chess-explorers:live-resume:v1';
 const room = 'chess-explorers:live-room:v1';
 const clocks = 'chess-explorers:live-clocks:v1';
+// 給下次的自己：每一堂一句，只存在這台裝置。
+const notes = 'chess-explorers:live-notes:v1';
 let finished = 0;
 function read(key) {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -134,9 +136,16 @@ export function startLive(app, timing, saveTiming, diagram) {
     renderSession();
   }
 
+  function noteFor(number,text) {
+    let all={};
+    try { all=JSON.parse(read(notes)) ?? {}; } catch { /* 沒寫過 */ }
+    if (text!==undefined) save(notes,JSON.stringify({...all,[number]:text}));
+    return String(all[number] ?? '');
+  }
+
   function setup(selector) {
     const done=justDone===state.lesson.number;
-    root.innerHTML=lobby(state,saved.active && !done?saved:null,done?afterClass(state.lesson,location.href):'');
+    root.innerHTML=lobby(state,saved.active && !done?saved:null,done?afterClass(state.lesson,location.href,noteFor(state.lesson.number)):'',noteFor(state.lesson.number));
     if (done && !selector) $('.lc-after h2').focus();
     else if (selector) $(selector)?.focus({preventScroll:true});
     else focusPrompt();
@@ -233,6 +242,10 @@ export function startLive(app, timing, saveTiming, diagram) {
     saveTiming(options);
     $('.lc-start').href=liveLink(state);
     renderPaper();
+  });
+
+  on(root,'input',event=>{
+    if (event.target.matches('[data-class-note]')) noteFor(state.lesson.number,event.target.value);
   });
 
   on(root,'click',event=>{

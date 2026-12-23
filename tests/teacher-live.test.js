@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { activityPages, countdown, destination, liveLink, livePlan } from '../teacher/live-model.js';
-import { lobby, navigation, panel, shell, stage } from '../teacher/live-view.js';
+import { afterClass, lobby, navigation, panel, shell, stage } from '../teacher/live-view.js';
 import { gradeBands } from '../teacher/timing.js';
 import { classSizes } from '../teacher/planner.js';
 
@@ -131,4 +131,11 @@ test('第 1 堂送貨之前，先教孩子找 d6', () => {
   assert.equal(intro.at(-1),'intro5');
   const page=stage(livePlan('#live/1/screen/1/intro5'),({from})=>'<b data-from="'+from+'"></b>');
   assert.match(page,/d6 在哪裡？[\s\S]*往上數到 6[\s\S]*找座標[\s\S]*<i>8<\/i>[\s\S]*<i>a<\/i>/);
+});
+
+test('下課寫給自己的一句話，下次開同一堂課看得到', () => {
+  const plan=livePlan('#live/2');
+  assert.match(afterClass(plan.lesson,'https://example.org/','先跳<b>兩次'),/data-class-note[^>]*>先跳&lt;b&gt;兩次<\/textarea>/);
+  assert.match(lobby(plan,null,'','先跳<b>兩次'),/上次你寫下<\/b>先跳&lt;b&gt;兩次/);
+  assert.doesNotMatch(lobby(plan,null,'','  '),/上次你寫下/);
 });

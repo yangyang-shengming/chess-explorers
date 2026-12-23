@@ -354,3 +354,8 @@
 .lc-kings .board-names { font-size:clamp(16px,1.7vw,26px); color:var(--sun) }
 .lc-settings .lc-bring { margin:-8px 0 18px; font-size:.94em; line-height:1.55 }
 .lc-bring b { margin-right:.7em; color:var(--sun) }
+.lc-after h3 { margin-top:24px; font-size:clamp(19px,1.9vw,25px); color:var(--sun) }
+.lc-after .lc-note { min-height:4em; margin-bottom:0 }
+.lc-settings .lc-last { margin:10px 0 16px; padding:11px 14px; border-left:4px solid var(--sun); background:#1b2f55; white-space:pre-line; line-height:1.6 }
+.lc-last b { display:block; color:var(--sun) }
+.live-room .lc-bring a { color:var(--sun); text-decoration:underline; text-underline-offset:4px }

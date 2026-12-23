@@ -45,17 +45,21 @@ function switcher(track) {
 const printButton = () => button('print', '列印帶課單<span>含教師解答</span>', 'print','lc-print');
 
 // 剛上完課：訊息直接放在眼前，不用回備課包找。
-export const afterClass = (lesson, page) => `<section class="lc-after">
+const safe = value => String(value).replace(/[&<>"]/g, mark => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[mark]);
+export const afterClass = (lesson, page, note = '') => `<section class="lc-after">
       <h2 tabindex="-1">第 ${lesson.number} 堂上完了，辛苦了！</h2>
       <p>趁還記得，傳給家長。加一句今天看到的好棋，家長會更有感覺。傳到群組時，不寫個別孩子的名字。</p>
       <textarea id="parent-message" rows="10" aria-label="傳給家長的訊息">${parentMessage(lesson, page)}</textarea>
       <div><button type="button" class="lc-btn lc-gold" data-copy-message>複製訊息</button><span role="status"></span></div>
+      <h3>給下次的自己</h3>
+      <p>寫一句就好：哪一段要多留時間？哪句話孩子最有反應？下次開這一堂就看得到。</p>
+      <textarea class="lc-note" data-class-note rows="2" aria-label="給下次的自己" placeholder="例如：馬的走法先在地上跳兩次">${safe(note)}</textarea>
     </section>`;
 
 // 投影片裡的題號老師還看不懂，這裡只列要拿到教室的東西。
 const bring = lesson => activityGuides[lesson.number].materials.filter(item => !/\d[A-Z]|投影/.test(item)).join('、');
 
-export function lobby(state, saved, finished = '') {
+export function lobby(state, saved, finished = '', note = '') {
   const {lesson, track, options} = state;
   const resume = saved ? `<a class="lc-resume" href="${liveLink(saved)}">${icon('restart')}繼續第 ${saved.lesson.number} 堂 · 第 ${saved.index+1} 段 ${icon('right')}</a>` : '';
   return `<div class="lc-setup">
@@ -78,6 +82,7 @@ export function lobby(state, saved, finished = '') {
       <section class="lc-settings" aria-label="開課設定">
         <div class="lc-selected"><strong>${lessonName(lesson)}</strong><a href="#lesson-${lesson.number}">備課包 ${icon('right')}</a></div>
         <p>${plans[lesson.number].goal}</p>
+        ${note.trim() && !finished ? `<p class="lc-last"><b>上次你寫下</b>${safe(note.trim())}</p>` : ''}
         ${switcher(track)}
         <p class="lc-advice">${track==='screen' ? '全班一起看大字提問，直接在棋盤上試走。' : '老師看口令，學生用實體棋。先印帶課單，沒網路也能教。'}</p>
         <p class="lc-bring"><b>先準備</b>${bring(lesson)}。卡片和標記片<a href="./props.html">在這裡印</a></p>
