@@ -235,7 +235,7 @@ export const exercises = [
     solution: { from: 'e1', to: 'g1' },
     hint: { text: '王與這枚車都還沒走過，中間是空的，王目前、經過和到達的格子都安全。', squares: ['e1', 'f1', 'g1', 'h1'] },
     success: '王走兩格到 g1，車也到 f1。這兩個動作算同一步。',
-    incomplete: '這一題要先走王，讓它往車的方向走兩格。',
+    incomplete: '這一題要先走王，讓他往車的方向走兩格。',
   },
   {
     id: '5B',
