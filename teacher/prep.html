@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7f4">
+  <meta name="description" content="填孩子人數，八堂西洋棋課要幾副棋、印幾張紙、什麼時候做，一次算好，印成一張 A4。">
+  <title>開課準備｜棋盤探險隊教師備課站</title>
+  <link rel="stylesheet" href="./teacher.css?v=night-1">
+  <style>
+  .pp{padding-bottom:64px}.pp h1{margin-top:30px}.pp-lead{margin-top:8px;font-size:1.12rem;line-height:1.75}
+  .pp-num{display:inline-flex;align-items:center;gap:12px;margin-top:20px;font-size:1.2rem;font-weight:700}.pp-num input{width:5.2em;min-height:54px;padding:6px 12px;border:2px solid var(--green);border-radius:10px;background:#fff;color:inherit;font:inherit;font-size:1.35rem;text-align:center}
+  .pp section{margin-top:clamp(32px,5vw,52px)}.pp h2{font-size:clamp(1.3rem,3vw,1.7rem);line-height:1.4}
+  .pp ul{margin:8px 0 0;padding:0;list-style:none}.pp li label,.pp td label{display:flex;gap:11px;align-items:flex-start;padding:9px 0;line-height:1.6;cursor:pointer}
+  .pp input[type=checkbox]{flex:none;width:23px;height:23px;margin:2px 0 0;accent-color:var(--green)}.pp input:checked+span{color:var(--muted);text-decoration:line-through}
+  .pp-when{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 36px;margin-top:14px}.pp-when h3{font-size:1.1rem;padding-bottom:8px;border-bottom:2px solid var(--green)}
+  .pp table{width:100%;margin-top:14px;border-collapse:collapse}.pp th,.pp td{padding:4px 16px 4px 0;border-top:1px solid var(--line);text-align:left;vertical-align:top;line-height:1.6}.pp thead th{border:0;color:var(--muted);font-weight:700}
+  .pp tbody th{padding-top:13px;font-weight:700;width:11em}.pp tbody th small{display:block;color:var(--muted);font-weight:400}.pp td b{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--green)}
+  .pp-print td:last-child{text-align:right;white-space:nowrap;padding:13px 0 0;font-weight:700;font-variant-numeric:tabular-nums}.pp-print tfoot td{font-weight:700;padding-top:12px}.pp-note{margin-top:14px;line-height:1.75;color:var(--muted)}
+  .pp a:not(.button){color:var(--green);text-underline-offset:3px;font-weight:700}
+  .pp-tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+  @media (min-width:761px),print{.pp-kit td label{display:inline-flex;margin-right:26px}}
+  @media screen and (max-width:760px){.pp-when{grid-template-columns:minmax(0,1fr)}.pp-kit thead{display:none}.pp-kit tr{display:block;border-top:1px solid var(--line);padding:12px 0}.pp-kit th,.pp-kit td{display:block;width:auto!important;padding:0!important;border:0}}
+  @media print{@page{size:A4;margin:10mm 12mm}html:root,body{background:#fff;color:#000;font-size:9.6pt}.top,.footer,.skip,.pp-tools{display:none!important}
+   .pp{width:auto;max-width:none;margin:0;padding:0}.pp h1{margin:0;font-size:18pt;line-height:1.3}.pp-lead{display:none}.pp-num{margin:0;font-size:11pt}.pp-num input{width:2.6em;min-height:0;padding:0;border:0;border-bottom:1px solid #000;border-radius:0;outline:0;appearance:textfield;font-size:12pt}.pp-num input::-webkit-inner-spin-button{appearance:none}
+   .pp section{margin-top:4mm}.pp h2{font-size:12.5pt}.pp-when{gap:0 7mm;margin-top:1.5mm}.pp-when h3{font-size:10.4pt;padding-bottom:1mm;border-color:#000}.pp ul{margin-top:.5mm}.pp li label,.pp td label{gap:2mm;padding:.8mm 0;line-height:1.4}
+   .pp input[type=checkbox]{appearance:none;width:3.4mm;height:3.4mm;margin-top:.5mm;border:1px solid #000}.pp input:checked{background:#000}.pp input:checked+span{color:#000;text-decoration:none}
+   .pp table{margin-top:1mm}.pp th,.pp td{padding:.4mm 4mm .4mm 0;line-height:1.4;border-color:#aaa}.pp tbody th{padding-top:1.2mm;width:42mm}.pp tbody th small{display:none}.pp td b,.pp a:not(.button){color:#000;text-decoration:none}.pp a:not(.button){font-weight:400}.pp-print td:last-child{padding-top:1.2mm}.pp-note{margin-top:2mm;color:#000}}
+  </style>
+  
+</head>
+<body>
+  <a class="skip" href="#content">跳至內容</a>
+  <header class="top"><div class="frame top-inner">
+    <a class="wordmark" href="./#home"><span class="brand-icon" aria-hidden="true"><img src="../assets/pieces/wn.png?v=3" alt=""></span><span><strong>棋盤探險隊</strong><small>← 回入口</small></span></a>
+    <nav aria-label="教師備課站"><a href="./#live" class="prep-live">一鍵上課</a><a href="./#overview">備課總覽</a><a href="./#materials">共用教材</a></nav>
+  </div></header>
+  <main class="frame pp" id="content" tabindex="-1">
+    <h1>開課準備</h1>
+    <p class="pp-lead">八堂課要備的東西，一次算好。勾過的會記在這台裝置，也可以印成一張 A4 貼在教具箱上。</p>
+    <label class="pp-num">班上有 <input type="number" id="kids" min="1" max="60" inputmode="numeric" value="12"> 個孩子</label>
+    <section><h2>什麼時候做</h2><div class="pp-when" id="when"></div></section>
+    <section><h2>八堂課的教具</h2><table class="pp-kit"><thead><tr><th>哪一堂</th><th>兩個人共用一份</th><th>每個孩子一份</th></tr></thead><tbody id="kit"></tbody></table>
+      <p class="pp-note" id="groups"></p></section>
+    <section class="pp-print"><h2>一次印好</h2><table><tbody id="paper"></tbody><tfoot><tr><td>全部</td><td id="sheets"></td></tr></tfoot></table></section>
+    <div class="button-row pp-tools"><button type="button" class="button" id="print">列印一張 A4</button><button type="button" class="button button-outline" id="clear">清掉打勾，換下一期</button><a class="button button-outline" href="./#live">一鍵上課</a></div>
+    <noscript>請開啟 JavaScript，才能算出數量。</noscript>
+  </main>
+  <footer class="frame footer"><span>棋盤探險隊　教師備課站</span><a href="../">學生闖關</a></footer>
+  <script type="module" src="./prep.js?v=night-1"></script>
+</body>
+</html>
