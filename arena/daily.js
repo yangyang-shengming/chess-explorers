@@ -185,9 +185,39 @@ export function wrapUp(name, tasks) {
   return sets[name].learned + (own === 3 ? '三題都是你自己想出來的！' : own ? '有 ' + own + ' 題是你自己想出來的，再來一組會更熟。' : '看過提示也算練習，再來一組，試著自己想。');
 }
 
-// What to say when a legal move misses the task. Stalemate deserves its own words.
-export function nearMiss(move) {
-  return new Chess(move.after).isStalemate()
-    ? '啊，逼和！對方的王沒被將軍，卻沒有步可走，這盤會變成平手。再找找別的走法。'
-    : '這步可以走，還沒達成任務。試試別的走法。';
+// 走得到，但沒達成任務：說出這一步做到了什麼，還差什麼。
+const rescued = {
+  escape: '這題要練「走開」，把王移到安全的空格。',
+  block: '這題要練「擋住」，讓別的棋站到中間。',
+  strike: '這題要練「吃掉」，吃掉正在將軍的那枚棋。',
+};
+const targets = { royal: ['n', '馬', 'q', '皇后'], fork: ['p', '兵', 'r', '車'] };
+
+export function nearMiss(move, topic) {
+  const after = new Chess(move.after);
+  if (after.isStalemate()) return '啊，逼和！對方的王沒被將軍，卻沒有步可走，這盤會變成平手。再找找別的走法。';
+  const check = after.inCheck();
+  const replies = after.moves({verbose: true});
+  const taken = replies.some(reply => reply.to === move.to);
+  if (topic === 'mate') {
+    if (!check) return '還沒有將軍。先找一步能攻擊對方的王。';
+    const exits = [...new Set(replies.filter(reply => reply.piece === 'k' && reply.to !== move.to).map(reply => reply.to))];
+    if (exits.length) return '有將軍！可是對方的王還能跑到 ' + exits.join('、') + '。';
+    return taken ? '有將軍！可是走到 ' + move.to + ' 的棋會被吃掉。' : '有將軍！可是對方還能用別的棋擋住。';
+  }
+  if (rescued[topic]) return '王安全了！' + rescued[topic];
+  if (targets[topic]) {
+    const [piece, name, type, target] = targets[topic];
+    if (move.piece !== piece) return '這題要用' + name + '。找一格，同時盯住王和' + target + '。';
+    const aimed = after.findPiece({color: after.turn(), type}).some(square => after.attackers(square, move.color).includes(move.to));
+    if (check) return '有將軍！可是' + name + '沒盯住' + target + '。找一格，兩個都盯得到。';
+    return aimed ? '盯住' + target + '了！可是還沒有將軍。找一格，兩個都盯得到。' : name + '還沒盯住王和' + target + '。換一格試試。';
+  }
+  if (topic === 'queen' || topic === 'rook') {
+    const name = topic === 'queen' ? '皇后' : '車';
+    return move.captured === topic[0] ? '吃到' + name + '了！可是對手能馬上吃回來。換一種吃法。' : '還沒吃到' + name + '。看看哪一枚棋吃得到。';
+  }
+  if (topic === 'double') return check ? '有將軍！可是只有一枚棋在將軍。讓前面的棋閃開，也由它將軍。' : '還沒有將軍。讓前面的棋閃開，後面的棋就看得到王。';
+  if (topic === 'promote') return move.promotion ? '升變了！可是沒有將軍。換一種棋或換一條路試試。' : '這題要讓兵走到底，升變成別的棋。';
+  return '這步可以走，還沒達成任務。試試別的走法。';
 }

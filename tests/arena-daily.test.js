@@ -176,3 +176,30 @@ test('三題做完會說學到什麼，也照實說有幾題是自己想出來�
   assert.match(wrapUp('mates', done(true, false, true)), /有 2 題是你自己想出來的/);
   assert.match(wrapUp('mates', done(false, false, false)), /看過提示也算練習/);
 });
+
+test('每日題的每一步錯棋，都說得出做到了什麼、還差什麼，而且說的是真的', async () => {
+  const { nearMiss } = await import('../arena/daily.js?v=night-1');
+  const { Chess } = await import('../vendor/chess.js');
+  const seen = new Set();
+  let count = 0;
+  for (let day = 0; day < 32 * 4; day++) {
+    const puzzle = dailyPuzzle(new Date(Date.UTC(2026, 11, 22 + day)).toISOString().slice(0, 10));
+    for (const move of new Chess(puzzle.fen).moves({ verbose: true })) {
+      if (puzzle.answers.includes(move.lan)) continue;
+      const text = nearMiss(move, puzzle.topic), after = new Chess(move.after);
+      count++;
+      assert.doesNotMatch(text, /undefined|還沒達成任務/, puzzle.title + ' ' + move.san);
+      if (after.isStalemate()) { assert.match(text, /逼和/); continue; }
+      seen.add(puzzle.topic);
+      if (/(?<!沒)有將軍/.test(text)) assert.ok(after.inCheck(), puzzle.title + ' ' + move.san);
+      if (/沒有將軍/.test(text)) assert.ok(!after.inCheck(), puzzle.title + ' ' + move.san);
+      const exits = text.match(/跑到 (.+)。/)?.[1].split('、') ?? [];
+      const king = after.moves({ verbose: true }).filter(reply => reply.piece === 'k').map(reply => reply.to);
+      assert.ok(exits.every(square => king.includes(square)), puzzle.title + ' ' + move.san);
+      if (/會被吃掉/.test(text)) assert.ok(after.moves({ verbose: true }).some(reply => reply.to === move.to));
+      if (/能馬上吃回來/.test(text)) assert.ok(after.moves({ verbose: true }).some(reply => reply.to === move.to), puzzle.title + ' ' + move.san);
+    }
+  }
+  assert.equal(seen.size, 10);
+  assert.ok(count > 500);
+});

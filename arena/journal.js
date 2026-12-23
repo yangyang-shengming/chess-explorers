@@ -2,6 +2,8 @@ import {levels,levelOf,num} from './levels.js?v=7';
 import {companionName} from './companions.js?v=night-1';
 import {icon} from './art.js?v=6';
 import {dayLimit} from './passport.js?v=2';
+import {lessons} from '../course.js?v=night-1';
+import {recaps} from '../lesson-recap.js?v=night-1';
 
 export function today(date=new Date()){
   return [date.getFullYear(),num(date.getMonth()+1),num(date.getDate())].join('-');
@@ -40,24 +42,34 @@ function recentChart(recent,shelf){
   }).join('')}</div>`;
 }
 
-// 家長不一定會下棋。用三句話說：會了什麼、接著練什麼、在家可以問什麼。
-export function familyNote(s,party){
-  if(!s.games)return '';
+// 上課的題目和遠征放在同一個網站，家長在這裡一次看完。
+export function lessonProgress(db=globalThis.localStorage){
+  let ids=[];
+  try{const saved=JSON.parse(db.getItem('chess-explorers:completed:v1'));if(Array.isArray(saved))ids=saved}catch{/* 讀不到就當作還沒開始 */}
+  const has=new Set(ids),all=lessons.flatMap(l=>l.exercises);
+  const finished=lessons.filter(l=>l.exercises.every(id=>has.has(id)));
+  return {done:all.filter(id=>has.has(id)).length,total:all.length,finished,next:lessons.find(l=>!finished.includes(l))};
+}
+
+// 家長不一定會下棋。用幾句話說：會了什麼、接著練什麼、在家可以問什麼。
+export function familyNote(s,party,course={done:0}){
+  if(!s.games&&!course.done)return '';
   const used=levels.filter(l=>party.sealed(l.id)).slice(-3).map(l=>l.skill);
   const beaten=s.levels.filter(r=>r.wins).at(-1);
   const learned=used.length?[used.join('、'),'在贏的對局裡真的用出來過。']:
     beaten?['打贏第 '+beaten.level+' 關','下一步是把這一關的棋招用出來。']:
-    ['完成 '+s.games+' 局對戰','還沒贏也沒關係，每一局都能找到要練的地方。'];
+    s.games&&['下完 '+s.games+' 局棋','還沒贏也沒關係，每一局都能找到要練的地方。'];
   const weak=s.mistakes.find(m=>m.unsolved)||s.mistakes[0];
   const next=levels.find(l=>!party.sealed(l.id));
-  const practice=weak?[weak.practice,'提醒孩子：'+weak.tip]:next?[next.skill,'提醒孩子：'+next.mission]:['十種棋招都用過了','找真人對手，下一盤完整的棋。'];
-  const ask=weak?weak.ask:'今天哪一步你最得意？走給我看好嗎？';
+  const last=course.finished?.at(-1);
+  const practice=weak?[weak.practice,'提醒孩子：'+weak.tip]:course.done&&course.next?['第 '+course.next.number+' 堂　'+course.next.title,'<a class="text-link" href="../">回課程接著做</a>']:next?[next.skill,'提醒孩子：'+next.mission]:['十種棋招都用過了','找真人對手，下一盤完整的棋。'];
+  const ask=weak?weak.ask:last?recaps[last.number].parent[1]:'今天哪一步你最得意？走給我看好嗎？';
   const row=(label,[title,detail])=>`<div><dt>${label}</dt><dd><strong>${title}</strong>${detail?'<span>'+detail+'</span>':''}</dd></div>`;
   return `<section class="family"><h2>給家長看</h2><dl>
-    ${row('已經會用',learned)}${row('接著練',practice)}${row('在家可以問',['「'+ask+'」','不會下棋也能問，請孩子擺給你看。'])}</dl></section>`;
+    ${course.done?row('上課練習',['過關 '+course.done+' / '+course.total+' 題',course.finished.length===lessons.length?'八堂都完成了！':last?'第 '+course.finished.map(l=>l.number).join('、')+' 堂全部完成。':'做完一堂，這裡就會記下來。']):''}${learned?row(used.length?'已經會用':'下棋',learned):''}${row('接著練',practice)}${row('在家可以問',['「'+ask+'」',(!weak&&last?'參考答案：'+recaps[last.number].parent[2]+'<br>':'')+'不會下棋也能問，請孩子擺給你看。'])}</dl></section>`;
 }
 
-export function journal(s,party,shelf){
+export function journal(s,party,shelf,course){
   const headline=s.games?'你已經完成 '+s.games+' 局遠征':'你的第一筆戰績，從一場對戰開始。';
   const metric=(label,value,sub)=>`<div><small>${label}</small><b>${value}</b><span>${sub}</span></div>`;
   return `<section class="journal">
@@ -66,10 +78,10 @@ export function journal(s,party,shelf){
       <button class="btn gold" data-do="daily">${icon(s.today?'check':'sun')}${s.today?'今日已完成':'每日挑戰'}${icon('right')}</button>
     </div>
     ${s.saved?'':'<p class="alarm">目前無法儲存，請留意關閉分頁後可能會失去進度。</p>'}
-    ${familyNote(s,party)}
+    ${familyNote(s,party,course)}
     <div class="ledger">
-      ${metric('對戰勝率',pct(s.wins,s.games),s.wins+' 勝 · '+s.draws+' 和 · '+s.losses+' 負')}
-      ${metric('好棋率（電腦估算）',pct(s.good,s.moves),s.moves?s.good+' 手好棋 / '+s.moves+' 手':'等待第一次覆盤')}
+      ${s.games&&s.games<5?metric('下過的棋',s.games+' 局',s.wins+' 勝 · '+s.draws+' 和 · '+s.losses+' 負　下滿 5 局再算勝率'):metric('對戰勝率',pct(s.wins,s.games),s.wins+' 勝 · '+s.draws+' 和 · '+s.losses+' 負')}
+      ${s.moves&&s.analyzed<5?metric('好棋（電腦估算）',s.good+' 手','覆盤滿 5 局再算比率'):metric('好棋率（電腦估算）',pct(s.good,s.moves),s.moves?s.good+' 手好棋 / '+s.moves+' 手':'等待第一次覆盤')}
       ${metric('每日連續過關',s.streak+' 天','共完成 '+s.days+' 天')}
       ${metric('招募夥伴',party.count+' / 10',party.count?'鐘聲印記 '+party.seals+' / 10':'打贏就能邀請')}
     </div>

@@ -85,7 +85,7 @@ nav .skip{border-color:#fada9985;color:#ffedc2}
 dialog:has(.example){max-height:95svh}
 @media(max-width:1200px){
   [data-mode=lobby] .journey-nav{gap:10px}
-  [data-mode=lobby] .journey-nav button{font-size:14px}
+  [data-mode=lobby] .journey-nav :is(button,a){font-size:14px}
   [data-mode=lobby] #top nav .btn span{display:none}
   [data-mode=lobby] #top nav .btn{width:40px;min-height:40px;padding:0}
   .legend-copy{width:52%}
@@ -107,7 +107,7 @@ dialog:has(.example){max-height:95svh}
 @media(max-width:820px){
   [data-mode=lobby] #top{flex-wrap:wrap;height:calc(var(--top) + 42px);align-content:space-evenly;padding-top:5px}
   .journey-nav{order:3;flex-basis:100%;justify-content:space-around;gap:4px}
-  [data-mode=lobby] .journey-nav button{font-size:clamp(12px,3.54vw,16px);gap:.25em}
+  [data-mode=lobby] .journey-nav :is(button,a){font-size:clamp(12px,3.54vw,16px);gap:.25em}
   .lobby{min-height:calc(100svh - var(--top) - 42px)}
 }
 @media(max-width:720px),(max-aspect-ratio: 3/4){

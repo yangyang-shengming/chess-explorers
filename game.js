@@ -88,10 +88,10 @@ function createNavigation() {
     choice.dataset.lesson = item.number;
     choice.append(node('span', 'lesson-index', String(item.number)), label, count);
     byId('lessons').append(choice);
-    lessonButtons.set(item.number, { choice, count });
 
     const option = node('option', '', `第 ${item.number} 堂　${item.title}`);
     option.value = item.number;
+    lessonButtons.set(item.number, { choice, count, option });
     lessonPicker.append(option);
   }
   lessonPicker.addEventListener('change', () => openLesson(Number(lessonPicker.value)));
@@ -227,9 +227,12 @@ function renderProgress() {
   byId('progress-fill').style.width = `${completed.size / exercises.length * 100}%`;
 
   for (const item of lessons) {
-    const { choice, count } = lessonButtons.get(item.number);
+    const { choice, count, option } = lessonButtons.get(item.number);
     const done = item.exercises.filter((id) => completed.has(id)).length;
     count.textContent = `${done}/${item.exercises.length}`;
+    // 手機只看得到選單，做完的堂數要在這裡看得出來。
+    const name = `第 ${item.number} 堂　${item.title}`;
+    option.textContent = done === item.exercises.length ? `✓ ${name}` : `${name}（${done}/${item.exercises.length}）`;
     choice.setAttribute('aria-current', item.number === lesson.number ? 'step' : 'false');
   }
 

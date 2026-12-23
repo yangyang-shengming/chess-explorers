@@ -12,7 +12,7 @@ import {dailyPuzzle,primer,nearMiss,practice,sets,wrapUp} from './daily.js?v=nig
 import {createGrowth} from './growth.js?v=night-1';
 import {createParty,adviceFrom,deeds,tallyMove,earned,goal,opening,companionName,pinMessage,feat} from './companions.js?v=night-1';
 import {trainingTask,canTrain,invitation} from './training.js';
-import {today,journal,partyPage,passportPage,passportEntry} from './journal.js?v=night-1';
+import {today,journal,lessonProgress,partyPage,passportPage,passportEntry} from './journal.js?v=night-1';
 import {dawn,entrance,acknowledge,legend,epilogue,runOpening,examplePage,demonstrate} from './prologue.js?v=night-1';
 import {flatArt} from './figures.js';
 import {awakenedKing,bossWin,bossBar,updateBossBar,phasePicker,reveal} from './boss.js?v=5';
@@ -155,6 +155,7 @@ function header(){
       <button data-do="daily">${icon(stats().today?'check':'sun')}每日挑戰</button>
       <button data-do="growth">${icon('chart')}成長紀錄</button>
       <button data-do="party">${icon('party')}遠征夥伴</button>
+      <a href="../">${icon('left')}回課程</a>
     </div>`:''}
     <nav aria-label="遊戲工具">
       ${mode==='lobby'?button('guide','新手導覽','compass','nav-guide'):''}
@@ -721,7 +722,7 @@ function readChapter(id,interacted=true,guide=guided){
 }
 function showGrowth(){
   stop();mode='growth';header();
-  main.innerHTML=journal(stats(),party,shelf);
+  main.innerHTML=journal(stats(),party,shelf,lessonProgress());
   window.scrollTo(0,0);
   autoReview();
 }
@@ -742,7 +743,7 @@ async function autoReview(){
       }});
       if(controller.signal.aborted)return;
       growth.review(game,grades);
-      if(mode==='growth')main.innerHTML=journal(stats(),party,shelf);
+      if(mode==='growth')main.innerHTML=journal(stats(),party,shelf,lessonProgress());
     }catch{
       if(controller.signal.aborted)return;
       unavailable=true;
@@ -818,7 +819,7 @@ function drawTask(motion,focus){
   const lastPrimer=c.primer===2;
   if(c.set){
     $('#task-buttons').innerHTML=(c.done?c.step===2?button('more-practice','再來三題','undo','gold'):button('next-practice','下一題','right','gold'):
-      button('hint',['給我提示','提示起點','看走法','收起提示'][c.hintStep],'sparkle'))+button('home','選個對手','swords');
+      button('hint',['給我提示','提示起點','看走法','收起提示'][c.hintStep],'sparkle'))+(c.done&&c.step===2?`<a class="btn" href="../">${icon('book')}回課程</a>`:'')+button('home','選個對手','swords');
     return;
   }
   if(c.training){
@@ -871,7 +872,7 @@ function tryTask(move){
   if(c.answers.includes(move.from+move.to+(move.promotion||'')))return solveTask(move);
   if(!c.day&&c.primer==null&&!c.set&&c.key!=='mate')return weigh(move);
   c.attempts++;
-  notice=nearMiss(move);
+  notice=nearMiss(move,c.topic??c.key);
   drawTask();
 }
 // A drill comes from one engine line. Ask the engine about the student's own
@@ -1064,7 +1065,7 @@ document.addEventListener('click',event=>{
     }
     modal.close();
     if(mode==='play')companion();
-    if(mode==='growth')main.innerHTML=journal(stats(),party,shelf);
+    if(mode==='growth')main.innerHTML=journal(stats(),party,shelf,lessonProgress());
     toast(!saved?'無法儲存，暫時只在這個分頁同行。':id?companionName(id)+' 加入遠征！':'夥伴回營地休息了。');
   }else if(d.chapter){
     readChapter(+d.chapter);

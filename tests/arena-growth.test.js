@@ -4,7 +4,7 @@ import { Chess } from '../vendor/chess.js';
 import { newDuel, outcome, pack, playMove, retryFrom, undoTurn } from '../arena/duel.js';
 import { createGrowth } from '../arena/growth.js';
 import { createParty } from '../arena/companions.js';
-import { familyNote, journal } from '../arena/journal.js';
+import { familyNote, journal, lessonProgress } from '../arena/journal.js';
 
 function memory() {
   const entries = new Map();
@@ -267,7 +267,7 @@ test('the family note names a used skill, the next practice and one question, an
   const lost = game(fools);
   growth.record(lost);
   let note = familyNote(growth.snapshot(), party);
-  assert.match(note, /完成 1 局對戰/);
+  assert.match(note, /下完 1 局棋/);
   assert.match(note, /佔領中心/, 'without a review, practise the first unused skill');
   assert.doesNotMatch(note, /真的用出來過/);
   growth.review(lost, report);
@@ -306,4 +306,28 @@ test('勝負已明的棋不算進好棋率，但整局分析過一次就不再�
   g.record(half);
   g.review(half, [null, grade('e2e4')]);
   assert.equal(createGrowth(db).needsReview(pack(half)), true);
+});
+
+test('家長頁：只上過課、還沒下完整一盤，也看得到上課進度和一句可以問的話', () => {
+  const db = memory();
+  db.setItem('chess-explorers:completed:v1', JSON.stringify(['1A', '1B', '1C', '3A', '3B', '3C', '4A', 'x']));
+  const course = lessonProgress(db);
+  assert.deepEqual([course.done, course.finished.map(({ number }) => number), course.next.number], [7, [1, 3], 2]);
+  const growth = createGrowth(db), party = createParty(db, []);
+  const page = journal(growth.snapshot(), party, [], course);
+  assert.match(page, /過關 7 \/ \d+ 題/);
+  assert.match(page, /第 1、3 堂全部完成/);
+  assert.match(page, /第 2 堂/);
+  assert.match(page, /為什麼馬來將軍的時候，不能用擋的/);
+  assert.equal(lessonProgress({ getItem() { throw new Error('blocked'); } }).done, 0);
+});
+
+test('家長頁：下滿 5 局以前不放百分比', () => {
+  const db = memory(), growth = createGrowth(db), party = createParty(db, []);
+  const lost = game(fools);
+  growth.record(lost);
+  growth.review(lost, report);
+  const ledger = () => journal(growth.snapshot(), party, []).split('class="ledger"')[1].split('class="panels"')[0];
+  assert.doesNotMatch(ledger(), /\d%/);
+  assert.match(ledger(), /下過的棋.*1 局/s);
 });

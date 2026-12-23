@@ -1,7 +1,7 @@
-.journey-nav,.journey-nav button,.chapter-actions,.chapter-actions button,.view-switch,#companion button,.log-row,.teammate,.topic,.log-title,.match-line span{display:flex;align-items:center}
+.journey-nav,.journey-nav :is(button,a),.chapter-actions,.chapter-actions button,.view-switch,#companion button,.log-row,.teammate,.topic,.log-title,.match-line span{display:flex;align-items:center}
 .journey-nav{gap:clamp(14px,2vw,40px)}
-.journey-nav button{gap:.46em;min-height:44px;position:relative;text-shadow:0 2px 8px #081026;font-size:clamp(15px,1.22vw,21px)}
-.journey-nav button:hover,.chapter-actions button:hover,.text-link:hover{color:#fff5b3;filter:brightness(1.2)}
+.journey-nav :is(button,a){gap:.46em;min-height:44px;position:relative;text-shadow:0 2px 8px #081026;font-size:clamp(15px,1.22vw,21px)}
+.journey-nav :is(button,a):hover,.chapter-actions button:hover,.text-link:hover{color:#fff5b3;filter:brightness(1.2)}
 .journey-nav .icon,.chapter-actions button,.text-link,#analysis button{color:var(--gold)}
 .chapter-actions{gap:1em;margin-top:.78em;font-size:clamp(15px,min(1.28vw,2.25svh),23px);line-height:1.4}
 .chapter-actions button{gap:.35em;min-height:36px;text-shadow:0 1px 5px #000}
@@ -104,7 +104,7 @@
 }
 @media(max-width:1120px){
  .journey-nav{gap:11px}
- .journey-nav button{font-size:14px;gap:.28em}
+ .journey-nav :is(button,a){font-size:14px;gap:.28em}
  nav .btn{padding:.5em .8em}
 }
 @media(max-width:960px){
@@ -128,7 +128,7 @@
 @media(max-width:720px){
  [data-mode=lobby] #top{flex-wrap:wrap;height:calc(var(--top) + 42px);align-content:space-evenly;padding-top:5px}
  .journey-nav{order:3;flex-basis:100%;justify-content:space-around;gap:4px}
- .journey-nav button{font-size:clamp(12px,3.62vw,16px);gap:.32em}
+ .journey-nav :is(button,a){font-size:clamp(12px,3.62vw,16px);gap:.32em}
  .lobby{min-height:calc(100svh - var(--top) - 42px)}
  .family dl{grid-template-columns:minmax(0,1fr)}
  .ledger{grid-template-columns:1fr 1fr;padding:0;margin-top:16px}
@@ -226,3 +226,4 @@ dialog .fine{font-size:.86em;color:#b6c8e5}
 .dashboard>.read-aloud{position:absolute;top:10px;right:12px;z-index:1}
 .dashboard>.read-aloud:not([hidden])~#message,.dashboard>.read-aloud:not([hidden])+h2{padding-right:112px}
 @media(max-width:820px){.dashboard>.read-aloud:not([hidden])~#message{min-height:36px;display:grid;align-items:center}}
+.journey-nav a{display:flex;align-items:center;color:inherit;font-weight:700;text-decoration:none}

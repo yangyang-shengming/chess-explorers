@@ -327,3 +327,6 @@ details summary{cursor:pointer;color:var(--gold)}
  .actions .btn{font-size:13px;min-height:36px;padding:.4em .3em}
 }
 .afterword{margin-top:10px;font-weight:600}
+
+.family dd a{color:#7a4c0b;font-weight:700;text-underline-offset:3px}
+a.btn{text-decoration:none}
