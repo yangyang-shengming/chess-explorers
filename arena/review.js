@@ -108,6 +108,8 @@ function explain(actual, best, kind, wasChecked) {
     const risk = danger(actual, best);
     if (risk) return risk;
   }
+  // 走得好就先說這步好在哪裡，不叫孩子改掉它。
+  if (['top', 'excellent', 'good'].includes(kind)) return describe(actual, wasChecked) + '電腦還想到另一步，點下面比比看。';
   return '試試建議走法。' + describe(best, wasChecked);
 }
 

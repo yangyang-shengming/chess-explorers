@@ -1,6 +1,6 @@
 import { Chess } from '../vendor/chess.js';
-import { unpack, validEntry } from './duel.js?v=5';
-import { lesson } from './review.js?v=3';
+import { unpack, validEntry } from './duel.js?v=night-1';
+import { lesson } from './review.js?v=night-1';
 
 const storageKey = 'chess-odyssey:growth:1';
 // [錯題名稱, 給孩子的提示, 給家長看的練習名稱, 家長可以問的一句話]

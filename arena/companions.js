@@ -1,6 +1,6 @@
 import {Chess} from '../vendor/chess.js';
 import {levelOf,levels,names} from './levels.js?v=7';
-import {unpack} from './duel.js?v=5';
+import {unpack} from './duel.js?v=night-1';
 import {flights,mateInOne,sound,swap,threats,waiting,wins,worth} from './tactics.js?v=2';
 
 const partyKey='chess-odyssey:party:1';

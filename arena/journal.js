@@ -1,5 +1,5 @@
 import {levels,levelOf,num} from './levels.js?v=7';
-import {companionName} from './companions.js?v=7';
+import {companionName} from './companions.js?v=night-1';
 import {icon} from './art.js?v=6';
 import {dayLimit} from './passport.js?v=2';
 

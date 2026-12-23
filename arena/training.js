@@ -1,5 +1,5 @@
 import {Chess} from '../vendor/chess.js';
-import {deeds,feat} from './companions.js?v=7';
+import {deeds,feat} from './companions.js?v=night-1';
 import {levelOf} from './levels.js?v=7';
 import {examples} from './examples.js';
 

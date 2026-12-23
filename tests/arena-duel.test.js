@@ -118,3 +118,23 @@ test('orientation, legal moves, check and suggestion overlay',()=>{
   assert.match(board(check.game,'b'),/白王，被將軍/);
   assert.match(board(duel.game,'b',{arrow:{from:'d2',to:'d4'}}),/class="advice"/);
 });
+
+test('沒贏的對局用一句話說明原因，贏了不多話', async () => {
+  const { afterword, newDuel, playMove, outcome } = await import('../arena/duel.js?v=night-1');
+  const after = (moves, player) => {
+    const duel = newDuel(4, player);
+    for (const san of moves.split(' ')) playMove(duel, san);
+    return [duel, afterword(duel)];
+  };
+  const mated = 'f3 e5 g4 Qh4#';
+  assert.match(after(mated, 'w')[1], /AI 覆盤/);
+  assert.equal(after(mated, 'b')[1], '');
+  const stuck = 'e3 a5 Qh5 Ra6 Qxa5 h5 h4 Rah6 Qxc7 f6 Qxd7+ Kf7 Qxb7 Qd3 Qxb8 Qh7 Qxc8 Kg6 Qe6';
+  assert.match(after(stuck, 'w')[1], /^對方沒被將軍.*留一格/);
+  assert.match(after(stuck, 'b')[1], /^你沒被將軍/);
+  assert.match(after('Nf3 Nf6 Ng1 Ng8 Nf3 Nf6 Ng1 Ng8', 'w')[1], /三次/);
+  // 一步都沒走就認輸，沒有棋可以覆盤。
+  const quit = newDuel(4, 'w');
+  quit.end = outcome(quit.game, 'w', true);
+  assert.equal(afterword(quit), '');
+});

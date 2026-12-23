@@ -3,20 +3,20 @@ import {levels,levelOf,names,num,side} from './levels.js?v=7';
 import {createMusic,trackNames} from './music.js?v=7';
 import {runAwakening} from './cinema.js?v=1';
 import {icon,scenery} from './art.js?v=6';
-import {newDuel,playMove,undoTurn,canUndo,remember,validEntry,unpack,outcome,mistake,retryFrom} from './duel.js?v=5';
-import {chooseMove,stopEngine} from './engine.js?v=7';
-import {analyze,keyMoments,lesson,mateRisk} from './review.js?v=3';
+import {afterword,newDuel,playMove,undoTurn,canUndo,remember,validEntry,unpack,outcome,mistake,retryFrom} from './duel.js?v=night-1';
+import {chooseMove,stopEngine} from './engine.js?v=night-1';
+import {analyze,keyMoments,lesson,mateRisk} from './review.js?v=night-1';
 import {boardInput} from './board.js?v=3';
 import {createView} from './view.js?v=5';
 import {dailyPuzzle,primer} from './daily.js?v=4';
 import {createGrowth} from './growth.js?v=night-1';
-import {createParty,adviceFrom,deeds,tallyMove,earned,goal,opening,companionName,pinMessage,feat} from './companions.js?v=7';
+import {createParty,adviceFrom,deeds,tallyMove,earned,goal,opening,companionName,pinMessage,feat} from './companions.js?v=night-1';
 import {trainingTask,canTrain,invitation} from './training.js';
 import {today,journal,partyPage,passportPage,passportEntry} from './journal.js?v=night-1';
-import {dawn,entrance,acknowledge,legend,epilogue,runOpening,examplePage,demonstrate} from './prologue.js?v=7';
+import {dawn,entrance,acknowledge,legend,epilogue,runOpening,examplePage,demonstrate} from './prologue.js?v=night-1';
 import {flatArt} from './figures.js';
 import {awakenedKing,bossWin,bossBar,updateBossBar,phasePicker,reveal} from './boss.js?v=5';
-import {previewStorage,previewPage,finalMove} from './preview.js?v=2';
+import {previewStorage,previewPage,finalMove} from './preview.js?v=night-1';
 import {standing,scoreText,scorePage} from './score.js?v=night-1';
 import {encode,decode} from './passport.js?v=2';
 
@@ -509,10 +509,10 @@ modal.addEventListener('close',()=>{
 function sealNote(sealed){
   if(duel.awakened||trial||duel.practiceFrom!=null)return '';
   const l=levelOf(level);
-  const perfect=level===3&&earned(level,tally)&&!tally.slips?' 完美交換！整局沒有漏掉安全回吃或吃虧的交換。':'';
+  const perfect=level===3&&earned(level,tally)&&!tally.slips?'。完美交換！整局沒有漏掉安全回吃，也沒有吃虧。':'';
   if(sealed)return `<p class="achieved bell">${icon('bell')}鐘聲印記敲響了！這局你真的用出「${l.skill}」 · ${tally.last}${perfect}</p>`;
   if(duel.end.result==='win'&&duel.practiceFrom==null&&!party.sealed(level)){
-    return `<p class="unsealed">${icon('bell')}這局挑戰成功！要敲響印記，還要在勝局中${l.seal}。本局進度 ${progressLabel()}。</p>`;
+    return `<p class="unsealed">${icon('bell')}還沒敲響印記。下一局贏棋時，試試這件事：${l.seal}。這局進度 ${progressLabel()}。</p>`;
   }
   return tally.count?`<p class="achieved">本局用過「${l.skill}」 ${tally.count} 次 · ${tally.last}${perfect}</p>`:'';
 }
@@ -523,10 +523,11 @@ function finish({won,sealed,magic}={}){
     return;
   }
   audio.effect(end.result);
-  const title={win:'挑戰成功！',loss:end.reason==='將死'?'你的王被將死了':'本局惜敗',draw:'平分秋色'}[end.result];
-  dialog(won?'新夥伴加入！':bossWin(duel)?'黑日王冠，屬於你了！':title,`<p>${duelName(duel)} · ${end.reason} · <span class="nowrap">${Math.ceil((records.length-1)/2)} 回合</span> · <span class="nowrap">子力${scoreText(standing(duel.game,duel.player).lead)}</span></p>
+  const title={win:'挑戰成功！',loss:end.reason==='將死'?'你的王被將死了':'本局惜敗',draw:'和局！不分勝負'}[end.result];
+  dialog(won?'你贏了！新夥伴加入':bossWin(duel)?'黑日王冠，屬於你了！':title,`<p>${duelName(duel)} · ${end.reason} · <span class="nowrap">${Math.ceil((records.length-1)/2)} 回合</span> · <span class="nowrap">子力${scoreText(standing(duel.game,duel.player).lead)}</span></p>
    ${bossWin(duel)?'<p class="black-sun">'+icon('crown')+'「這一步，連我都沒看見。王座是你的了。」</p>':''}
    ${duel.awakened&&end.result!=='win'?'<p>主線已通關，隨時能回第 10 級再戰。</p>':''}
+   ${afterword(duel)?`<p class="afterword">${afterword(duel)}</p>`:''}
    ${sealNote(sealed)}
    ${trainingOffer(tally.count)}
    ${magic?'<p class="hint">魔法棋盤打開了！下一局起，棋子會用 3D 動畫登場。<button data-view="2d" class="btn">先留在 2D</button></p>':''}

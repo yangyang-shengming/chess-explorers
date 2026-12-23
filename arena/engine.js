@@ -1,5 +1,5 @@
 import { Chess } from '../vendor/chess.js';
-import { feat } from './companions.js?v=7';
+import { feat } from './companions.js?v=night-1';
 import { loot } from './tactics.js?v=2';
 
 const script = new URL('../vendor/stockfish/stockfish-19-lite-single.js', import.meta.url);

@@ -103,3 +103,14 @@ test('analysis respects cancellation and rejects damaged histories', async () =>
   records[2].fen = records[1].fen;
   await assert.rejects(analyze(records), /不一致/);
 });
+
+test('走得好的一步先說它好在哪裡，不叫孩子改掉', () => {
+  const records = play('a3 d5');
+  for (const kind of ['excellent', 'good']) {
+    const { comment, best } = lesson(records, 2, suggestion('e7e5', kind));
+    assert.match(comment, /^黑兵到了 d5/);
+    assert.doesNotMatch(comment, /試試建議走法/);
+    assert.match(best, /e5/);
+  }
+  assert.match(lesson(records, 2, suggestion('e7e5', 'inaccuracy')).comment, /^試試建議走法/);
+});

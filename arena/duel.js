@@ -10,6 +10,20 @@ export function outcome(game,player,resigned=false) {
   return null;
 }
 
+// 沒贏的時候，用一句話說明發生什麼事，再給下一步。贏了由結算畫面自己慶祝。
+export function afterword({end,game,player,records}) {
+  if (end?.result==='loss') return records.length>2?'輸一局，就多一個線索。按「AI 覆盤」，找出哪一步可以換個走法。':'';
+  if (end?.result!=='draw') return '';
+  if (end.reason==='逼和') return game.turn()===player
+    ? '你沒被將軍，卻沒有棋可以走，所以算和局。快輸的時候，這是救回一局的妙招！'
+    : '對方沒被將軍，卻沒有棋可以走，所以算和局。快贏的時候，記得先幫他的王留一格，再找將死。';
+  return {
+    子力不足:'剩下的棋子，誰都沒辦法將死對方，所以算和局。',
+    三次重複局面:'同一個局面出現三次，就算和局。想贏的話，下次換一條路走。',
+    五十回合無吃子或兵步:'連續五十回合沒有人吃子，也沒有人動兵，就算和局。',
+  }[end.reason]??'';
+}
+
 const validMode=(level,awakened=false)=>awakened===false || (awakened===true && level===10);
 
 export function newDuel(level,player,awakened=false) {

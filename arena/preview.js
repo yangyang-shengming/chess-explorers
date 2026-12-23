@@ -1,4 +1,4 @@
-import {newDuel,playMove} from './duel.js?v=5';
+import {newDuel,playMove} from './duel.js?v=night-1';
 import {icon} from './art.js?v=6';
 
 // A rehearsal never reads or writes the student's browser storage, including
