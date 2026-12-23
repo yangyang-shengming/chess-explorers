@@ -97,7 +97,7 @@ export const firstTime = {
         fen: '7k/P7/8/8/8/8/8/K7 w - - 0 1', move: ['a7', 'a8'] },
       { title: '開局先看中間四格', text: 'd4、e4、d5、e5 是中心。站得到中心，棋子比較容易到各個地方。',
         fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', squares: 'd4 e4 d5 e5' },
-      { title: '吃過路兵：黑兵剛從 d7 衝到 d5', text: '兵想一次衝兩格溜過去，旁邊的白兵可以當牠只走一格，斜斜走到 d6 把牠吃掉。只有馬上吃才算。',
+      { title: '吃過路兵：黑兵剛從 d7 衝到 d5', text: '兵想一次衝兩格溜過去，旁邊的白兵可以當它只走一格，斜斜走到 d6 把它吃掉。只有馬上吃才算。',
         fen: '7k/8/8/3pP3/8/8/8/7K w - d6 0 2', move: ['e5', 'd6'] },
     ],
     when: '易位條件對照',
