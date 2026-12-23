@@ -27,3 +27,8 @@ test('雙人對弈：班級計分預設收起，登記連結和老師按鈕都�
   const task = course.lessons.flatMap(({ exercises }) => exercises).find(item => (item.id ?? item) === '8A');
   assert.ok(task);
 });
+
+test('網路慢時老師站先說正在準備，畫面好了就整段換掉', () => {
+  assert.match(read('teacher/index.html'), /<div id="app"><p class="booting" role="status">正在準備棋盤…<\/p><\/div>/);
+  assert.match(read('teacher/portal.css'), /\.booting\{[^}]*animation:booting/);
+});

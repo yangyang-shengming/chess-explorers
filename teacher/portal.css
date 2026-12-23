@@ -124,3 +124,7 @@
 .gate-about span {display:inline-flex;gap:0 1em;margin-left:.6em}
 @media (max-width:600px) {.gate-about span {display:grid;grid-template-columns:auto auto;justify-content:center;gap:0 2em;margin:0}}
 .gate-about a {display:inline-block;padding:8px 6px;color:var(--gold);font-weight:700;text-underline-offset:.25em}
+
+/* 網路慢的時候先給一句話；快的時候看不到它閃一下。 */
+.booting{margin:22vh 0;text-align:center;font-size:1.2rem;color:#3f5a52;animation:booting .3s .4s both}
+@keyframes booting{from{opacity:0}}
