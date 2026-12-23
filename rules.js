@@ -28,6 +28,15 @@ function describeEnding(position, move) {
   return { title: '有將軍！可是黑王還能逃', text: `他可以跑到 ${[...new Set(replies.map((reply) => reply.to))].join('、')}。找一步讓他沒地方去的。` };
 }
 
+// A move that misses the task can still win the game or throw it away. Say so first.
+function surprise(position, move, task) {
+  const after = new Chess(position.fen());
+  after.move(move);
+  if (after.isCheckmate()) return { title: '將死！你找到更厲害的一步', text: '真的下棋，這樣走就贏了。這題想練別的：' + task };
+  if (after.isStalemate()) return { title: '逼和，變成平手了', text: '黑王沒被將軍，卻一步都不能走。' + task };
+  return null;
+}
+
 // Keep the starting position on mistakes, including legal moves that miss the task.
 export function tryMove(position, puzzle, from, to, promotion) {
   const move = movesTo(position, from, to).find((candidate) => candidate.promotion === promotion);
@@ -43,7 +52,7 @@ export function tryMove(position, puzzle, from, to, promotion) {
 
   const goal = puzzle.solution;
   if (!puzzle.anyLegal && (from !== goal.from || to !== goal.to || promotion !== goal.promotion)) {
-    const ending = puzzle.ending && !feedback && describeEnding(position, move);
+    const ending = !feedback && (puzzle.ending ? describeEnding(position, move) : surprise(position, move, puzzle.incomplete));
     if (ending) return { state: 'incomplete', ...ending };
     return { state: 'incomplete', title: '再想一個走法', text: feedback ?? puzzle.incomplete };
   }

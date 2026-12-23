@@ -89,3 +89,33 @@ test('一般題目不會套用將死的回饋，孩子看到的題目不用難�
   const words = JSON.stringify([lessons, exercises]);
   for (const term of ['受將', '應將', '合法走法', '異色', '孤王']) assert.ok(!words.includes(term), term);
 });
+
+test('沒照題目走，卻直接將死或逼和時，先說清楚發生什麼事', () => {
+  const attempt = (id, from, to) => {
+    const item = exercises.find((exercise) => exercise.id === id), position = startPuzzle(item);
+    const result = tryMove(position, item, from, to);
+    assert.equal(result.state, 'incomplete');
+    assert.equal(position.fen(), startPuzzle(item).fen(), '棋盤不變，可以馬上再試');
+    return result;
+  };
+  for (const to of ['h2', 'h4', 'h6']) {
+    const { title, text } = attempt('7B', 'f4', to);
+    assert.match(title, /^將死/);
+    assert.match(text, /就贏了.*f5 和 g4/);
+  }
+  assert.match(attempt('7B', 'f4', 'e4').title, /逼和/);
+  assert.match(attempt('1C', 'c2', 'g6').title, /逼和/);
+  assert.equal(attempt('5B', 'h1', 'h2').title, '再想一個走法');
+  // 每一題沒照題目走的每一步都掃一次：將死和逼和一定會說出來。
+  for (const item of exercises.filter(({ solution, ending }) => solution && !ending)) {
+    for (const { from, to, promotion } of startPuzzle(item).moves({ verbose: true })) {
+      if (item.feedback?.[from + to]) continue;
+      const after = startPuzzle(item);
+      after.move({ from, to, promotion });
+      const { state, title } = tryMove(startPuzzle(item), item, from, to, promotion);
+      if (state === 'success') continue;
+      assert.equal(/^將死/.test(title), after.isCheckmate(), item.id + from + to);
+      assert.equal(/^逼和/.test(title), after.isStalemate(), item.id + from + to);
+    }
+  }
+});

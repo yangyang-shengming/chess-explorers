@@ -153,7 +153,7 @@ export const exercises = [
     solution: { from: 'e2', to: 'e4' },
     hint: { text: '兵從起始格出發時，如果前面兩格都是空格，可以選擇走兩格。', squares: ['e2', 'e3', 'e4'] },
     success: '白兵沿 e 欄從 e2 走到了 e4。',
-    incomplete: '走一格也合法。這題要練從起始格走兩格。',
+    incomplete: '這一步可以走。這題要練白兵從起始格直走兩格，到 e4。',
   },
   {
     id: '2G',
@@ -163,7 +163,7 @@ export const exercises = [
     solution: { from: 'd4', to: 'e5' },
     hint: { text: '兵直走，吃棋時走斜前方的一格。', squares: ['d4', 'e5'] },
     success: '白兵從 d4 斜走到 e5，吃掉了黑兵。',
-    incomplete: '直走可以前進。吃這枚黑兵需要走斜前方。',
+    incomplete: '這一步可以走。要吃掉黑兵，白兵得走斜前方。',
   },
   {
     id: '2H',
@@ -245,7 +245,7 @@ export const exercises = [
     solution: { from: 'a7', to: 'a8', promotion: 'q' },
     hint: { text: '兵到對方底排時，可以升成皇后、車、主教或馬。這題請選皇后。', squares: ['a7', 'a8'] },
     success: '白兵升成了皇后，升變在落地的這一步完成。',
-    incomplete: '升成其他棋子也合法。這一題請選皇后。',
+    incomplete: '這一步可以走。這題要把白兵走到 a8，再選皇后。',
   },
   {
     id: '5C',
@@ -311,7 +311,7 @@ export const exercises = [
     solution: { from: 'f4', to: 'g4' },
     hint: { text: '白王控制 g7、g8。看看誰還能走到 h7，試著留下這格給黑王。', squares: ['f7', 'g7', 'g8', 'h7'] },
     success: '皇后到 g4，黑王還能走到 h7，這局可以繼續。',
-    incomplete: '這一題從 f5 和 g4 選一格，看看是否留給黑王一個安全格。',
+    incomplete: '從 f5 和 g4 選一格，看看黑王還有沒有路可走。',
     feedback: { f4f5: '這樣會逼和，變成平手。皇后也攻擊 h7，黑王沒被將軍，卻一步都不能走。' },
   },
   {
