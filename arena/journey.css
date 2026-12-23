@@ -228,3 +228,6 @@ dialog .fine{font-size:.86em;color:#b6c8e5}
 @media(max-width:820px){.dashboard>.read-aloud:not([hidden])~#message{min-height:36px;display:grid;align-items:center}}
 .journey-nav a{display:flex;align-items:center;color:inherit;font-weight:700;text-decoration:none}
 #companion .whisper:first-child{margin:0 0 .45em;padding:0 0 .45em;border-top:0;border-bottom:1px solid #a7e0ff30}
+
+/* 文字按鈕的外觀不變，手指能按的範圍加到 44 像素。 */
+.text-link { min-height: 44px; margin-block: -12px; padding-inline: 8px; margin-inline-end: -8px; }
