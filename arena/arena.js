@@ -8,7 +8,7 @@ import {chooseMove,stopEngine} from './engine.js?v=night-1';
 import {analyze,keyMoments,lesson,mateRisk} from './review.js?v=night-1';
 import {boardInput} from './board.js?v=3';
 import {createView} from './view.js?v=night-1';
-import {dailyPuzzle,primer,nearMiss,practice,sets} from './daily.js?v=night-1';
+import {dailyPuzzle,primer,nearMiss,practice,sets,wrapUp} from './daily.js?v=night-1';
 import {createGrowth} from './growth.js?v=night-1';
 import {createParty,adviceFrom,deeds,tallyMove,earned,goal,opening,companionName,pinMessage,feat} from './companions.js?v=night-1';
 import {trainingTask,canTrain,invitation} from './training.js';
@@ -813,7 +813,8 @@ function drawTask(motion,focus){
   const feedback=$('#feedback');
   feedback.className=c.done?'success':notice?'again':'';
   feedback.textContent=c.done?'成功！'+c.explanation+(c.day?' 明天會有新的一題，記得回來敲鐘。':''):
-    [notice,hints[c.hintStep]].filter(Boolean).join(' ')||'先自己試試看，走一步完成任務。';
+    [notice,hints[c.hintStep]].filter(Boolean).join(' ')||(c.set&&c.step===0&&!c.attempts?sets[c.set].line:'')+'先自己試試看，走一步完成任務。';
+  if(c.set&&c.done&&c.step===2)feedback.insertAdjacentHTML('beforeend','<p class="set-end"><strong>三題完成！</strong>'+wrapUp(c.set,practiceTasks)+'</p>');
   const lastPrimer=c.primer===2;
   if(c.set){
     $('#task-buttons').innerHTML=(c.done?c.step===2?button('more-practice','再來三題','undo','gold'):button('next-practice','下一題','right','gold'):
@@ -902,7 +903,7 @@ function solveTask(move,praise){
   c.done=true;
   if(praise)c.explanation=praise;
   // 回家練習不計入每日挑戰、錯題和戰績。
-  if(c.set){}
+  if(c.set)practiceTasks[c.step].own=!c.hinted;
   else if(c.primer!=null){if(c.primer===2)primed(true)}
   else if(c.day)growth.daily(c.day);
   else if(!c.training)growth.solve(c.id);
@@ -997,7 +998,7 @@ const actions={
   },
   demonstrate:()=>demonstrate(modal,level,modal.querySelector('[data-do="demonstrate"]').dataset.after!=='true'),
   repeat:daily,
-  hint:()=>{challenge.hintStep=(challenge.hintStep+1)%4;notice='';drawTask()},
+  hint:()=>{challenge.hintStep=(challenge.hintStep+1)%4;challenge.hinted=true;notice='';drawTask()},
   'next-task':()=>drill('all',challenge.id),
   home:()=>{
     if(mode==='prologue'||mode==='story')acknowledge(storage);

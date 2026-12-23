@@ -32,6 +32,7 @@
 .task h2{font-size:1.65em;color:#ffe3a5}
 #feedback{line-height:1.63;padding:.86em 1em;border-left:3px solid #8bbef0;background:#20436780;color:#e1eeff}
 #feedback.success,.achieved{border-color:#6df2bb;background:#0c6f5252;color:#95ffdf}
+.set-end{margin:.7em 0 0;padding-top:.7em;border-top:1px solid #6df2bb4d;color:#f3fff9}.set-end strong{display:block;color:#ffe08a;font-size:1.1em}
 #feedback.again{border-color:#ffb759;background:#76542355;color:#ffdfac}
 #task-info{color:var(--gold)}
 .joined{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:16px;margin-top:1em;padding:1.3em;border:1px solid #fcd89255;background:radial-gradient(ellipse at 50% 30%,#644b3f77,transparent 68%),#0e1d36;border-radius:14px}

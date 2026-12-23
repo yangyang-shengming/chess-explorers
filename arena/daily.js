@@ -157,8 +157,10 @@ export function primer() {
 
 // 三題一組的回家練習，對應課堂第 3 堂的救王和第 4 堂的將死。每次抽不同的題目。
 export const sets = {
-  rescue: { title: '救王特訓', topics: ['escape', 'block', 'strike'], line: '走開、擋住、吃掉，三招各練一次。' },
-  mates: { title: '將死特訓', topics: ['mate', 'mate', 'mate'], line: '每題都是一步將死。' },
+  rescue: { title: '救王特訓', topics: ['escape', 'block', 'strike'], line: '走開、擋住、吃掉，三招各練一次。',
+    learned: '走開、擋住、吃掉，救王的三招都練過了。下次被將軍，先把這三招想一遍。' },
+  mates: { title: '將死特訓', topics: ['mate', 'mate', 'mate'], line: '每題都是一步將死。',
+    learned: '將死要三件事都做到：正在將軍、王沒有地方逃、沒有棋子能擋或吃。' },
 };
 export function practice(name, recent = [], random = Math.random) {
   const old = new Set(recent);
@@ -175,6 +177,12 @@ export function practice(name, recent = [], random = Math.random) {
     return {id: 'practice-' + name + '-' + i, set: name, step: i, topic, title, fen, goal: goals[topic], hint,
       answers: solutions(new Chess(fen), topic), explanation};
   });
+}
+
+// 三題做完的收尾：說出學到什麼，再說幾題是自己想出來的。
+export function wrapUp(name, tasks) {
+  const own = tasks.filter(task => task.own).length;
+  return sets[name].learned + (own === 3 ? '三題都是你自己想出來的！' : own ? '有 ' + own + ' 題是你自己想出來的，再來一組會更熟。' : '看過提示也算練習，再來一組，試著自己想。');
 }
 
 // What to say when a legal move misses the task. Stalemate deserves its own words.

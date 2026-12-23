@@ -4,7 +4,7 @@ import * as module from 'node:module';
 import { Worker as NodeWorker } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { Chess } from '../vendor/chess.js';
-import { dailyPuzzle, practice, primer, sets } from '../arena/daily.js';
+import { dailyPuzzle, practice, primer, sets, wrapUp } from '../arena/daily.js';
 import { chance } from '../review-engine.js';
 
 const date = n => new Date(Date.UTC(2026, 11, 22 + n)).toISOString().slice(0, 10);
@@ -165,4 +165,14 @@ test('a move that stalemates the opponent is called a draw, not just a miss', as
   const after = san => nearMiss(game.moves({ verbose: true }).find(move => move.san === san));
   assert.match(after('Qf7'), /逼和.*平手/);
   assert.match(after('Qg5'), /還沒達成任務/);
+});
+
+test('三題做完會說學到什麼，也照實說有幾題是自己想出來的', () => {
+  const done = (...own) => own.map((value) => ({ own: value }));
+  for (const name of Object.keys(sets)) for (const tasks of [done(true, true, true), done(true, false, true), done(false, false, false)]) {
+    assert.ok(wrapUp(name, tasks).startsWith(sets[name].learned));
+  }
+  assert.match(wrapUp('rescue', done(true, true, true)), /走開、擋住、吃掉.*三題都是你自己想出來的/);
+  assert.match(wrapUp('mates', done(true, false, true)), /有 2 題是你自己想出來的/);
+  assert.match(wrapUp('mates', done(false, false, false)), /看過提示也算練習/);
 });
