@@ -6,7 +6,7 @@ import {standing,scoreText,scorePage} from '../arena/score.js';
 test('the score is the material left on the board, seen from the player',()=>{
   const start=new Chess();
   assert.deepEqual(standing(start,'w'),{mine:39,theirs:39,lead:0,extra:{mine:[],theirs:[]}});
-  assert.equal(scoreText(0),'平手');
+  assert.equal(scoreText(0),'同分');
   // White has won a knight for two pawns.
   const game=new Chess('r1bqkbnr/pppppppp/8/8/8/8/PPPP1P1P/RNBQKBNR w KQkq - 0 1');
   const white=standing(game,'w'),black=standing(game,'b');

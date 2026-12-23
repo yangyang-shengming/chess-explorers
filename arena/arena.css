@@ -90,7 +90,7 @@ body:not([data-mode=lobby]) #world:after{background:linear-gradient(90deg,#05112
 .playing-field{width:var(--size);min-width:0}
 .frame{width:100%;aspect-ratio:1;position:relative;background:#122238;border:2px solid #f1d399;padding:clamp(4px,.6vw,11px);box-shadow:inset 0 0 0 2px #070f20,0 0 0 2px #091023,0 8px 28px #01061788;border-radius:10px}
 .board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;height:100%;position:relative;border-radius:3px;overflow:hidden;isolation:isolate;outline:1px solid #d5aa6e;container-type:inline-size;user-select:none;-webkit-user-select:none}
-.square{display:grid;place-items:center;position:relative;touch-action:none;transition:none;min-width:0;min-height:0;font:700 2.05cqw/1 Arial,sans-serif;--text:#49605f;--bg:#f8edd3;background:var(--bg);color:var(--text);border-radius:0}
+.square{display:grid;place-items:center;position:relative;touch-action:none;transition:none;min-width:0;min-height:0;font:700 max(2.05cqw,11px)/1 Arial,sans-serif;--text:#49605f;--bg:#f8edd3;background:var(--bg);color:var(--text);border-radius:0}
 .square.dark{--bg:#719594;--text:#fff2ce}
 .square.last{background:linear-gradient(#fdd03c80,#fdd03c80),var(--bg)}
 .square.chosen{background:#f1bf64;box-shadow:inset 0 0 0 .55cqw #fdfff9}
@@ -102,6 +102,7 @@ body:not([data-mode=lobby]) #world:after{background:linear-gradient(90deg,#05112
 .ghost{transform:translate(-50%,-50%);position:fixed;pointer-events:none;z-index:10;filter:drop-shadow(0 4px 6px #091129aa)}
 .square.target:after,.square.capture:after{content:"";position:absolute;inset:33%;background:#104a40ac;border-radius:50%}
 .square.capture:after{inset:2%;background:transparent;border:.78cqw solid #c34327d9}
+.square.goal-square:before{content:"";position:absolute;inset:7%;border:.7cqw dashed #d9860f;border-radius:18%;pointer-events:none}
 .square.over,.square:focus-visible{outline:.5cqw solid #fff38d;outline-offset:-.5cqw}
 @media(hover:hover){button.square:hover{box-shadow:inset 0 0 0 .42cqw #fff6c3}}
 .advice{position:absolute;inset:0;pointer-events:none;z-index:6;filter:drop-shadow(0 1px 3px #01131a77)}
@@ -164,6 +165,7 @@ details{margin-top:1em;color:#c9def9;font-size:.92em}
 details summary{cursor:pointer;color:var(--gold)}
 .hint{padding:14px;border-radius:10px;background:#25456966}
 .hint strong{color:var(--gold)}
+.hint .btn{margin:8px 0 0}
 .entry{gap:12px;padding:12px 0;border-bottom:1px solid #abbce22b;flex-wrap:wrap}
 .entry .portrait{width:46px;height:46px}
 .entry small{display:block;color:#cfdbf3;margin-top:.32em}

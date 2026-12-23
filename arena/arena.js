@@ -17,7 +17,7 @@ import {dawn,entrance,acknowledge,legend,epilogue,runOpening,examplePage,demonst
 import {flatArt} from './figures.js';
 import {awakenedKing,bossWin,bossBar,updateBossBar,phasePicker,reveal} from './boss.js?v=5';
 import {previewStorage,previewPage,finalMove} from './preview.js?v=2';
-import {standing,scoreText,scorePage} from './score.js?v=2';
+import {standing,scoreText,scorePage} from './score.js?v=night-1';
 import {encode,decode} from './passport.js?v=2';
 
 const $=s=>document.querySelector(s);
@@ -311,6 +311,8 @@ function render(motion,focus){
   const last=records.at(-1).move;
   if(level===10)updateBossBar($('.boss-bar'),duel);
   const done=view.draw(game,orientation(),{last,selected,interactive:!end,focus,motion});
+  // Light up the four centre squares that the first mission asks for.
+  if(level===1&&!trial&&!end&&!earned(1,tally))for(const sq of ['d4','e4','d5','e5'])$('#grid [data-square='+sq+']')?.classList.add('goal-square');
   const checked=game.isCheck() && !end;
   $('#turn').textContent=turnText();
   $('#turn').className=checked?'alarm':'';
@@ -527,7 +529,7 @@ function finish({won,sealed,magic}={}){
    ${duel.awakened&&end.result!=='win'?'<p>主線已通關，隨時能回第 10 級再戰。</p>':''}
    ${sealNote(sealed)}
    ${trainingOffer(tally.count)}
-   ${magic?'<p class="hint">魔法棋盤打開了！下一局起，棋子會用 3D 動畫登場，隨時能按「2D」切回來。</p>':''}
+   ${magic?'<p class="hint">魔法棋盤打開了！下一局起，棋子會用 3D 動畫登場。<button data-view="2d" class="btn">先留在 2D</button></p>':''}
    ${won?`<div class="joined">${portrait(level)}<strong>${companionName(level)} · 鐘聲 ${party.count} / 10</strong><p>「${levelOf(level).oath}」</p>
     ${party.active===level?'<strong class="invited">已加入隊伍，下一局見！</strong>':`<button data-ally="${level}" class="btn gold">${icon('party')}帶我同行</button>`}</div>`:''}
    ${end.result==='win'&&duel.practiceFrom==null&&!duel.awakened?nextStory():''}
@@ -583,7 +585,7 @@ function renderReview(motion){
   <p>${note.comment}</p>
   ${note.best?`<button class="suggest" data-do="advice" aria-pressed="${!!planned}">
     ${icon(planned?'undo':'sparkle')}<span>${planned?'看實際走法':note.actual===note.best?'看最佳路線':'建議走法'} <b>${planned?note.actual:note.best}</b></span>${icon('right')}</button>`:''}`;
-  $('#phase').textContent=(planned?'建議 · '+note.best:'實際走法')+'　·　你'+scoreText(standing(position,player).lead);
+  $('#phase').textContent=(planned?'建議 · '+note.best:'實際走法')+'　·　子力'+scoreText(standing(position,player).lead);
   if(!trial)$('#practice').hidden=who!=='你';
   const strip=$('#review-list');
   strip.querySelector('.active')?.classList.remove('active');
@@ -996,6 +998,8 @@ document.addEventListener('click',event=>{
   if(trial&&!d.square&&!d.ply&&!['music','review','endTrial','firstDuel','advice','prev','next','score','dismiss'].includes(d.do))return;
   if(d.view){
     view.switchTo(d.view==='3d');
+    const note=btn.closest('.hint');
+    if(note)note.textContent='好，下一局還是 2D。想看魔法動畫，按棋盤旁的「3D」就行。';
   }else if(d.drill){
     drill(d.drill);
   }else if(d.ally){

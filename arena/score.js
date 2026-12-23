@@ -24,7 +24,8 @@ export function standing(game,player){
   return {mine:total[player],theirs:total[other],lead:total[player]-total[other],extra};
 }
 
-export const scoreText=lead=>lead>0?'領先 '+lead+' 分':lead<0?'落後 '+(-lead)+' 分':'平手';
+// 「平手」留給和局。棋子分數一樣時說「同分」。
+export const scoreText=lead=>lead>0?'領先 '+lead+' 分':lead<0?'落後 '+(-lead)+' 分':'同分';
 
 const figure=(color,type)=>`<img alt="${names[type]}" src="${flatArt(color,type)}">`;
 export function scorePage({mine,theirs,lead,extra},player,opponent){
