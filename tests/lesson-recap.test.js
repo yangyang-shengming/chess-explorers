@@ -5,6 +5,7 @@ import { recaps } from '../lesson-recap.js';
 import { lessons } from '../course.js';
 import { levels } from '../arena/levels.js';
 import { firstTime } from '../teacher/first-time.js';
+import { lessonCodes } from '../teacher/lesson-codes.js';
 
 test('每堂過關都有給孩子和家人的收尾，關卡與老師的小抄一致', () => {
   assert.deepEqual(Object.keys(recaps).map(Number), lessons.map(({ number }) => number));
@@ -23,5 +24,13 @@ test('收尾面板需要的欄位都在題目頁', () => {
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   for (const id of ['lesson-recap', 'recap-title', 'recap-play', 'recap-question', 'recap-answer', 'recap-focus', 'recap-ask']) {
     assert.ok(page.includes(`id="${id}"`), id);
+  }
+});
+
+test('聯絡簿小卡的 QR code 對應八堂的正式題目網址', () => {
+  assert.deepEqual(Object.keys(lessonCodes).map(Number), lessons.map(({ number }) => number));
+  for (const [number, { url, size, path }] of Object.entries(lessonCodes)) {
+    assert.equal(url, `https://yangyang-shengming.github.io/chess-explorers/#lesson-${number}`);
+    assert.ok(size >= 21 && path.startsWith('M'), number);
   }
 });

@@ -335,7 +335,8 @@ function firstTimeSheet(number) {
     <div class="first-pair">
       <section class="first-say"><h3>開場，照著唸就好</h3><p>${text(guide.open[0])}</p><small>等孩子回答</small><p>${text(guide.open[1])}</p></section>
       <section><h3>這句最容易講錯</h3><p><s>${text(guide.slip[0])}</s></p><p>${text(guide.slip[1])}</p>
-        <h3>回家玩什麼</h3><p>${text(guide.home.text)}</p><a class="button button-outline" href="${guide.home.href}" target="_blank" rel="noopener">${text(guide.home.label)}</a></section>
+        <h3>回家玩什麼</h3><p>${text(guide.home.text)}</p><a class="button button-outline" href="${guide.home.href}" target="_blank" rel="noopener">${text(guide.home.label)}</a>
+        <a class="button button-outline" href="./take-home.html#lesson-${number}">印聯絡簿小卡</a></section>
     </div>
     <h3>孩子很可能會問</h3>
     <dl class="first-ask">${guide.ask.map(([question, answer]) => `<div><dt>${text(question)}</dt><dd>${text(answer)}</dd></div>`).join('')}</dl>

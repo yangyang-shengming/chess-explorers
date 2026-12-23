@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7f4">
+  <meta name="description" content="一張 A4 剪成八張，貼進孩子的聯絡簿。家長看得到今天學了什麼、回家可以問什麼，掃碼就能一起玩本堂題目。">
+  <title>聯絡簿小卡｜棋盤探險隊教師備課站</title>
+  <link rel="stylesheet" href="./teacher.css?v=first-1">
+  <style>
+    .th-lead { margin-top: 6px; color: var(--muted); }
+    .th-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 16px 2px 12px; }
+    .th-tabs a { flex: none; display: grid; place-items: center; min-width: 46px; height: 46px; border: 1px solid #a6bfb0; border-radius: 10px; background: var(--paper); color: inherit; font-weight: 750; text-decoration: none; }
+    .th-tabs a[aria-current] { background: var(--green); color: #fff; }
+    .th-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; margin: 6px 0 20px; }
+    .th-tools label { display: grid; gap: 3px; font-weight: 700; }
+    .th-tools input { min-height: 46px; padding: 8px 12px; border: 1px solid #a6bfb0; border-radius: 8px; background: #fff; color: inherit; font: inherit; font-weight: 400; }
+    .th-sheet { display: grid; grid-template-columns: repeat(2, 95mm); width: max-content; max-width: 100%; overflow-x: auto; background: #fff; color: #111; border: 1px solid var(--line); }
+    .th-card { width: 95mm; height: 68mm; padding: 4.5mm 5mm 3.5mm; border: 1px dashed #9aa89f; display: grid; grid-template-columns: 1fr 21mm; grid-template-rows: auto auto 1fr auto; column-gap: 4mm; font-size: 8.8pt; line-height: 1.45; overflow: hidden; }
+    .th-card small { grid-column: 1 / 3; display: flex; justify-content: space-between; font-size: 7.6pt; color: #444; }
+    .th-card h2 { grid-column: 1 / 3; font-size: 14pt; line-height: 1.3; margin-bottom: 1mm; color: #111; }
+    .th-card dl, .th-card dd { margin: 0; } .th-card dt { font-weight: 700; font-size: 8pt; color: #164f3e; } .th-card dd { margin-bottom: 1.2mm; }
+    .th-code { text-align: center; font-size: 7.2pt; line-height: 1.35; } .th-code svg { display: block; width: 21mm; height: 21mm; margin-bottom: .8mm; }
+    .th-note { grid-column: 1 / 3; border-top: 1px solid #bbb; padding-top: 1mm; font-size: 8pt; height: 12mm; }
+    @media screen and (max-width: 760px) { .th-sheet { grid-template-columns: 95mm; border: 0; } .th-card:nth-child(n + 2) { display: none; } }
+    @media print {
+      @page { size: A4 portrait; margin: 12mm 10mm; }
+      html, body { background: #fff; } .top, .footer, .skip, #content > :not(.th-sheet) { display: none !important; }
+      .frame { width: auto; max-width: none; margin: 0; padding: 0; } .th-sheet { border: 0; overflow: visible; }
+      .th-card, .th-card:nth-child(n + 2) { display: grid; break-inside: avoid; }
+    }
+  </style>
+  <script type="module" src="./take-home.js?v=1"></script>
+</head>
+<body>
+  <a class="skip" href="#content">跳至內容</a>
+  <header class="top"><div class="frame top-inner">
+    <a class="wordmark" href="./#home"><span class="brand-icon" aria-hidden="true"><img src="../assets/pieces/wn.png?v=3" alt=""></span><span><strong>棋盤探險隊</strong><small>← 回入口</small></span></a>
+    <nav aria-label="教師備課站"><a href="./#live" class="prep-live">一鍵上課</a><a href="./#overview">備課總覽</a><a href="./#materials">共用教材</a></nav>
+  </div></header>
+  <main class="frame" id="content" tabindex="-1">
+    <h1>聯絡簿小卡</h1>
+    <p class="th-lead">印一張 A4，沿虛線剪成八張，貼進孩子的聯絡簿。空白處留給你寫一句今天看到的好棋。</p>
+    <nav class="th-tabs" id="tabs" aria-label="選一堂課"></nav>
+    <form class="th-tools" id="tools"><label>上課日期<input type="date" id="date"></label><label>班級或老師<input type="text" id="group" maxlength="16" placeholder="可以不填"></label><button type="submit" class="button">列印八張</button></form>
+    <section class="th-sheet" id="sheet" aria-label="小卡預覽"></section>
+    <noscript>請開啟 JavaScript，以產生小卡。</noscript>
+  </main>
+  <footer class="frame footer"><span>棋盤探險隊　教師備課站</span><a href="../">學生闖關</a></footer>
+</body>
+</html>
