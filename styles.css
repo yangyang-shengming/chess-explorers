@@ -178,6 +178,11 @@ h1 { font-size: clamp(1.35rem, 2.9vw, 2rem); letter-spacing: 0.045em; }
 .puzzle-choice:hover:not([aria-current="true"]) { background: #335270; }
 .puzzle-done { font-size: .88rem; }
 .mission h3 { font-size: clamp(1.58rem, 3vw, 2.18rem); line-height: 1.22; letter-spacing: .02em; text-wrap: balance; }
+.puzzle-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.read-aloud { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 13px; border: 1px solid #6f93b6; border-radius: 999px; background: #1b3854; color: #e7f0fb; font: inherit; font-size: .92rem; cursor: pointer; }
+.read-aloud[hidden] { display: none; }
+.read-aloud svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.read-aloud:hover, .read-aloud[data-reading] { border-color: #f0c85c; color: #ffe39a; }
 .objective { margin-top: 10px; font-size: 1.05rem; line-height: 1.6; color: #e7f0fb; text-wrap: pretty; }
 
 .board-panel { grid-area: board; border-radius: 22px; padding: 23px 24px 12px 9px; }

@@ -62,7 +62,10 @@
         <div class="game" id="game" data-lesson="1">
           <section class="mission" aria-labelledby="puzzle-title">
             <div class="puzzles" id="puzzles" role="group" aria-label="選擇題號"></div>
-            <h3 id="puzzle-title" tabindex="-1"></h3>
+            <div class="puzzle-head">
+              <h3 id="puzzle-title" tabindex="-1"></h3>
+              <button class="read-aloud" id="read-aloud" type="button" aria-label="唸給我聽" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg><span>唸給我聽</span></button>
+            </div>
             <p id="objective" class="objective"></p>
             <section id="match-recovery" class="match-recovery" aria-labelledby="match-recovery-title" hidden>
               <h4 id="match-recovery-title" tabindex="-1">要接續上一局嗎？</h4>

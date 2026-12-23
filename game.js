@@ -5,6 +5,7 @@ import { playerKey, playerName } from './elo.js?v=night-1';
 import { readGameLog, specialMove } from './game-log.js?v=night-1';
 import { newestMatchDraft, readMatchDrafts, removeMatchDraft, saveMatchDraft } from './match-draft.js?v=night-1';
 import { bindMoveAnalysis } from './review-ui.js?v=review-2';
+import { bindReadAloud, spokenText } from './read-aloud.js?v=night-1';
 import { recaps } from './lesson-recap.js?v=night-1';
 import { pieceArt } from './piece-art.js?v=pieces-4';
 import { markTargets, matchOutcome, movesTo, startPuzzle, tryMove } from './rules.js?v=night-1';
@@ -243,11 +244,19 @@ function renderProgress() {
 }
 
 function report(kind, heading, message) {
+  hush();
   byId('feedback').dataset.state = kind;
   byId('feedback-title').textContent = heading;
   byId('feedback-text').textContent = message;
   if (kind !== 'ready' && !exercise.match) requestAnimationFrame(keepAnswerInView);
 }
+
+// 還沒作答時唸題目，作答後唸回饋。
+const hush = bindReadAloud(byId('read-aloud'), () => {
+  const { state: kind } = byId('feedback').dataset;
+  const read = (id) => byId(id).textContent;
+  return kind === 'ready' ? spokenText(read('puzzle-title'), read('objective')) : spokenText(read('feedback-title'), read('feedback-text'));
+});
 
 // 手機一次放不下整頁：開題時從題號開始看，答題後讓棋盤和回饋一起留在畫面裡。
 const phone = window.matchMedia('(max-width: 680px)');
@@ -370,6 +379,7 @@ function setPlayNavigation(active) {
 
 function openExercise(id, { focusTitle = false, reset = false, keepHash = false } = {}) {
   const previousLesson = lesson;
+  hush();
   exercise = exerciseById.get(id);
   lesson = lessonByExercise.get(id);
   state = (exercise.match && matchSession && !reset) ? matchSession : makeSession(exercise);
