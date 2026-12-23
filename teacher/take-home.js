@@ -19,8 +19,8 @@ function show(moved) {
     <h2>${text(lesson.title)}</h2>
     <dl><dt>今天學了</dt><dd>${text(parent[0].replace('這堂的重點是', ''))}</dd>
       <dt>回家問問孩子</dt><dd>${text(parent[1])}</dd><dt>讓孩子考考你</dt><dd>${text(dare[0])}</dd></dl>
-    <div class="th-code"><svg viewBox="-2 -2 ${code.size + 4} ${code.size + 4}" role="img" aria-label="本堂題目 QR code"><path fill="#000" d="${code.path}"/></svg>掃碼玩<br>本堂題目</div>
-    <p class="th-note">老師想說：</p></article>`.repeat(8);
+    <div class="th-code"><svg viewBox="-2 -2 ${code.size + 4} ${code.size + 4}" role="img" aria-label="本堂題目 QR code"><path fill="#000" d="${code.path}"/></svg>沒有棋盤<br>也能掃碼玩</div>
+    <p class="th-ans">答案　問孩子：${text(parent[2])}<br>考考你：${text(dare[1])}</p><p class="th-note">老師想說：</p></article>`.repeat(8);
   document.title = `聯絡簿小卡｜第 ${lesson.number} 堂 ${lesson.title}`;
   if (moved) $('#tabs [aria-current]').focus({ preventScroll: true });
 }

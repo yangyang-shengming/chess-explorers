@@ -10,7 +10,8 @@ import { lessonCodes } from '../teacher/lesson-codes.js';
 test('每堂過關都有給孩子和家人的收尾，關卡與老師的小抄一致', () => {
   assert.deepEqual(Object.keys(recaps).map(Number), lessons.map(({ number }) => number));
   for (const [number, { title, dare, parent, play }] of Object.entries(recaps)) {
-    assert.ok(title && dare.length === 2 && parent.length === 2, number);
+    assert.ok(title && dare.length === 2 && parent.length === 3, number);
+    assert.ok(parent[2].length <= 30 && dare[1].length <= 30, `第 ${number} 堂的答案在小卡上各佔一行`);
     const teacher = firstTime[number].home.href;
     if (!play) assert.match(teacher, /^\.\.\/#/, number);
     else {

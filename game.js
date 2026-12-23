@@ -343,7 +343,7 @@ function renderRecap() {
   byId('recap-answer').open = false;
   byId('recap-answer').querySelector('p').textContent = dare[1];
   byId('recap-focus').textContent = parent[0];
-  byId('recap-ask').textContent = `可以這樣問：「${parent[1]}」`;
+  byId('recap-ask').textContent = `可以這樣問：「${parent[1]}」參考答案：${parent[2]}`;
   byId('recap-play').hidden = !play;
   if (play) {
     byId('recap-play').querySelector('p').textContent = play.text;
