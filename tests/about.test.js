@@ -4,7 +4,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { course } from '../teacher/course-data.js';
 import { firstTime } from '../teacher/first-time.js?v=night-1';
 import { lessonTiming } from '../teacher/timing.js?v=night-1';
-import { lessonCards, miniBoard, timeRows } from '../teacher/about.js?v=night-1';
+import { lessonCards, miniBoard, recordHead, timeRows } from '../teacher/about.js?v=night-1';
+import { checks } from '../teacher/record.js?v=night-1';
 
 const page = readFileSync(new URL('../teacher/about.html', import.meta.url), 'utf8');
 
@@ -31,4 +32,9 @@ test('課程介紹用到的圖片和頁面都在', () => {
   const local = [...page.matchAll(/(?:src|href)="(\.{1,2}\/[^"#?]*)/g)].map(([, path]) => path);
   assert.ok(local.length > 10);
   for (const path of local) assert.ok(existsSync(new URL(path, new URL('../teacher/about.html', import.meta.url))), path);
+});
+
+test('學習紀錄的示範表寫明是示範，能力跟真的紀錄表相同', () => {
+  assert.match(page, /<caption>示範，不是真實班級<\/caption>/);
+  for (const no of [1, 2, 3]) assert.ok(recordHead.includes(`>${checks[no]}<`));
 });

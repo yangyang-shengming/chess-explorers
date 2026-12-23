@@ -139,3 +139,8 @@ test('下課寫給自己的一句話，下次開同一堂課看得到', () => {
   assert.match(lobby(plan,null,'','先跳<b>兩次'),/上次你寫下<\/b>先跳&lt;b&gt;兩次/);
   assert.doesNotMatch(lobby(plan,null,'','  '),/上次你寫下/);
 });
+
+test('開課畫面說清楚這一頁投影給全班，還是老師自己看', () => {
+  assert.match(lobby(livePlan('#live/2')), /<b>這一頁投影給全班看。<\/b>/);
+  assert.match(lobby(livePlan('#live/2/board')), /<b>這一頁給老師自己看。<\/b>/);
+});

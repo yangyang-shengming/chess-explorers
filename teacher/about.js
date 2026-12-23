@@ -3,6 +3,7 @@ import { course } from './course-data.js';
 import { plans } from './plans.js?v=night-1';
 import { firstTime } from './first-time.js?v=night-1';
 import { lessonTiming } from './timing.js?v=night-1';
+import { checks } from './record.js?v=night-1';
 import { pieceArt } from '../piece-art.js?v=pieces-4';
 
 export function miniBoard({ fen, from, to, move, dots, line, hits, squares, title }) {
@@ -32,7 +33,11 @@ export function timeRows(parts, grade = 'middle') {
   }).join('');
 }
 
+// 示範表用前三堂要看的那件事，和全班學習紀錄同一份。
+export const recordHead = `<tr><td></td>${[1, 2, 3].map(no => `<th scope="col">${checks[no]}</th>`).join('')}</tr>`;
+
 if (typeof document !== 'undefined') {
+  document.querySelector('#record').innerHTML = recordHead;
   document.querySelector('#lessons').innerHTML = lessonCards;
   document.querySelector('#time').innerHTML = timeRows(lessonTiming[1].core);
 }

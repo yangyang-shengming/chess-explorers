@@ -87,7 +87,7 @@ export function lobby(state, saved, finished = '', note = '') {
         <p>${plans[lesson.number].goal}</p>
         ${note.trim() && !finished ? `<p class="lc-last"><b>上次你寫下</b>${safe(note.trim())}</p>` : ''}
         ${switcher(track)}
-        <p class="lc-advice">${track==='screen' ? '全班一起看大字提問，直接在棋盤上試走。' : '老師看口令，學生用實體棋。先印帶課單，沒網路也能教。'}</p>
+        <p class="lc-advice">${track==='screen' ? '<b>這一頁投影給全班看。</b>老師要唸的話，印帶課單放在手邊，或用手機開「只有黑板」。' : '<b>這一頁給老師自己看。</b>學生用實體棋。先印帶課單，沒網路也能教。'}</p>
         <p class="lc-bring"><b>先準備</b>${bring(lesson)}。卡片和標記片<a href="./props.html">在這裡印</a></p>
         <div class="lc-conditions">
           ${field('duration','課長',options.duration,[{id:60,label:'60 分鐘'},{id:90,label:'90 分鐘'}])}
