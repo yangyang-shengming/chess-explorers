@@ -92,3 +92,14 @@ test('「先考考自己」只在螢幕上蓋住答案，列印時答案一定�
   // 三個常見問題和「容易講錯」的那句，都有答案和「看答案」按鈕。
   assert.equal(code.match(/class="first-answer">[^`]*?\$\{peek\}/g).length, 2);
 });
+
+test('小抄可以單獨印：按鈕、只印小抄的狀態和用完還原都在，窄版排版不影響紙本', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const at = (name) => readFile(new URL('../teacher/' + name, import.meta.url), 'utf8');
+  const [script, style] = [await at('teacher.js'), await at('teacher.css')];
+  assert.match(script, /data-print-first>小抄印成一張 A4/);
+  assert.match(script, /classList\.add\('print-first'\)/);
+  assert.match(script, /'afterprint', \(\) => document\.body\.classList\.remove\('print-first'\)/);
+  assert.match(style, /body\.print-first \.lesson-page > :not\(\.lesson-heading, \.first-time\)/);
+  assert.match(style, /@media screen and \(max-width: 720px\) \{\s*\.first-know/);
+});

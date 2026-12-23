@@ -387,16 +387,15 @@ progress.demo-progress { width: min(250px, 100%); }
 .first-pair > .first-say { background: #fdf4dc; border-color: #ead7a4; }
 .first-say p { font-size: 1.1rem; } .first-say .first-when { margin: 0 0 6px; } .first-say small { display: block; margin: 8px 0 4px; color: #7a5510; font-weight: 700; }
 .first-ask { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 24px; margin: 6px 0 0; }
-.first-more { margin-top: 14px; } .first-more a { font-weight: 750; }
+.first-more { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; } .first-more .button { margin-left: 14px; } .first-more a { font-weight: 750; }
 .first-ask dt { font-weight: 750; } .first-ask dd { margin: 2px 0 0; color: var(--muted); line-height: 1.65; }
 .first-quiz-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-bottom: 8px; } .first-quiz-head h3 { margin: 0; } .first-quiz-head p { flex-basis: 100%; color: var(--muted); }
 .first-quiz-head p, .first-peek { display: none; } .first-answer:focus { outline: none; }
 @media screen { .quiz .first-answer:not(.seen) { display: none; } .quiz .first-answer:not(.seen) + .first-peek { display: inline-flex; } .quiz .first-quiz-head p { display: block; } }
-@media print { .first-quiz-head .button, .first-tell, .first-more { display: none; } }
 .first-tell { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
 .first-tell textarea { display: block; width: 100%; min-height: 12em; margin: 10px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: inherit; font: inherit; line-height: 1.7; resize: vertical; field-sizing: content; }
 .first-tell div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; } .first-tell span { color: var(--green); font-weight: 700; }
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   .first-know, .first-pair, .first-ask { grid-template-columns: minmax(0, 1fr); }
   .first-know li { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 12px; align-items: start; }
   .first-know strong { margin-top: 0; }
@@ -404,3 +403,18 @@ progress.demo-progress { width: min(250px, 100%); }
   .first-ranks i, .first-files i { font-size: .62rem; }
 }
 @media (min-width: 761px) { .resource-grid:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* 備課包列印：第一張是小抄，其他只印打開的段落。按「小抄印成一張 A4」就只有第一張。 */
+@media print {
+  @page { size: A4; margin: 10mm 12mm; }
+  body:has(.lesson-page) { background: #fff; font-size: 9.6pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body:has(.lesson-page) :is(.top, .footer, .skip), .lesson-page :is(.breadcrumb, .button, .button-row, .pager, .lesson-heading figure, .first-tell, .first-more, .first-time > summary),
+  .lesson-page > details:not([open]), body.print-first .lesson-page > :not(.lesson-heading, .first-time) { display: none !important; }
+  body:has(.lesson-page) .frame { width: auto; max-width: none; margin: 0; padding: 0; }
+  .lesson-page .lesson-heading { display: block; margin: 0 0 2mm; padding: 0; border: 0; background: none; } .lesson-heading h1 { font-size: 18pt; line-height: 1.3; margin: 0; } .lesson-heading p { margin: 0; max-width: none; }
+  .lesson-page .panel { margin: 0 0 4mm; padding: 0; border: 0; box-shadow: none; background: none; }
+  .lesson-page:has(.first-time ~ :is(section, details[open])) .first-time { break-after: page; } body.print-first .lesson-page .first-time { break-after: auto; }
+  .first-line { font-size: 12.5pt; padding: 2mm 4mm; margin: 0; } .first-know { gap: 5mm; margin: 3mm 0 0; } .first-know strong { margin-top: 1mm; }
+  .first-board { max-width: 47mm; } .first-read { margin-top: 2mm; padding: 1.4mm 3mm; }
+  .first-pair { gap: 4mm; margin: 3mm 0; } .first-pair > section { padding: 2.5mm 4mm; break-inside: avoid; } .first-say p { font-size: 10.4pt; } .first-pair p, .first-ask dd { line-height: 1.5; }
+  .first-pair p + h3 { margin-top: 2mm; } .lesson-page h3 { font-size: 11pt; margin: 0 0 1mm; } .first-print li { padding: 1mm 0; line-height: 1.45; } .first-print li a { font-size: 10.4pt; } .first-ask { gap: 2mm 5mm; margin-top: 1mm; }
+}
