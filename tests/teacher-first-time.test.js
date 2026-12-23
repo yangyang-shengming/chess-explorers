@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Chess } from '../vendor/chess.js';
+import { course } from '../teacher/course-data.js';
+import { firstTime } from '../teacher/first-time.js';
+import { levels } from '../arena/levels.js';
+
+const list = (squares) => squares.split(' ').sort();
+const withTurn = (fen, color) => new Chess(fen.replace(/ [wb] /, ' ' + color + ' '));
+
+test('八堂課都有完整的第一次教小抄，回家練習連到真的題目或關卡', () => {
+  assert.deepEqual(Object.keys(firstTime).map(Number), course.lessons.map(({ number }) => number));
+  const exercises = new Set(course.exercises.map(({ id }) => id));
+  for (const [number, guide] of Object.entries(firstTime)) {
+    assert.equal(guide.know.length, 3, number);
+    assert.equal(guide.ask.length, 3, number);
+    assert.equal(guide.open.length, 2, number);
+    assert.equal(guide.slip.length, 2, number);
+    const [, exercise] = guide.home.href.match(/^\.\.\/#(\w+)$/) ?? [];
+    const [, level] = guide.home.href.match(/^\.\.\/arena\/\?level=(\d+)$/) ?? [];
+    assert.ok(exercises.has(exercise) || levels.some(({ id }) => id === Number(level)) || guide.home.href === '../arena/', guide.home.href);
+    if (exercise) assert.ok(course.lessons[number - 1].exercises.includes(exercise), number);
+  }
+});
+
+test('小抄上的每個棋盤都符合棋規', () => {
+  for (const [number, { know }] of Object.entries(firstTime)) {
+    for (const board of know) {
+      const name = number + ' ' + board.title;
+      const position = new Chess(board.fen);
+      // A side that has just moved can't still be standing in check.
+      const waiting = position.turn() === 'w' ? 'b' : 'w';
+      const king = position.findPiece({ type: 'k', color: waiting })[0];
+      assert.equal(position.isAttacked(king, position.turn()), false, name);
+      if (board.move) {
+        const [from, to] = board.move;
+        assert.ok(position.moves({ square: from, verbose: true }).some((move) => move.to === to), name);
+      }
+      if (!board.from) continue;
+      const piece = position.get(board.from);
+      if (board.dots) {
+        const reach = withTurn(board.fen, piece.color).moves({ square: board.from, verbose: true }).map(({ to }) => to);
+        assert.deepEqual(list(board.dots), [...new Set(reach)].sort(), name);
+      }
+      for (const square of [board.to, ...(board.line ?? board.hits ?? '').split(' ')].filter(Boolean)) {
+        assert.ok(position.attackers(square, piece.color).includes(board.from), name + ' ' + square);
+      }
+      for (const square of (board.hits ?? '').split(' ').filter(Boolean)) {
+        assert.notEqual(position.get(square).color, piece.color, name + ' ' + square);
+      }
+    }
+  }
+});
+
+test('將死、逼和與馬叉的說明和盤面相同', () => {
+  const after = ({ fen, move }) => { const game = new Chess(fen); game.move({ from: move[0], to: move[1], promotion: 'q' }); return game; };
+  assert.ok(new Chess(firstTime[4].know[0].fen).isCheckmate());
+  assert.ok(new Chess(firstTime[4].know[1].fen).isStalemate());
+  assert.ok(new Chess(firstTime[3].know[0].fen).isCheck());
+  assert.ok(new Chess(firstTime[3].know[2].fen).isCheck());
+  assert.ok(new Chess(firstTime[6].know[1].fen).isCheck());
+  const ending = firstTime[7].know[2];
+  assert.ok(after(ending).isCheckmate());
+  assert.ok(after({ ...ending, move: ['f5', 'f7'] }).isStalemate());
+  assert.equal(after(firstTime[7].know[1]).fen().split(' ')[0], ending.fen.split(' ')[0]);
+});

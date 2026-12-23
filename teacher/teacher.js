@@ -10,7 +10,8 @@ import { renderHistoryLibrary, startHistoryLibrary } from './history-library.js?
 import { renderStoryVisual, activateStoryVisual } from '../story-visuals.js?v=pieces-4';
 import { renderOpening, activateOpening } from './opening.js?v=live-1';
 import { pieceArt } from '../piece-art.js?v=pieces-4';
-import { showPortal } from './portal.js?v=live-1';
+import { firstTime } from './first-time.js?v=1';
+import { showPortal } from './portal.js?v=first-1';
 
 const publicSite = new URL('../', import.meta.url).href;
 const prepKey = 'chess-explorers:teacher-prep:v1';
@@ -317,6 +318,30 @@ function controlDemo(control) {
   }, 2600);
 }
 
+function firstTimeBoard({ fen, from, to, move, dots, line, hits, squares }) {
+  const kind = ['dots', 'line', 'hits', 'squares'][[dots, line, hits, squares].findIndex(Boolean)] ?? 'move';
+  return `<div class="first-board show-${kind}">${diagram({ fen, focus: from, from: move?.[0], to: move?.[1] ?? to,
+    marks: (dots ?? line ?? hits ?? squares ?? '').split(' ') })}
+    <div class="first-ranks" aria-hidden="true">${[...'87654321'].map((rank) => `<i>${rank}</i>`).join('')}</div>
+    <div class="first-files" aria-hidden="true">${[...files].map((file) => `<i>${file}</i>`).join('')}</div></div>`;
+}
+
+function firstTimeSheet(number) {
+  const guide = firstTime[number];
+  return `<details class="panel page-section first-time" id="first-time" tabindex="-1" open>
+    <summary>第一次教這堂？先看這裡</summary>
+    <p class="first-line">${text(guide.line)}</p>
+    <ol class="first-know">${guide.know.map((item) => `<li>${firstTimeBoard(item)}<div><strong>${text(item.title)}</strong><p>${text(item.text)}</p></div></li>`).join('')}</ol>
+    <div class="first-pair">
+      <section class="first-say"><h3>開場，照著唸就好</h3><p>${text(guide.open[0])}</p><small>等孩子回答</small><p>${text(guide.open[1])}</p></section>
+      <section><h3>這句最容易講錯</h3><p><s>${text(guide.slip[0])}</s></p><p>${text(guide.slip[1])}</p>
+        <h3>回家玩什麼</h3><p>${text(guide.home.text)}</p><a class="button button-outline" href="${guide.home.href}" target="_blank" rel="noopener">${text(guide.home.label)}</a></section>
+    </div>
+    <h3>孩子很可能會問</h3>
+    <dl class="first-ask">${guide.ask.map(([question, answer]) => `<div><dt>${text(question)}</dt><dd>${text(answer)}</dd></div>`).join('')}</dl>
+  </details>`;
+}
+
 function renderLesson(lesson) {
   const { number, title, exercises: ids } = lesson;
   const plan = plans[number];
@@ -340,6 +365,7 @@ function renderLesson(lesson) {
         </div>
         <figure>${diagram(exercises.get(plan.demo))}</figure>
       </header>
+      ${firstTimeSheet(number)}
       ${number === 1 ? renderOpening(diagram) : ''}
       ${planner(number)}
       <details class="panel page-section prep-disclosure" id="demo-visual" tabindex="-1">

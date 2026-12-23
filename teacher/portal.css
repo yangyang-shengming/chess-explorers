@@ -52,7 +52,7 @@
 .gate-label svg {width:26px;height:26px}
 .gate-card:hover,.gate-card:focus-visible {transform:translateY(-5px);border-color:var(--gold)}
 .gate-card:hover .gate-art::before {transform:scale(1.06)}
-.gate-links {margin-top:clamp(18px,4vh,54px);border:1px solid #bcd6ff38;border-radius:17px;background:#0a1934b8;backdrop-filter:blur(12px);gap:0}
+.gate-links {margin-top:clamp(18px,4vh,54px);border:1px solid #bcd6ff38;border-radius:17px;background:#0a1934b8;backdrop-filter:blur(12px);gap:0;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 .gate-links a {display:flex;gap:clamp(10px,1.3vw,20px);align-items:center;padding:clamp(15px,2.45vh,25px) clamp(12px,2vw,30px);position:relative;border-radius:16px}
 .gate-links a + a::before {content:"";position:absolute;left:0;top:22%;height:56%;width:1px;background:#c8dafa38}
 .gate-links strong {font-size:clamp(16px,1.35vw,22px);letter-spacing:.05em}
@@ -91,7 +91,7 @@
   .gate-label strong {font-size:20px}
   .gate-label svg {width:19px}
   .gate-label span {font-size:14px;line-height:1.45}
-  .gate-links {margin-top:16px;grid-template-columns:1fr}
+  .gate-links {margin-top:16px;grid-auto-flow:row;grid-auto-columns:auto}
   .gate-links a {padding:13px 15px;gap:10px}
   .gate-links span {display:flex;align-items:center;gap:14px}
   .gate-links svg:first-child {width:21px;height:21px}
