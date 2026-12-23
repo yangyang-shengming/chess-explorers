@@ -792,7 +792,7 @@ function openTask(task,day,quiet=false){
     <section class="hud">
       <div class="realm">${task.set?'回家練習　·　第 '+(task.step+1)+' / 3 題':task.training?task.source+'　·　'+rival().skill:task.primer!=null?'出發前暖身　·　第 '+(task.primer+1)+' / 3 題':day?day.replaceAll('-',' / '):'你的對局　·　Lv. '+num(level)}</div>
       <div class="dashboard">${readButton}
-        <h2>${task.title}</h2><p>${task.goal}</p>
+        <h2 aria-level="1">${task.title}</h2><p>${task.goal}</p>
         ${task.training?'<small class="training-note">只練這一步，原局戰績和印記不變。</small>':''}
         <div id="feedback" role="status"></div>
         <div id="task-buttons" class="actions"></div>

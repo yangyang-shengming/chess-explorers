@@ -365,7 +365,7 @@ function firstTimeSheet(lesson) {
     <ol class="first-know">${guide.know.map((item) => `<li>${firstTimeBoard(item)}<div><strong>${text(item.title)}</strong><p>${text(item.text)}</p></div></li>`).join('')}</ol>
     <p class="first-read">${text(readSquares)}</p>
     <div class="first-pair">
-      <section class="first-say"><h3>開場，照著唸就好</h3><small class="first-when">一鍵上課走到「${text(guide.when)}」時唸</small><p>${text(guide.open[0])}</p><small>等孩子回答</small><p>${text(guide.open[1])}</p></section>
+      <section class="first-say"><h3 aria-level="2">開場，照著唸就好</h3><small class="first-when">一鍵上課走到「${text(guide.when)}」時唸</small><p>${text(guide.open[0])}</p><small>等孩子回答</small><p>${text(guide.open[1])}</p></section>
       <section><h3>這句最容易講錯</h3><p><s>${text(guide.slip[0])}</s></p><p class="first-answer">${text(guide.slip[1])}</p>${peek}
         <h3>回家玩什麼</h3><p>${text(guide.home.text)}</p><a class="button button-outline" href="${guide.home.href}" target="_blank" rel="noopener">${text(guide.home.label)}</a></section>
     </div>

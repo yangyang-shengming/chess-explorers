@@ -40,7 +40,7 @@ export const boardPage = `<article class="ps-page"><header><small>棋盤探險�
 const token = (color) => (type) => `<li class="${color}"><img src="${pieceArt(color, type)}" alt=""><b>${names[type]}</b></li>`;
 export const piecePage = `<article class="ps-page"><header><small>棋盤探險隊　紙棋組 2</small><h2>我的棋子</h2><p>沿線剪開。用厚一點的紙印，或貼在紙板上，會更好拿。</p></header>
   ${['w', 'b'].map((color) => `<h3>${color === 'w' ? '白棋' : '黑棋'}</h3><ul class="ps-tokens">${pieces.map(token(color)).join('')}</ul>`).join('')}
-  <h3>每種棋怎麼走</h3><dl class="ps-moves">${Object.entries(moves).map(([type, how]) => `<div><img src="${pieceArt('w', type)}" alt=""><dt>${names[type]}</dt><dd>${how}</dd></div>`).join('')}</dl>
+  <h3>每種棋怎麼走</h3><ul class="ps-moves">${Object.entries(moves).map(([type, how]) => `<li><img src="${pieceArt('w', type)}" alt=""><strong>${names[type]}</strong><span>${how}</span></li>`).join('')}</ul>
   <p class="ps-tip">每種顏色多一枚皇后。兵走到對面底線要升變時，就換上它。玩完放進信封，下次再玩。</p>
   <p class="ps-owner">這副棋的主人 <u></u></p></article>`;
 
