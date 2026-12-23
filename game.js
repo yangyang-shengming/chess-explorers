@@ -372,7 +372,8 @@ function renderRecap() {
 // On a phone the panel opens below the fold, so bring the result and the panel into view.
 function showRecap() {
   const panel = byId('lesson-recap');
-  if (panel.hidden || panel.getBoundingClientRect().top < window.innerHeight * .7) return;
+  // 復盤時要看著棋盤按上一步、下一步，畫面留在原位。
+  if (panel.hidden || exercise.match || panel.getBoundingClientRect().top < window.innerHeight * .7) return;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   byId('feedback').scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
 }

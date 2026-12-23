@@ -86,7 +86,7 @@ export function startLive(app, timing, saveTiming, diagram) {
       area.innerHTML=stage(state,diagram);
       const board = $('[data-live-board]');
       const scene = sceneAt(row(),state.page);
-      if (board && scene) mountScene(board,scene);
+      if (board && scene) mountScene(board,scene,session);
       else if (board) mountLiveBoard(board,state.page,state.revealed,session);
     }
     remember();

@@ -488,3 +488,10 @@ test('同一個局面出現第二次就先提醒，領先和落後說的話不�
   assert.match(adviceFrom(1, shuffled('6k1/5pp1/7p/8/8/8/R4PPP/6K1 w - - 0 1')), /第二次.*你領先，換一條路走/);
   assert.match(adviceFrom(1, shuffled('6k1/r4ppp/8/8/8/7P/5PP1/6K1 w - - 0 1')), /第二次.*和局是好消息/);
 });
+
+test('馬和主教出過門又回家，就不說它們沒出過門', () => {
+  const game = position('Nf3 Nf6 Nc3 Nc6 e4 e5 Bc4 Bc5 Bf1 a6 d3 d6 Bd2 a5 Bc1 h6 Ng1 h5 Nb1 b6');
+  const heard = [];
+  for (let i = 0; i < 8; i++) heard.push(adviceFrom(1, game, heard.at(-1) ?? ''));
+  assert.ok(heard.every((line) => !/沒出過門/.test(line)), heard.join());
+});

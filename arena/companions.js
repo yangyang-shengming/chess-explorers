@@ -294,7 +294,9 @@ function basics(id,game){
   if(leadOf(game,side)>=5)return [id===1?'':prize(game),'你領先很多了！現在找對方的王：一枚棋守住他的出口，另一枚棋將軍。','領先時要防逼和。走之前先看看，對方的王還有沒有路？'];
   if(id!==1)return [];
   const home=side==='w'?'1':'8';
-  const asleep=pieces(game,side).some(p=>'nb'.includes(p.type)&&p.square[1]===home);
+  // 出過門又回家的棋子不算，所以看那一格有沒有棋子進出過。
+  const used=new Set(game.history({verbose:true}).flatMap(m=>[m.from,m.to]));
+  const asleep=pieces(game,side).some(p=>'nb'.includes(p.type)&&p.square[1]===home&&!used.has(p.square));
   return [asleep&&game.history().length>=opening*2&&'還有馬或主教沒出過門。讓它也來幫忙！',
     started&&'看看對方剛剛走的那枚棋，它現在能吃誰？'];
 }

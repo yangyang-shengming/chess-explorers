@@ -45,3 +45,9 @@ test('家長一打開課程頁，就有這一堂的說明可以點開', () => {
   for (const id of ['parent-focus', 'parent-ask']) assert.ok(page.includes(`id="${id}"`) && game.includes(`byId('${id}')`), id);
   for (const { parent } of Object.values(recaps)) assert.equal(parent.filter(Boolean).length, 3);
 });
+
+test('過關面板排在復盤按鈕和棋譜後面，復盤時按鈕留在棋盤旁邊', () => {
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const at = (id) => page.indexOf(`id="${id}"`);
+  assert.ok(at('next') < at('review-actions') && at('review-actions') < at('replay-panel') && at('replay-panel') < at('lesson-recap'));
+});

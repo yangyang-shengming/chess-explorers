@@ -177,8 +177,10 @@ export function staticScene(scene) {
   return `<div class="lb-root">${board(sceneTask(scene), sceneModel(scene), { locked: true, plain: true })}</div>`;
 }
 
-export function mountScene(container, scene) {
-  let model = sceneModel(scene), entry = 'd4';
+export function mountScene(container, scene, session = {}) {
+  // 揭曉解答會重畫這一頁，下到一半的棋要留著。
+  if (session.scene !== scene) Object.assign(session, { scene, sceneModel: sceneModel(scene) });
+  let model = session.sceneModel, entry = 'd4';
   const paint = () => {
     container.innerHTML = `<div class="lb-root lb-active">${board(sceneTask(scene), model, { locked: model.complete, entry })}
       <div class="lb-caption"><span role="status">${model.message}</span>${control('reset', 'restart', '重來')}</div></div>`;
@@ -186,7 +188,7 @@ export function mountScene(container, scene) {
   container.onclick = event => {
     const button = event.target.closest('button');
     if (!button) return;
-    if (button.dataset.lbAction === 'reset') model = sceneModel(scene);
+    if (button.dataset.lbAction === 'reset') model = session.sceneModel = sceneModel(scene);
     else {
       entry = button.dataset.lbSquare;
       model.tap(entry);

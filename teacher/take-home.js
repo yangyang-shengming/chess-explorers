@@ -28,4 +28,6 @@ function show(moved) {
 $('#tools').addEventListener('submit', (event) => { event.preventDefault(); print(); });
 $('#tools').addEventListener('input', () => show(false));
 window.addEventListener('hashchange', () => show(true));
+// 跳至內容時留在同一堂。
+$('.skip').onclick = (event) => { event.preventDefault(); $('#content').focus(); };
 show(false);

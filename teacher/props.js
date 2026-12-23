@@ -55,6 +55,7 @@ export const cardPage = `<article class="ps-page pr-cards"><header><small>棋盤
 
 if (typeof document !== 'undefined') {
   document.querySelector('#pages').innerHTML = blankPage + cardPage;
+  addEventListener('afterprint', () => { delete document.body.dataset.only; });
   for (const button of document.querySelectorAll('[data-print]')) button.onclick = () => {
     document.body.dataset.only = button.dataset.print;
     print();

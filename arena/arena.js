@@ -329,13 +329,17 @@ function moves(records,index,clickable){
   const tag=clickable?'button':'span';
   return records.slice(1).map(({move},i)=>`${i%2?'':'<small>'+(i/2+1)+'.</small>'}<${tag} class="ply ${i+1===index?'active':''}" ${clickable?'data-ply="'+(i+1)+'"':''}>${move.san}</${tag}>`).join('');
 }
+// Light up the four centre squares that the first mission asks for.
+function lightCentre(){
+  if(mode!=='play'||level!==1||trial||duel.end||tally.turn>=opening||earned(1,tally))return;
+  for(const sq of ['d4','e4','d5','e5'])$('#grid [data-square='+sq+']')?.classList.add('goal-square');
+}
 function render(motion,focus){
   const {game,player,end,records}=duel;
   const last=records.at(-1).move;
   if(level===10)updateBossBar($('.boss-bar'),duel);
   const done=view.draw(game,orientation(),{last,selected,interactive:!end,focus,motion});
-  // Light up the four centre squares that the first mission asks for.
-  if(level===1&&!trial&&!end&&tally.turn<opening&&!earned(1,tally))for(const sq of ['d4','e4','d5','e5'])$('#grid [data-square='+sq+']')?.classList.add('goal-square');
+  lightCentre();
   const checked=game.isCheck() && !end;
   $('#turn').textContent=turnText();
   $('#turn').className=checked?'alarm':'';
@@ -1044,6 +1048,7 @@ document.addEventListener('click',event=>{
   if(trial&&!d.square&&!d.ply&&!['music','review','endTrial','firstDuel','advice','prev','next','score','dismiss'].includes(d.do))return;
   if(d.view){
     view.switchTo(d.view==='3d');
+    lightCentre();
     const note=btn.closest('.hint');
     if(note)note.textContent='好，下一局用 3D 棋盤。看不清楚時，按棋盤旁的「2D」就能換回來。';
   }else if(d.drill){

@@ -82,12 +82,17 @@ function classify(actual, better, best, checked) {
 function summarize(duel, grades, previous) {
   const { id, level, records, player } = duel;
   const line = records.slice(1).map(r => r.move.lan).join(' ');
-  const summary = { id, level, line, through: records.length - 1, good: 0, moves: 0, counts: {}, drills: [] };
+  // settled: moves in an already decided game. They stay out of the rate.
+  const summary = { id, level, line, through: records.length - 1, good: 0, moves: 0, settled: 0, counts: {}, drills: [] };
   const examples = [];
   for (let i = 1; i < records.length; i++) {
     const { move, fen: after } = records[i];
     const grade = grades[i];
     if (move.color !== player || !grade) continue;
+    if (grade.kind === 'settled') {
+      summary.settled++;
+      continue;
+    }
     if (['top', 'good', 'excellent'].includes(grade.kind)) {
       summary.good++;
       summary.moves++;
@@ -163,7 +168,7 @@ function restore(raw) {
     Object.hasOwn(resultField, r.result)).slice(-resultLimit);
   if (Array.isArray(saved.days)) data.days = saved.days.filter(Number.isSafeInteger);
   if (Array.isArray(saved.reviews)) data.reviews = saved.reviews.filter(r => r && regular(r) &&
-    count(r.through) && count(r.moves) && count(r.good) && r.counts &&
+    count(r.through) && count(r.moves) && count(r.good) && (r.settled === undefined || count(r.settled)) && r.counts &&
     Object.entries(r.counts).every(([key, n]) => Object.hasOwn(topics, key) && count(n)) &&
     Array.isArray(r.drills) && r.drills.every(d => d && validId(d.i) && isMove(d.best) &&
       Object.hasOwn(topics, d.key) && typeof d.fen === 'string' && typeof d.solved === 'boolean')
@@ -260,14 +265,14 @@ export function createGrowth(storage) {
       // An older summary may have skipped opening moves. Reanalyse that game
       // once if its full move list is still available on this device.
       const turns = Math.floor((entry.moves.length + (entry.player === 'w' ? 1 : 0)) / 2);
-      return !data.reviews.some(r => r.id === entry.id && r.moves === turns && r.line === entry.moves.join(' '));
+      return !data.reviews.some(r => r.id === entry.id && r.moves + (r.settled ?? 0) === turns && r.line === entry.moves.join(' '));
     },
     review(duel, grades) {
       if (!regular(duel)) return;
       refresh();
       const prior = data.reviews.find(r => r.id === duel.id);
       const summary = summarize(duel, grades, prior);
-      if (!summary.moves) return;
+      if (!summary.moves && !summary.settled) return;
       data.reviews = [summary, ...data.reviews.filter(r => r !== prior)].slice(0, reviewLimit);
       persist();
     },

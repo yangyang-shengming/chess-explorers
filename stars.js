@@ -148,6 +148,6 @@ byId('board').addEventListener('keydown', (event) => {
 byId('next').addEventListener('click', () => begin(true));
 byId('again').addEventListener('click', () => begin(false));
 bindReadAloud(byId('read-aloud'), () => spokenText(byId('goal').textContent, byId('feedback-title').textContent, byId('feedback-text').textContent));
-const wanted = () => links[location.hash.slice(1)];
+const wanted = () => Object.hasOwn(links, location.hash.slice(1)) ? links[location.hash.slice(1)] : undefined;
 addEventListener('hashchange', () => { if (wanted()) choose(wanted()); });
 choose(wanted() ?? 'r');

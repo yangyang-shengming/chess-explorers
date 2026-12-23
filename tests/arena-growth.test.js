@@ -285,3 +285,25 @@ test('the family note names a used skill, the next practice and one question, an
   assert.match(familyNote({ ...growth.snapshot(), mistakes: [] }, { sealed: () => true }), /十種棋招都用過了/);
   for (const entry of growth.snapshot().mistakes) assert.ok(entry.practice && entry.ask);
 });
+
+test('勝負已明的棋不算進好棋率，但整局分析過一次就不再重做', () => {
+  const db = memory(), g = createGrowth(db);
+  const duel = game('e4 e5 d4 d5');
+  duel.end = outcome(duel.game, 'w', true);
+  g.record(duel);
+  g.review(duel, [null, grade('e2e4'), grade('e7e5'), grade('d2d4', 'settled'), grade('d7d5')]);
+  assert.deepEqual([g.snapshot().good, g.snapshot().moves], [1, 1]);
+  assert.equal(createGrowth(db).needsReview(pack(duel)), false);
+  // 整局都勝負已明，也記得分析過了。
+  const calm = game('e4 e5 d4');
+  calm.end = outcome(calm.game, 'w', true);
+  g.record(calm);
+  g.review(calm, [null, grade('e2e4', 'settled'), grade('e7e5'), grade('d2d4', 'settled')]);
+  assert.equal(createGrowth(db).needsReview(pack(calm)), false);
+  // 只分析到一半的，還是要補完。
+  const half = game('e4 e5 d4');
+  half.end = outcome(half.game, 'w', true);
+  g.record(half);
+  g.review(half, [null, grade('e2e4')]);
+  assert.equal(createGrowth(db).needsReview(pack(half)), true);
+});
