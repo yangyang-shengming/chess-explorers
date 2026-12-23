@@ -463,7 +463,7 @@ function materials() {
       <p>講義題號對應公開教學站，可搭配實體棋盤或投影。</p>
       <div class="resource-grid">
         <article class="resource-card"><h2>每堂練習單和證書</h2><p>一堂一張 A4，三題加一個考同伴的空棋盤，另有解答版。八堂上完，貼上名單就能印證書。</p>
-          <a class="button button-outline" href="./start.html">從零開始</a> <a class="button button-outline" href="./prep.html">開課準備</a> <a class="button button-outline" href="./worksheet.html">印練習單</a> <a class="button button-outline" href="./props.html">印課堂道具</a> <a class="button button-outline" href="./paper-set.html">印紙棋組</a> <a class="button button-outline" href="./certificate.html">印小棋手證書</a></article>
+          <a class="button button-outline" href="./start.html">從零開始</a> <a class="button button-outline" href="./prep.html">開課準備</a> <a class="button button-outline" href="./record.html">全班學習紀錄</a> <a class="button button-outline" href="./worksheet.html">印練習單</a> <a class="button button-outline" href="./props.html">印課堂道具</a> <a class="button button-outline" href="./paper-set.html">印紙棋組</a> <a class="button button-outline" href="./certificate.html">印小棋手證書</a></article>
         <article class="resource-card"><h2>學生闖關講義</h2><p>送貨 1A、1B，救王 3A、3B，馬叉 6A、6B。適合下課帶回練習。</p>
           <a class="button button-outline" href="${publicSite}student-handout.pdf" target="_blank" rel="noopener">開啟學生 PDF</a></article>
         <article class="resource-card"><h2>教師版提示與解答</h2><p>同六題的教學提示、解答和帶領方式。其他線上題的解答放在各堂備課包。</p>

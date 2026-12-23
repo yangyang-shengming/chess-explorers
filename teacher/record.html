@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7f4">
+  <meta name="description" content="一張 A4 記下全班八堂課學會什麼，跟家長談的時候有依據。">
+  <title>全班學習紀錄｜棋盤探險隊教師備課站</title>
+  <link rel="stylesheet" href="./teacher.css?v=night-1">
+<style>
+.rc{padding-bottom:64px}.rc h1{margin-top:30px}.rc-lead{margin-top:8px;font-size:1.12rem;line-height:1.75}
+.rc-num{display:inline-flex;align-items:center;gap:12px;margin-top:18px;font-size:1.15rem;font-weight:700}.rc-num input{width:5.2em;min-height:52px;padding:6px 12px;border:2px solid var(--green);border-radius:10px;background:#fff;color:inherit;font:inherit;font-size:1.3rem;text-align:center}
+.rc-tools{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 28px}
+.rc-view{overflow-x:auto}.rc-sheet{min-width:760px;padding:24px;border:1px solid var(--line);background:#fff;color:#111}.rc-sheet+.rc-sheet{margin-top:20px}
+.rc-sheet header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 30px;align-items:baseline}.rc-sheet h2{font-size:1.35rem}.rc-sheet header p{font-size:.95rem}
+.rc-sheet table{width:100%;margin-top:10px;border-collapse:collapse;table-layout:fixed}.rc-sheet th,.rc-sheet td{border:1px solid #888;padding:6px 5px;vertical-align:top;font-size:.82rem;line-height:1.4;text-align:left}.rc-sheet th b{display:block;font-size:1rem}.rc-sheet th{font-weight:400}.rc-sheet .who{width:15%}.rc-sheet .more{width:13%}.rc-sheet tbody td{height:34px}
+.rc-key{margin-top:10px;line-height:1.7;font-size:.95rem}.rc-key b{margin-right:.2em}.rc-sheet,.rc-sheet header p,.rc-key{color:#111}
+@media print{@page{size:A4;margin:10mm}html:root,body{background:#fff;color:#000}.top,.site-header,.footer,.site-footer,footer,.skip,.rc>h1,.rc-lead,.rc-num,.rc-tools{display:none!important}
+ .rc{width:auto;max-width:none;margin:0;padding:0}.rc-view{overflow:visible}.rc-sheet{min-width:0;padding:0;border:0;break-inside:avoid}.rc-sheet+.rc-sheet{margin:0;break-before:page}.rc-sheet h2{font-size:15pt;color:#000}.rc-sheet header p{font-size:10pt;color:#000}.rc-key{color:#000}
+ .rc-sheet table{width:calc(100% - 1mm);margin-top:2mm}.rc-sheet th,.rc-sheet td{padding:1.2mm;font-size:8.4pt;color:#000}.rc-sheet th b{font-size:10.5pt}.rc-sheet tbody td{height:9.4mm;padding:0}.rc-key{margin-top:2.5mm;font-size:9.6pt;line-height:1.55}}
+</style>
+</head>
+<body>
+  <a class="skip" href="#content">跳至內容</a>
+  <header class="top"><div class="frame top-inner">
+    <a class="wordmark" href="./#home"><span class="brand-icon" aria-hidden="true"><img src="../assets/pieces/wn.png?v=3" alt=""></span><span><strong>棋盤探險隊</strong><small>← 回入口</small></span></a>
+    <nav aria-label="教師備課站"><a href="./#live" class="prep-live">一鍵上課</a><a href="./#overview">備課總覽</a><a href="./#materials">共用教材</a></nav>
+  </div></header>
+  <main class="frame rc" id="content" tabindex="-1">
+  <h1>全班學習紀錄</h1>
+  <p class="rc-lead">一張 A4，八堂都記得下。每堂挑一件事看，經過孩子身邊時做個記號就好。名字用手寫，不會存在網站上。</p>
+  <label class="rc-num">班上有 <input type="number" id="kids" min="1" max="60" inputmode="numeric" value="12"> 個孩子</label>
+  <div class="rc-tools"><button type="button" class="button" id="print">列印</button><a class="button button-outline" href="./prep.html">開課準備</a></div>
+  <div class="rc-view" id="sheets" tabindex="0" aria-label="紀錄表預覽"></div>
+  </main>
+  <footer class="frame footer"><span>棋盤探險隊　教師備課站</span><a href="../">學生闖關</a></footer>
+  <script type="module" src="./record.js?v=night-1"></script>
+</body>
+</html>

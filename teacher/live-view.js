@@ -9,6 +9,7 @@ import { quizFor, letters } from './story-quiz.js?v=spell-1';
 import { chessStories } from '../chess-stories.js?v=history-1';
 import { activityPages, liveLink, destination, sceneAt } from './live-model.js?v=night-1';
 import { staticBoard, staticScene } from './live-board.js?v=night-1';
+import { checks } from './record.js?v=night-1';
 import { askFor, liveTitles, pageReply } from './live-scenes.js?v=night-1';
 import { setupText } from './live-print.js?v=night-1';
 import { firstTime } from './first-time.js?v=night-1';
@@ -51,6 +52,8 @@ export const afterClass = (lesson, page, note = '') => `<section class="lc-after
       <p>趁還記得，傳給家長。加一句今天看到的好棋，家長會更有感覺。傳到群組時，不寫個別孩子的名字。</p>
       <textarea id="parent-message" rows="10" aria-label="傳給家長的訊息">${parentMessage(lesson, page)}</textarea>
       <div><button type="button" class="lc-btn lc-gold" data-copy-message>複製訊息</button><span role="status"></span></div>
+      <h3>記下誰會了</h3>
+      <p>今天看一件事：<strong>${checks[lesson.number]}</strong>。自己做得到畫 ○，提醒後做得到畫 △。<a href="./record.html" target="_blank" rel="noopener">印全班學習紀錄</a></p>
       <h3>給下次的自己</h3>
       <p>寫一句就好：哪一段要多留時間？哪句話孩子最有反應？下次開這一堂就看得到。</p>
       <textarea class="lc-note" data-class-note rows="2" aria-label="給下次的自己" placeholder="例如：馬的走法先在地上跳兩次">${safe(note)}</textarea>

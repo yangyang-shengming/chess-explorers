@@ -25,6 +25,7 @@ export function counts(value) {
     ['./#lesson-1', '老師小抄', '一堂一張', 8],
     ['./#live/1', '帶課單', '一堂兩張，沒有投影也能照著教', 16],
     ['./moments.html', '臨場怎麼說', '放在講桌', 1],
+    ['./record.html', '全班學習紀錄', '八堂用同一張', Math.ceil(kids / 20)],
   ] };
 }
 
