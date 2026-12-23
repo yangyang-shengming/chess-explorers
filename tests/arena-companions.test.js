@@ -445,3 +445,46 @@ test('random play rarely hits the strict motifs and chapter three filters out fr
     assert.ok(lucky[id] <= (strict.includes(id) ? 2 : games / 2), 'chapter ' + id + ': ' + lucky[id] + ' of ' + games);
   }
 });
+
+test('第一關整盤都有照盤面說的提醒，過了開局就不再叫孩子搶中央', () => {
+  const lines = (game, times = 6) => {
+    const heard = [];
+    for (let i = 0; i < times; i++) heard.push(adviceFrom(1, game, heard.at(-1) ?? ''));
+    return heard;
+  };
+  // 中央已經有自己的棋，不再問「能先占一格嗎」。
+  assert.ok(lines(position('e4 e5')).every((line) => !/先占一格/.test(line)));
+  // 過了六手，就不再提中央格。
+  const later = position('e4 e6 d3 d6 Nf3 Nf6 Be2 Be7 O-O O-O h3 h6 a3 a6');
+  const heard = lines(later);
+  assert.ok(heard.every((line) => line && !/中央/.test(line)));
+  assert.ok(heard.some((line) => /還有馬或主教沒出過門/.test(line)));
+  assert.ok(heard.some((line) => /對方剛剛走的那枚棋/.test(line)));
+  // 對方的馬沒人守，白方的皇后能安全吃掉；有同伴守著就不說。
+  assert.match(adviceFrom(1, position('6k1/5ppp/8/3n4/8/8/5PPP/3Q2K1 w - - 0 1')), /d5 的馬 可以安全吃掉/);
+  assert.doesNotMatch(adviceFrom(1, position('6k1/5ppp/4p3/3n4/8/8/5PPP/3Q2K1 w - - 0 1')), /安全吃掉/);
+});
+
+test('領先很多時教怎麼收尾，沒領先就不說', () => {
+  const ahead = position('7k/6pp/8/8/8/8/5PPP/Q5K1 w - - 0 1');
+  const even = position('6k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 1');
+  for (const { id } of levels) {
+    const said = [];
+    for (let i = 0; i < 4; i++) said.push(adviceFrom(id, ahead, said.at(-1) ?? ''));
+    assert.ok(said.some((line) => /將死/.test(line)), `第 ${id} 關`);
+    assert.doesNotMatch(adviceFrom(id, even), /領先/);
+  }
+  const wide = position('4k3/pppppppp/8/8/8/8/8/QQ2K3 b - - 0 1');
+  assert.doesNotMatch(adviceFrom(1, wide), /你領先/);
+});
+
+test('同一個局面出現第二次就先提醒，領先和落後說的話不同', () => {
+  const twice = position('Nf3 Nf6 Ng1 Ng8');
+  const before = twice.fen();
+  for (const { id } of levels) assert.match(adviceFrom(id, twice), /出現第二次了，再一次就算和局/);
+  assert.equal(twice.fen(), before);
+  assert.doesNotMatch(adviceFrom(1, position('Nf3 Nf6 Ng1')), /第二次/);
+  const shuffled = (fen) => { const game = new Chess(fen); for (const san of ['Kf1', 'Kf8', 'Kg1', 'Kg8']) game.move(san); return game; };
+  assert.match(adviceFrom(1, shuffled('6k1/5pp1/7p/8/8/8/R4PPP/6K1 w - - 0 1')), /第二次.*你領先，換一條路走/);
+  assert.match(adviceFrom(1, shuffled('6k1/r4ppp/8/8/8/7P/5PP1/6K1 w - - 0 1')), /第二次.*和局是好消息/);
+});

@@ -274,6 +274,31 @@ const asides=[
   '將死前檢查三件事：他逃得掉嗎？擋得住嗎？吃得掉你的棋嗎？',
 ];
 
+// 同一個局面出現幾次了（棋子、輪誰走、易位權和吃過路兵都一樣才算）。
+const seen=game=>{
+  const key=fen=>fen.split(' ').slice(0,4).join(' ');
+  const now=key(game.fen()),past=game.history({verbose:true});
+  return past.filter(m=>key(m.before)===now).length+1;
+};
+const material=(game,color)=>pieces(game,color).reduce((sum,p)=>sum+(p.type==='k'?0:worth[p.type]),0);
+const leadOf=(game,side)=>material(game,side)-material(game,rival(side));
+
+// 對方有棋可以白吃，說出是哪一枚，讓孩子自己找怎麼吃。
+function prize(game){
+  const target=threats(waiting(game)??game).find(p=>p.color!==game.turn());
+  return target?'對方 '+label(target)+' 可以安全吃掉。你找得到是哪一枚棋去吃嗎？':'';
+}
+// 沒有急事時的基本功：領先很多就去找將死，不然就看對方剛走的那一步。
+function basics(id,game){
+  const side=game.turn(),started=game.history().length>0;
+  if(leadOf(game,side)>=5)return [id===1?'':prize(game),'你領先很多了！現在找對方的王：一枚棋守住他的出口，另一枚棋將軍。','領先時要防逼和。走之前先看看，對方的王還有沒有路？'];
+  if(id!==1)return [];
+  const home=side==='w'?'1':'8';
+  const asleep=pieces(game,side).some(p=>'nb'.includes(p.type)&&p.square[1]===home);
+  return [asleep&&game.history().length>=opening*2&&'還有馬或主教沒出過門。讓它也來幫忙！',
+    started&&'看看對方剛剛走的那枚棋，它現在能吃誰？'];
+}
+
 // The specific line names a move only if that move passes the same test as
 // the chapter task, so a companion never points at a move that loses a piece.
 function specific(id,game,moves){
@@ -298,7 +323,7 @@ function specific(id,game,moves){
       if(idea)return ['我發現 ','看仔細，'][id%2]+idea.from+' 的'+names[idea.piece]+'有機會'+
         ({5:'捉雙，同時攻擊兩枚棋',6:'將軍',7:'形成絕對牽制'})[id]+'。你能找出落點嗎？';
   }
-  if(id===1&&center.some(sq=>game.get(sq)?.color===side))return '中央有你的棋了！再找一枚還沒出門的馬或主教，讓它盯住中央。';
+  if(id===1&&game.history().length<opening*2&&center.some(sq=>game.get(sq)?.color===side))return '中央有你的棋了！再找一枚還沒出門的馬或主教，讓它盯住中央。';
   if(id===3&&moves.some(m=>m.captured))return '現在硬吃會吃虧。先看看自己的棋子安不安全。';
   if(id===4)return '看看 '+king(game,side).square+' 的王，前面的兵還能替它擋住攻擊嗎？';
   return '';
@@ -336,8 +361,16 @@ export function adviceFrom(id,game,previous=''){
         '小心！'+capture+' 會讓對方一步將死。先看 '+reply.to+' 這一格。');
     }
   }
-  const lines=[specific(id,game,moves),voices[id-1],asides[id-1]].filter(Boolean);
-  return lines.find(line=>line!==previous)??lines[0];
+  if(seen(game)>1){
+    const lead=leadOf(game,game.turn());
+    return say('這個局面出現第二次了，再一次就算和局。'+(lead>2?'你領先，換一條路走吧！':lead<-2?'現在落後，和局是好消息。':'想贏的話，換一條路走。'),
+      '同樣的局面再出現一次，就是和局。'+(lead>2?'你領先，試試別的走法。':'你想要和局嗎？'));
+  }
+  // 已經站上中央，或開局過了，就不再叫孩子去搶中央。
+  const stale=id===1&&(game.history().length>=opening*2||center.some(sq=>game.get(sq)?.color===game.turn()));
+  const lines=[id===1&&prize(game),specific(id,game,moves),...basics(id,game),!stale&&voices[id-1],!(id===1&&game.history().length>=opening*2)&&asides[id-1]].filter(Boolean);
+  // 照順序往下換，每一手聽到的提醒都不一樣。
+  return lines[(lines.indexOf(previous)+1)%lines.length];
 }
 
 export const companionName=id=>levelOf(id).title;

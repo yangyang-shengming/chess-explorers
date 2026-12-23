@@ -312,7 +312,7 @@ function render(motion,focus){
   if(level===10)updateBossBar($('.boss-bar'),duel);
   const done=view.draw(game,orientation(),{last,selected,interactive:!end,focus,motion});
   // Light up the four centre squares that the first mission asks for.
-  if(level===1&&!trial&&!end&&!earned(1,tally))for(const sq of ['d4','e4','d5','e5'])$('#grid [data-square='+sq+']')?.classList.add('goal-square');
+  if(level===1&&!trial&&!end&&tally.turn<opening&&!earned(1,tally))for(const sq of ['d4','e4','d5','e5'])$('#grid [data-square='+sq+']')?.classList.add('goal-square');
   const checked=game.isCheck() && !end;
   $('#turn').textContent=turnText();
   $('#turn').className=checked?'alarm':'';
@@ -378,7 +378,7 @@ function missionLine(){
   if(tally.lastSlip&&tally.slipTurn===tally.turn)return '第 '+tally.turn+' 手 · '+tally.lastSlip+'。'+
     (earned(level,tally)?'已完成的任務仍然算數。':'下一手還有機會！');
   if(earned(level,tally))return '任務完成 · '+tally.last;
-  if(level===1&&tally.turn>=opening)return '開局過去了，這局站上中央 '+tally.count+' 次。下一局的前六手，再搶兩次。';
+  if(level===1&&tally.turn>=opening)return '開局過去了，這局站上中央 '+tally.count+' 次。接下來，把對方的王將死！';
   if(tally.count)return '印記進度 '+progressLabel()+' · '+tally.last;
   return l.mission;
 }
@@ -387,16 +387,17 @@ function companion(){
   const mentor=id&&id!==level&&!duel.end?id:null;
   const l=rival();
   const done=!duel.awakened&&earned(level,tally);
-  let line=missionLine();
-  if(mentor&&duel.game.turn()===duel.player){
-    if(!partnerLine)partnerLine=lastAdvice=adviceFrom(id,duel.game,lastAdvice);
-    line=partnerLine;
-  }
-  const untouched=!mentor&&!duel.awakened&&!tally.count&&!tally.slips&&line===l.mission;
+  const line=missionLine();
+  // 第一關還沒有夥伴，由對手橘貓自己提醒。
+  const coach=mentor??(level===1&&!trial&&!duel.end?1:null);
+  const mine=duel.game.turn()===duel.player;
+  if(coach&&mine&&!partnerLine)partnerLine=lastAdvice=adviceFrom(coach,duel.game,lastAdvice);
+  const tip=coach&&(mine?partnerLine:'等對方走完，先看他的棋瞄準了誰。');
+  const untouched=!duel.awakened&&!tally.count&&!tally.slips&&line===l.mission;
   $('#companion').innerHTML=`<button data-do="party" aria-label="選擇同行夥伴">${mentor?portrait(id):icon('compass')}
     <span>${mentor?companionName(id)+' · 同行中':'本關任務 · '+l.skill}</span>
     ${mentor?`<small class="mission">${done?'✓ ':''}${l.skill}${!done&&tally.count?' '+progressLabel():''}</small>`:''}${icon('right')}</button>
-    <p>${line}</p>${untouched?`<small class="seal-rule">${icon('bell')}鐘聲印記：${l.seal}</small>`:''}`;
+    <p>${line}</p>${tip?`<p class="whisper">${mentor?'':'<b>'+l.title+'</b> '}${tip}</p>`:''}${untouched?`<small class="seal-rule">${icon('bell')}鐘聲印記：${l.seal}</small>`:''}`;
 }
 function playable(){return mode==='play' && !duel.end && !thinking && duel.game.turn()===duel.player}
 function owns(sq){return mode==='task'?(!challenge.done&&challenge.game.get(sq)?.color===challenge.game.turn()):playable() && duel.game.get(sq)?.color===duel.player}
