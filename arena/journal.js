@@ -40,6 +40,23 @@ function recentChart(recent,shelf){
   }).join('')}</div>`;
 }
 
+// 家長不一定會下棋。用三句話說：會了什麼、接著練什麼、在家可以問什麼。
+export function familyNote(s,party){
+  if(!s.games)return '';
+  const used=levels.filter(l=>party.sealed(l.id)).slice(-3).map(l=>l.skill);
+  const beaten=s.levels.filter(r=>r.wins).at(-1);
+  const learned=used.length?[used.join('、'),'在贏的對局裡真的用出來過。']:
+    beaten?['打贏第 '+beaten.level+' 關','下一步是把這一關的棋招用出來。']:
+    ['完成 '+s.games+' 局對戰','還沒贏也沒關係，每一局都能找到要練的地方。'];
+  const weak=s.mistakes.find(m=>m.unsolved)||s.mistakes[0];
+  const next=levels.find(l=>!party.sealed(l.id));
+  const practice=weak?[weak.practice,'提醒孩子：'+weak.tip]:next?[next.skill,'提醒孩子：'+next.mission]:['十種棋招都用過了','找真人對手，下一盤完整的棋。'];
+  const ask=weak?weak.ask:'今天哪一步你最得意？走給我看好嗎？';
+  const row=(label,[title,detail])=>`<div><dt>${label}</dt><dd><strong>${title}</strong>${detail?'<span>'+detail+'</span>':''}</dd></div>`;
+  return `<section class="family"><h2>給家長看</h2><dl>
+    ${row('已經會用',learned)}${row('接著練',practice)}${row('在家可以問',['「'+ask+'」','不會下棋也能問，請孩子擺給你看。'])}</dl></section>`;
+}
+
 export function journal(s,party,shelf){
   const headline=s.games?'你已經完成 '+s.games+' 局遠征':'你的第一筆戰績，從一場對戰開始。';
   const metric=(label,value,sub)=>`<div><small>${label}</small><b>${value}</b><span>${sub}</span></div>`;
@@ -49,9 +66,10 @@ export function journal(s,party,shelf){
       <button class="btn gold" data-do="daily">${icon(s.today?'check':'sun')}${s.today?'今日已完成':'每日挑戰'}${icon('right')}</button>
     </div>
     ${s.saved?'':'<p class="alarm">目前無法儲存，請留意關閉分頁後可能會失去進度。</p>'}
+    ${familyNote(s,party)}
     <div class="ledger">
       ${metric('對戰勝率',pct(s.wins,s.games),s.wins+' 勝 · '+s.draws+' 和 · '+s.losses+' 負')}
-      ${metric('覆盤好棋率',pct(s.good,s.moves),s.moves?s.good+' 手好棋 / '+s.moves+' 手':'等待第一次覆盤')}
+      ${metric('好棋率（電腦估算）',pct(s.good,s.moves),s.moves?s.good+' 手好棋 / '+s.moves+' 手':'等待第一次覆盤')}
       ${metric('每日連續過關',s.streak+' 天','共完成 '+s.days+' 天')}
       ${metric('招募夥伴',party.count+' / 10',party.count?'鐘聲印記 '+party.seals+' / 10':'打贏就能邀請')}
     </div>
@@ -86,7 +104,7 @@ export function journal(s,party,shelf){
       <div class="row"><button class="btn" data-do="passport">${icon('save')}取得遠征密碼</button>
       <button class="btn" data-do="passportEnter">${icon('right')}輸入遠征密碼</button></div>
     </section>
-    <p class="fine">資料只保存在這台裝置的瀏覽器。戰績依對戰難度統計，含認輸，不含重試或練習。好棋率和錯題採最近 ${s.analyzed} 局覆盤中你走的棋（上限 100 局，含未完局），「最佳一手」「漂亮好棋」「穩穩走」都算好棋。這是練習紀錄，不代表正式棋力積分。</p>
+    <p class="fine">資料只保存在這台裝置的瀏覽器。戰績依對戰難度統計，含認輸，不含重試或練習。好棋率和錯題採最近 ${s.analyzed} 局覆盤中你走的棋（上限 100 局，含未完局），「最佳一手」「漂亮好棋」「穩穩走」都算好棋。好棋率由電腦估算，同一局再算一次可能差幾個百分點。看長期的變化就好，不代表正式棋力積分。</p>
   </section>`;
 }
 

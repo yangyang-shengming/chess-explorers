@@ -3,16 +3,26 @@ import { unpack, validEntry } from './duel.js?v=5';
 import { lesson } from './review.js?v=3';
 
 const storageKey = 'chess-odyssey:growth:1';
+// [錯題名稱, 給孩子的提示, 給家長看的練習名稱, 家長可以問的一句話]
 const topics = {
-  mate: ['錯過一步將死', '找出所有能將軍的走法，再看看對方的王還有沒有退路。'],
-  danger: ['漏看對手將死', '想像對手可以先走一步。你的王最怕哪裡出現敵人？'],
-  loose: ['棋子失去保護', '走之前先看看對方能吃誰。你還有棋子能馬上吃回來嗎？'],
-  escape: ['應對將軍', '比較移王、擋住和吃掉攻擊者，哪一招能讓王安心？'],
-  castle: ['王的安全', '看看王和車中間有沒有空位。王經過的格子安全嗎？'],
-  capture: ['吃子的時機', '找出可以吃的棋子，先算算對方會怎麼吃回來。'],
-  check: ['將軍的時機', '看看誰能攻擊對方的王。對手得放下什麼來救王？'],
-  fork: ['同時攻擊', '有沒有一個落點，能一次盯住兩枚對方的棋子？'],
-  plan: ['下一步的計畫', '找出還沒出力的棋子。它能保護同伴或控制更多格子嗎？'],
+  mate: ['錯過一步將死', '找出所有能將軍的走法，再看看對方的王還有沒有退路。',
+    '找出一步將死', '你能不能教我，怎樣才算「將死」？'],
+  danger: ['漏看對手將死', '想像對手可以先走一步。你的王最怕哪裡出現敵人？',
+    '提早看出對手要將死', '對手下一步最想做什麼？'],
+  loose: ['棋子失去保護', '走之前先看看對方能吃誰。你還有棋子能馬上吃回來嗎？',
+    '保護自己的棋子', '你的哪一枚棋子，現在沒有同伴保護？'],
+  escape: ['應對將軍', '比較移王、擋住和吃掉攻擊者，哪一招能讓王安心？',
+    '被將軍時救王', '王被將軍了，有哪三種辦法可以救？'],
+  castle: ['王的安全', '看看王和車中間有沒有空位。王經過的格子安全嗎？',
+    '把王藏好', '你的王躲在哪裡比較安全？'],
+  capture: ['吃子的時機', '找出可以吃的棋子，先算算對方會怎麼吃回來。',
+    '看準吃子的時機', '吃掉這枚棋，對方會不會吃回來？'],
+  check: ['將軍的時機', '看看誰能攻擊對方的王。對手得放下什麼來救王？',
+    '看準將軍的時機', '你將軍以後，對方可以怎麼逃？'],
+  fork: ['同時攻擊', '有沒有一個落點，能一次盯住兩枚對方的棋子？',
+    '一次攻擊兩枚棋', '有沒有一步，可以同時盯住對方兩枚棋？'],
+  plan: ['下一步的計畫', '找出還沒出力的棋子。它能保護同伴或控制更多格子嗎？',
+    '讓每枚棋子都出力', '哪一枚棋子還沒有出來幫忙？'],
 };
 const resultField = { win: 'wins', loss: 'losses', draw: 'draws' };
 const isLevel = n => Number.isInteger(n) && n >= 1 && n <= 10;
@@ -206,8 +216,8 @@ export function createGrowth(storage) {
       good += r.good;
       moves += r.moves;
       for (const [key, n] of Object.entries(r.counts)) {
-        const [label, tip] = topics[key];
-        if (!errors.has(key)) errors.set(key, { key, label, tip, count: 0, unsolved: 0 });
+        const [label, tip, practice, ask] = topics[key];
+        if (!errors.has(key)) errors.set(key, { key, label, tip, practice, ask, count: 0, unsolved: 0 });
         const entry = errors.get(key);
         entry.count += n;
         entry.unsolved += r.drills.filter(d => d.key === key && !d.solved).length;

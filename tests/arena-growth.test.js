@@ -4,7 +4,7 @@ import { Chess } from '../vendor/chess.js';
 import { newDuel, outcome, pack, playMove, retryFrom, undoTurn } from '../arena/duel.js';
 import { createGrowth } from '../arena/growth.js';
 import { createParty } from '../arena/companions.js';
-import { journal } from '../arena/journal.js';
+import { familyNote, journal } from '../arena/journal.js';
 
 function memory() {
   const entries = new Map();
@@ -256,4 +256,32 @@ test('a second browser tab preserves new unlocks and reviews in the first', () =
   assert.equal(b.snapshot().levels[1].wins, 1);
   assert.equal(b.needsReview(pack(won)), false);
   assert.equal(a.snapshot().days, 1);
+});
+
+test('the family note names a used skill, the next practice and one question, and never invents progress', () => {
+  const db = memory();
+  const growth = createGrowth(db);
+  const party = createParty(db, []);
+  // Before the first game there is nothing to report.
+  assert.equal(familyNote(growth.snapshot(), party), '');
+  const lost = game(fools);
+  growth.record(lost);
+  let note = familyNote(growth.snapshot(), party);
+  assert.match(note, /完成 1 局對戰/);
+  assert.match(note, /佔領中心/, 'without a review, practise the first unused skill');
+  assert.doesNotMatch(note, /真的用出來過/);
+  growth.review(lost, report);
+  const [weak] = growth.snapshot().mistakes;
+  note = familyNote(growth.snapshot(), party);
+  assert.ok(note.includes(weak.practice) && note.includes(weak.ask));
+  const won = game(fools, 'b', 3);
+  growth.record(won);
+  assert.match(familyNote(growth.snapshot(), party), /打贏第 3 關/);
+  // A skill counts as used only once its seal has been earned.
+  const sealed = { sealed: id => id <= 4 };
+  note = familyNote(growth.snapshot(), sealed);
+  assert.match(note, /保護棋子、吃子與回吃、王車易位/);
+  assert.match(note, /真的用出來過/);
+  assert.match(familyNote({ ...growth.snapshot(), mistakes: [] }, { sealed: () => true }), /十種棋招都用過了/);
+  for (const entry of growth.snapshot().mistakes) assert.ok(entry.practice && entry.ask);
 });
