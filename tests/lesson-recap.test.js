@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { recaps } from '../lesson-recap.js';
+import { lessons } from '../course.js';
+import { levels } from '../arena/levels.js';
+import { firstTime } from '../teacher/first-time.js';
+
+test('每堂過關都有給孩子和家人的收尾，關卡與老師的小抄一致', () => {
+  assert.deepEqual(Object.keys(recaps).map(Number), lessons.map(({ number }) => number));
+  for (const [number, { title, dare, parent, play }] of Object.entries(recaps)) {
+    assert.ok(title && dare.length === 2 && parent.length === 2, number);
+    const teacher = firstTime[number].home.href;
+    if (!play) assert.match(teacher, /^\.\.\/#/, number);
+    else {
+      if (play.level) assert.ok(levels.some(({ id }) => id === play.level), number);
+      assert.equal(teacher, '../arena/' + (play.level ? '?level=' + play.level : ''), number);
+    }
+  }
+});
+
+test('收尾面板需要的欄位都在題目頁', () => {
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const id of ['lesson-recap', 'recap-title', 'recap-play', 'recap-question', 'recap-answer', 'recap-focus', 'recap-ask']) {
+    assert.ok(page.includes(`id="${id}"`), id);
+  }
+});

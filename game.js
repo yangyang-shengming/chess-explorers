@@ -5,6 +5,7 @@ import { playerKey, playerName } from './elo.js?v=data-safety-1';
 import { readGameLog, specialMove } from './game-log.js?v=data-safety-1';
 import { newestMatchDraft, readMatchDrafts, removeMatchDraft, saveMatchDraft } from './match-draft.js?v=data-safety-1';
 import { bindMoveAnalysis } from './review-ui.js?v=review-2';
+import { recaps } from './lesson-recap.js?v=1';
 import { pieceArt } from './piece-art.js?v=pieces-4';
 import { markTargets, matchOutcome, movesTo, startPuzzle, tryMove } from './rules.js?v=data-safety-1';
 
@@ -290,6 +291,7 @@ function renderControls() {
   const nextActivity = byId('next-activity');
   nextActivity.hidden = !lesson.nextActivity;
   nextActivity.textContent = lesson.nextActivity?.label ?? '';
+  renderRecap();
 
   for (const choice of byId('choices').children) choice.disabled = state.solved;
   elo.show({
@@ -302,6 +304,30 @@ function renderControls() {
     promotionPending: Boolean(state.pending),
     recovering,
   });
+}
+
+// Shown once every exercise in the lesson is done and the child has just finished one.
+function renderRecap() {
+  const finished = lesson.exercises.every((id) => completed.has(id));
+  const ready = exercise.match ? Boolean(state.outcome || state.reviewIndex !== null) && !state.archive : state.solved;
+  const panel = byId('lesson-recap');
+  panel.hidden = !finished || !ready;
+  if (panel.hidden || panel.dataset.lesson === String(lesson.number)) return;
+  const { title, dare, parent, play } = recaps[lesson.number];
+  panel.dataset.lesson = lesson.number;
+  byId('recap-title').textContent = `第 ${lesson.number} 堂過關　${title}`;
+  byId('recap-question').textContent = dare[0];
+  byId('recap-answer').open = false;
+  byId('recap-answer').querySelector('p').textContent = dare[1];
+  byId('recap-focus').textContent = parent[0];
+  byId('recap-ask').textContent = `可以這樣問：「${parent[1]}」`;
+  byId('recap-play').hidden = !play;
+  if (play) {
+    byId('recap-play').querySelector('p').textContent = play.text;
+    const link = byId('recap-play').querySelector('a');
+    link.textContent = play.label;
+    link.href = './arena/' + (play.level ? '?level=' + play.level : '');
+  }
 }
 
 function setPlayNavigation(active) {
