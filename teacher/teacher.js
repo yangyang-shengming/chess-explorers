@@ -377,6 +377,7 @@ function firstTimeSheet(lesson) {
     </ul></div>
     <div class="first-quiz-head"><h3>孩子很可能會問</h3><button type="button" class="button button-outline" data-first-quiz aria-pressed="false">先考考自己</button><p>答案先蓋起來了，上面「容易講錯」的那句也是。自己說一次，再打開來對。</p></div>
     <dl class="first-ask">${guide.ask.map(([question, answer]) => `<div><dt>${text(question)}</dt><dd class="first-answer">${text(answer)}</dd>${peek}</div>`).join('')}</dl>
+    <p class="first-more">孩子哭了、吵架、下太快，看<a href="./moments.html">臨場怎麼說</a>。</p>
     <section class="first-tell"><h3>下課後，傳給家長</h3><p>寫好了，可以直接改。加一句今天看到的事，家長會更有感覺。傳到群組時，不寫個別孩子的名字。</p>
       <textarea id="parent-message" rows="11" aria-label="傳給家長的訊息">${text(parentMessage(lesson, location.href))}</textarea>
       <div><button type="button" class="button" data-copy-message>複製訊息</button><span role="status"></span></div></section>
