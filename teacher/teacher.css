@@ -360,7 +360,12 @@ progress.demo-progress { width: min(250px, 100%); }
 .first-know strong { display: block; margin-top: 8px; color: var(--green); font-size: 1.08rem; }
 .first-know p { margin-top: 2px; line-height: 1.65; }
 .first-board { display: grid; grid-template-columns: 16px minmax(0, 1fr); }
-.first-sheet { margin: 8px 0 0; font-size: .95rem; color: var(--muted); }
+.first-print { margin: 0 0 20px; }
+.first-print ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 18px; margin: 6px 0 0; padding: 0; list-style: none; }
+.first-print li { display: grid; padding: 10px 0; border-top: 1px solid var(--line); line-height: 1.6; }
+.first-print li strong { font-size: .92rem; font-weight: 400; color: var(--muted); }
+.first-print li a { justify-self: start; font-size: 1.08rem; font-weight: 700; color: var(--green); }
+.first-print li small { color: var(--muted); font-size: .92rem; }
 .first-board .diagram { width: 100%; grid-column: 2; grid-row: 1; }
 .first-ranks { grid-column: 1; grid-row: 1; display: grid; grid-template-rows: repeat(8, 1fr); align-items: center; }
 .first-files { grid-column: 2; display: grid; grid-template-columns: repeat(8, 1fr); text-align: center; }

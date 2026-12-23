@@ -30,4 +30,5 @@ test('一張空白棋盤有四盤，標記片夠用', () => {
 test('課程頁和共用教材都連得到課堂道具', () => {
   const source = readFileSync(new URL('../teacher/teacher.js', import.meta.url), 'utf8');
   assert.equal(source.match(/href="\.\/props\.html"/g).length, 3);
+  assert.match(source, /上課前印好[\s\S]{0,120}props\.html[\s\S]{0,200}worksheet\.html#lesson-/);
 });
