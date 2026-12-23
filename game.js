@@ -1,13 +1,13 @@
-import { replacePlayerInPair } from './class-data.js?v=data-safety-1';
-import { exercises, lessons } from './course.js?v=data-safety-1';
-import { bindElo } from './elo-ui.js?v=data-safety-1';
-import { playerKey, playerName } from './elo.js?v=data-safety-1';
-import { readGameLog, specialMove } from './game-log.js?v=data-safety-1';
-import { newestMatchDraft, readMatchDrafts, removeMatchDraft, saveMatchDraft } from './match-draft.js?v=data-safety-1';
+import { replacePlayerInPair } from './class-data.js?v=night-1';
+import { exercises, lessons } from './course.js?v=night-1';
+import { bindElo } from './elo-ui.js?v=night-1';
+import { playerKey, playerName } from './elo.js?v=night-1';
+import { readGameLog, specialMove } from './game-log.js?v=night-1';
+import { newestMatchDraft, readMatchDrafts, removeMatchDraft, saveMatchDraft } from './match-draft.js?v=night-1';
 import { bindMoveAnalysis } from './review-ui.js?v=review-2';
-import { recaps } from './lesson-recap.js?v=1';
+import { recaps } from './lesson-recap.js?v=night-1';
 import { pieceArt } from './piece-art.js?v=pieces-4';
-import { markTargets, matchOutcome, movesTo, startPuzzle, tryMove } from './rules.js?v=data-safety-1';
+import { markTargets, matchOutcome, movesTo, startPuzzle, tryMove } from './rules.js?v=night-1';
 
 const byId = (id) => document.getElementById(id);
 const board = byId('board');
@@ -306,12 +306,14 @@ function renderControls() {
   });
 }
 
-// Shown once every exercise in the lesson is done and the child has just finished one.
+// Stays on the page once every exercise in the lesson is done. The next-lesson button moves to its end.
 function renderRecap() {
   const finished = lesson.exercises.every((id) => completed.has(id));
-  const ready = exercise.match ? Boolean(state.outcome || state.reviewIndex !== null) && !state.archive : state.solved;
+  const ready = !exercise.match || (Boolean(state.outcome || state.reviewIndex !== null) && !state.archive);
   const panel = byId('lesson-recap');
   panel.hidden = !finished || !ready;
+  if (panel.hidden) byId('retry').after(byId('next'));
+  else panel.append(byId('next'));
   if (panel.hidden || panel.dataset.lesson === String(lesson.number)) return;
   const { title, dare, parent, play } = recaps[lesson.number];
   panel.dataset.lesson = lesson.number;
@@ -328,6 +330,14 @@ function renderRecap() {
     link.textContent = play.label;
     link.href = './arena/' + (play.level ? '?level=' + play.level : '');
   }
+}
+
+// On a phone the panel opens below the fold, so bring the result and the panel into view.
+function showRecap() {
+  const panel = byId('lesson-recap');
+  if (panel.hidden || panel.getBoundingClientRect().top < window.innerHeight * .7) return;
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  byId('feedback').scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
 }
 
 function setPlayNavigation(active) {
@@ -399,6 +409,7 @@ function finish(text) {
   completeExercise();
   report('success', completed.size === exercises.length ? '全部通關' : '通關成功', text);
   renderControls();
+  showRecap();
 }
 
 function answerChoice(value) {
@@ -766,7 +777,8 @@ function hashExercise() {
   const id = raw.toUpperCase();
   if (exerciseById.has(id)) return id;
   const lessonNumber = /^lesson-(\d+)$/.exec(raw)?.[1];
-  return lessons.find((item) => item.number === Number(lessonNumber))?.exercises[0] ?? order[0];
+  const wanted = lessons.find((item) => item.number === Number(lessonNumber))?.exercises ?? order;
+  return wanted.find((item) => !completed.has(item)) ?? wanted[0];
 }
 
 async function openStoryPage(id, focus) {

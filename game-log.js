@@ -1,5 +1,5 @@
 import { Chess } from './vendor/chess.js';
-import { matchOutcome } from './rules.js?v=data-safety-1';
+import { matchOutcome } from './rules.js?v=night-1';
 
 const PGN_RESULTS = { '1-0': 'white', '1/2-1/2': 'draw', '0-1': 'black' };
 

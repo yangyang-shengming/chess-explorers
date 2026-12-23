@@ -4,6 +4,10 @@ import { Chess } from '../vendor/chess.js';
 import { course } from '../teacher/course-data.js';
 import { firstTime } from '../teacher/first-time.js';
 import { levels } from '../arena/levels.js';
+import { livePlan } from '../teacher/live-model.js';
+import { printPack } from '../teacher/live-print.js';
+import { gradeBands } from '../teacher/timing.js';
+import { classSizes } from '../teacher/planner.js';
 
 const list = (squares) => squares.split(' ').sort();
 const withTurn = (fen, color) => new Chess(fen.replace(/ [wb] /, ' ' + color + ' '));
@@ -63,4 +67,15 @@ test('將死、逼和與馬叉的說明和盤面相同', () => {
   assert.ok(after(ending).isCheckmate());
   assert.ok(after({ ...ending, move: ['f5', 'f7'] }).isStalemate());
   assert.equal(after(firstTime[7].know[1]).fen().split(' ')[0], ending.fen.split(' ')[0]);
+});
+
+test('開場白對應的段落，在每一種課長和年級的流程裡都找得到', () => {
+  for (const [number, { when, open }] of Object.entries(firstTime)) {
+    for (const duration of [60, 90]) for (const { id } of gradeBands) {
+      const { rows, options } = livePlan(`#live/${number}/go`, { duration, audience: id, size: classSizes[0].id });
+      assert.equal(rows.filter(({ title }) => title === when).length, 1, `${number} ${duration} ${id}`);
+      const pack = printPack({ lesson: course.lessons[number - 1], rows, options });
+      assert.ok(pack.includes(open[0]), number);
+    }
+  }
 });

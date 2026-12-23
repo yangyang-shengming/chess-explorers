@@ -1,6 +1,6 @@
 import { course } from './course-data.js';
-import { recaps } from '../lesson-recap.js?v=1';
-import { lessonCodes } from './lesson-codes.js?v=1';
+import { recaps } from '../lesson-recap.js?v=night-1';
+import { lessonCodes } from './lesson-codes.js?v=night-1';
 
 const $ = (selector) => document.querySelector(selector);
 const text = (value) => String(value).replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);

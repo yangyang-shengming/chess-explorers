@@ -110,7 +110,7 @@ export const stories = [
     id: 11,
     title: "救王任務什麼時候結束",
     lessons: [3],
-    talk: "正式西洋棋只要一方用合法走法將死對手，棋局就結束了。受將的一方只要還有合法一步能讓王安全，棋局就繼續。",
+    talk: "正式西洋棋只要一方用合法走法將死對手，棋局就結束了。被將軍的一方只要還有合法一步能讓王安全，棋局就繼續。",
     activity: "一人喊將軍，另一人把「移王、吃子、擋線」卡放桌上，實際試到一個解除威脅的方法。",
     sources: [
       { label: "FIDE 棋規第 1、5 條", url: "https://handbook.fide.com/chapter/E012023" },
@@ -120,7 +120,7 @@ export const stories = [
     id: 12,
     title: "以前逼和有時反而算贏",
     lessons: [4],
-    talk: "英國早期曾用過「被逼和的一方勝」的規則。依今天 FIDE 棋規，輪到的一方沒有合法走法，自己的王也沒有受將，結果就是和棋。",
+    talk: "英國早期曾用過「被逼和的一方勝」的規則。依今天 FIDE 棋規，輪到的一方沒有合法走法，自己的王也沒有被將軍，結果就是和棋。",
     activity: "輪到黑方。黑王放 a8、白王放 c7。白皇后分別放 b6 與 b7，請孩子先投票，再說哪個條件使結果改變。",
     sources: [
       { label: "美國西洋棋協會逼和規則史", url: "https://new.uschess.org/news/evolution-modern-chess-rules-stalemate" },

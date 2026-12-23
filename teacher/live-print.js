@@ -1,8 +1,9 @@
 import { course } from './course-data.js';
 import { Chess, DEFAULT_POSITION } from '../vendor/chess.js';
 import { flatArt } from './3d/flat-pieces.js?v=realm-4';
-import { gradeBands, lessonTiming } from './timing.js?v=interactive-opening-1';
+import { gradeBands, lessonTiming } from './timing.js?v=night-1';
 import { classSizes } from './planner.js?v=2';
+import { firstTime } from './first-time.js?v=night-1';
 
 const exercises = new Map(course.exercises.map(item => [item.id, item]));
 const names = { k: '王', q: '后', r: '車', b: '主教', n: '馬', p: '兵' };
@@ -102,6 +103,7 @@ export function printPack({ lesson, rows, options }) {
       <p><b>備品</b>　每組一副棋具，另備${supplies[number]}。</p>
       <p><b>分組</b>　${text(group.setup)}</p>
       <p><b>帶法</b>　${text(lessonTiming[number].grade[band.id])}</p>
+      <p><b>照著唸</b>　到「${text(firstTime[number].when)}」時說：${text(firstTime[number].open[0])}</p>
       <table>
         <thead><tr><th>分鐘／圖號</th><th>黑板提問與實作口令</th><th>何時換下一段</th></tr></thead>
         <tbody>${rows.map(({ from, end, cue, advance }) =>

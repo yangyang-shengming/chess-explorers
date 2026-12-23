@@ -1,13 +1,13 @@
-import {exercises, lessons} from '../../course.js?v=realm-1';
+import {exercises, lessons} from '../../course.js?v=night-1';
 import {flatArt as pieceArt} from './flat-pieces.js?v=realm-4';
-import {Position, checkExample} from './position.js?v=realm-5.1';
+import {Position, checkExample} from './position.js?v=night-1.1';
 import {icon} from './icons.js?v=realm-7';
 import {startTour} from './tour.js?v=realm-6';
 import {boardSteps} from './board-tour.js?v=realm-8';
 import {lookouts} from './lookouts.js?v=realm-5.4';
 
 import {coverage,heatmap,heatLegend,pawnReach} from './coverage.js?v=realm-8';
-import {demonstrations,titles} from './demonstrations.js?v=realm-5';
+import {demonstrations,titles} from './demonstrations.js?v=night-1';
 import {pawnLessons,pawnMistake,captions} from './field.js?v=realm-5.1';
 import {pawnStrike} from './motion.js?v=realm-9';
 

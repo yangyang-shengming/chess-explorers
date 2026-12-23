@@ -1,9 +1,9 @@
 import { icon } from './3d/icons.js?v=realm-4';
 import { guessIndex } from './story-quiz.js?v=spell-1';
-import { activityPages, countdown, destination, liveLink, livePlan } from './live-model.js?v=live-1';
-import { lobby, panel, shell, stage, navigation } from './live-view.js?v=live-1';
-import { mountLiveBoard } from './live-board.js?v=live-1';
-import { printPack } from './live-print.js?v=live-1';
+import { activityPages, countdown, destination, liveLink, livePlan } from './live-model.js?v=night-1';
+import { lobby, panel, shell, stage, navigation } from './live-view.js?v=night-1';
+import { mountLiveBoard } from './live-board.js?v=night-1';
+import { printPack } from './live-print.js?v=night-1';
 
 const recent = 'chess-explorers:live-resume:v1';
 const room = 'chess-explorers:live-room:v1';

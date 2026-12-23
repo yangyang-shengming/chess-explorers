@@ -13,6 +13,21 @@ export function markTargets(position, puzzle) {
     .map((move) => move.to));
 }
 
+// In the mating puzzles, tell the child what the tried move really did.
+function describeEnding(position, move) {
+  const after = new Chess(position.fen());
+  after.move(move);
+  if (after.isStalemate()) {
+    return { title: '逼和，變成平手了', text: '黑王沒被將軍，卻一步都不能走。再試一次，找一步能將軍的。' };
+  }
+  if (!after.inCheck()) return null;
+  const replies = after.moves({ verbose: true });
+  if (replies.some((reply) => reply.captured)) {
+    return { title: '有將軍！可是會被吃', text: `黑王可以吃掉 ${move.to} 的皇后。皇后要站在白王保護得到的格子。` };
+  }
+  return { title: '有將軍！可是黑王還能逃', text: `他可以跑到 ${[...new Set(replies.map((reply) => reply.to))].join('、')}。找一步讓他沒地方去的。` };
+}
+
 // Keep the starting position on mistakes, including legal moves that miss the task.
 export function tryMove(position, puzzle, from, to, promotion) {
   const move = movesTo(position, from, to).find((candidate) => candidate.promotion === promotion);
@@ -28,6 +43,8 @@ export function tryMove(position, puzzle, from, to, promotion) {
 
   const goal = puzzle.solution;
   if (!puzzle.anyLegal && (from !== goal.from || to !== goal.to || promotion !== goal.promotion)) {
+    const ending = puzzle.ending && !feedback && describeEnding(position, move);
+    if (ending) return { state: 'incomplete', ...ending };
     return { state: 'incomplete', title: '再想一個走法', text: feedback ?? puzzle.incomplete };
   }
 
@@ -42,7 +59,7 @@ export function matchOutcome(position, records) {
     return { result: whiteWon ? 'white' : 'black', title: winner + '將死獲勝', text: '可以打開復盤，回看這局的一步棋。' };
   }
   if (position.isStalemate()) {
-    return { result: 'draw', title: '逼和', text: '輪到的一方沒有合法走法，王也沒有受將。' };
+    return { result: 'draw', title: '逼和', text: '輪到的一方一步都不能走，王也沒有被將軍。' };
   }
   if (position.isInsufficientMaterial()) {
     return { result: 'draw', title: '和棋', text: '場上的棋子不足以將死對方。' };

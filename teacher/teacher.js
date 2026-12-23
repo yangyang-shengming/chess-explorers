@@ -1,17 +1,17 @@
 import { course } from './course-data.js';
-import { plans, prepLabels } from './plans.js?v=interactive-opening-1';
-import { gradeBands, lessonTiming, timingNotes } from './timing.js?v=interactive-opening-1';
+import { plans, prepLabels } from './plans.js?v=night-1';
+import { gradeBands, lessonTiming, timingNotes } from './timing.js?v=night-1';
 import { buildTimeline, classSizes, defaultOptions } from './planner.js?v=2';
-import { activityGuides, teachingResearch } from './activity-guide.js?v=interactive-opening-1';
-import { stories } from './stories.js?v=2';
-import { demoMotion } from './demo-motion.js?v=interactive-opening-1';
-import { renderGuide, startGuide } from './guide.js?v=pieces-4';
+import { activityGuides, teachingResearch } from './activity-guide.js?v=night-1';
+import { stories } from './stories.js?v=night-1';
+import { demoMotion } from './demo-motion.js?v=night-1';
+import { renderGuide, startGuide } from './guide.js?v=night-1';
 import { renderHistoryLibrary, startHistoryLibrary } from './history-library.js?v=spell-1';
 import { renderStoryVisual, activateStoryVisual } from '../story-visuals.js?v=pieces-4';
 import { renderOpening, activateOpening } from './opening.js?v=live-1';
 import { pieceArt } from '../piece-art.js?v=pieces-4';
-import { firstTime } from './first-time.js?v=1';
-import { showPortal } from './portal.js?v=first-1';
+import { firstTime, readSquares } from './first-time.js?v=night-1';
+import { showPortal } from './portal.js?v=night-1';
 
 const publicSite = new URL('../', import.meta.url).href;
 const prepKey = 'chess-explorers:teacher-prep:v1';
@@ -332,8 +332,9 @@ function firstTimeSheet(number) {
     <summary>第一次教這堂？先看這裡</summary>
     <p class="first-line">${text(guide.line)}</p>
     <ol class="first-know">${guide.know.map((item) => `<li>${firstTimeBoard(item)}<div><strong>${text(item.title)}</strong><p>${text(item.text)}</p></div></li>`).join('')}</ol>
+    <p class="first-read">${text(readSquares)}</p>
     <div class="first-pair">
-      <section class="first-say"><h3>開場，照著唸就好</h3><p>${text(guide.open[0])}</p><small>等孩子回答</small><p>${text(guide.open[1])}</p></section>
+      <section class="first-say"><h3>開場，照著唸就好</h3><small class="first-when">一鍵上課走到「${text(guide.when)}」時唸</small><p>${text(guide.open[0])}</p><small>等孩子回答</small><p>${text(guide.open[1])}</p></section>
       <section><h3>這句最容易講錯</h3><p><s>${text(guide.slip[0])}</s></p><p>${text(guide.slip[1])}</p>
         <h3>回家玩什麼</h3><p>${text(guide.home.text)}</p><a class="button button-outline" href="${guide.home.href}" target="_blank" rel="noopener">${text(guide.home.label)}</a>
         <a class="button button-outline" href="./take-home.html#lesson-${number}">印聯絡簿小卡</a></section>
@@ -473,7 +474,7 @@ async function route(focus) {
   if (key === 'live') {
     if (!app.querySelector('.live-room')) app.innerHTML = '<div class="live-room" role="status">正在準備課堂…</div>';
     try {
-      const { startLive } = await import('./live.js?v=live-1');
+      const { startLive } = await import('./live.js?v=night-1');
       if (version === routeVersion) stopLive = startLive(app, timingOptions, saveTiming, diagram);
     } catch (error) {
       console.error(error);

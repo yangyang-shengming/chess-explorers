@@ -1,7 +1,7 @@
 import { course } from './course-data.js';
-import { gradeBands, lessonTiming } from './timing.js?v=interactive-opening-1';
+import { gradeBands, lessonTiming } from './timing.js?v=night-1';
 import { buildTimeline, classSizes, defaultOptions } from './planner.js?v=2';
-import { liveCue } from './live-content.js?v=live-1';
+import { liveCue } from './live-content.js?v=night-1';
 
 const find = (list, id, fallback) => list.some(item => item.id === id) ? id : fallback;
 

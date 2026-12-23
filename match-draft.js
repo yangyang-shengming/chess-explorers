@@ -1,5 +1,5 @@
-import { validatePair, RESULT_LABELS } from './elo.js?v=data-safety-1';
-import { readPositionLog } from './game-log.js?v=data-safety-1';
+import { validatePair, RESULT_LABELS } from './elo.js?v=night-1';
+import { readPositionLog } from './game-log.js?v=night-1';
 
 export const MATCH_DRAFT_PREFIX = 'chess-explorers:match-draft:v1:';
 

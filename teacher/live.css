@@ -114,6 +114,13 @@
   display:block; width:100%; padding:9px 4px; min-height:46px; margin-top:6px; border:1px solid var(--rule);
   background:#172742; color:white; border-radius:8px; font-size:clamp(15px,1.17vw,19px);
 }
+.live-room .lc-first { display:flex; align-items:center; gap:12px; margin-top:22px; padding:11px 14px; border:1px solid var(--sun); border-radius:10px; background:#10203bce; font-size:15px; line-height:1.5 }
+.live-room .lc-first:hover { background:#1b2f55 }
+.lc-first svg { width:1.5em; height:1.5em; flex:none; color:var(--sun) }
+.lc-first span { flex:1 }
+.lc-first strong { display:block; color:var(--sun); font-size:17px }
+.live-room .lc-first + .lc-start { margin-top:14px }
+.lc-say { padding-left:14px; border-left:4px solid var(--sun) }
 .live-room .lc-start { width:100%; font-size:clamp(20px,1.7vw,28px); padding:14px; margin-top:26px; gap:1em }
 .live-room .lc-print span { font-weight:500; font-size:.86em; color:var(--blue) }
 .lc-settings .lc-print { display:flex; margin:12px auto -10px }

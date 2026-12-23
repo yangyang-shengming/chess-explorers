@@ -1,5 +1,5 @@
-import { createGame, playerKey, playerName } from './elo.js?v=data-safety-1';
-import { changePlayer, mergeBackup, parseBackup } from './class-data.js?v=data-safety-1';
+import { createGame, playerKey, playerName } from './elo.js?v=night-1';
+import { changePlayer, mergeBackup, parseBackup } from './class-data.js?v=night-1';
 
 export const DATABASE_NAME = 'chess-explorers:class-games';
 

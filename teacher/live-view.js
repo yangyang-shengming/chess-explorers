@@ -1,15 +1,16 @@
 import { course } from './course-data.js';
-import { plans } from './plans.js?v=interactive-opening-1';
-import { activityGuides } from './activity-guide.js?v=interactive-opening-1';
-import { lessonTiming, gradeBands } from './timing.js?v=interactive-opening-1';
+import { plans } from './plans.js?v=night-1';
+import { activityGuides } from './activity-guide.js?v=night-1';
+import { lessonTiming, gradeBands } from './timing.js?v=night-1';
 import { classSizes } from './planner.js?v=2';
 import { icon } from './3d/icons.js?v=realm-4';
 import { prompts, comparePositions } from './opening.js?v=live-1';
 import { quizFor, letters } from './story-quiz.js?v=spell-1';
 import { chessStories } from '../chess-stories.js?v=history-1';
-import { activityPages, liveLink, destination } from './live-model.js?v=live-1';
-import { staticBoard } from './live-board.js?v=live-1';
-import { setupText } from './live-print.js?v=live-1';
+import { activityPages, liveLink, destination } from './live-model.js?v=night-1';
+import { staticBoard } from './live-board.js?v=night-1';
+import { setupText } from './live-print.js?v=night-1';
+import { firstTime } from './first-time.js?v=night-1';
 
 const panels = [null, 1, 8, 2, 5, 6, 12, 4, 10];
 const num = value => String(value).padStart(2,'0');
@@ -67,6 +68,7 @@ export function lobby(state, saved) {
           ${field('audience','年級',options.audience,gradeBands.map(g=>({...g,label:g.label.split('（')[0]})))}
           ${field('size','人數',options.size,classSizes)}
         </div>
+        <a class="lc-first" href="#lesson-${lesson.number}">${icon('book')}<span><strong>第一次教這堂？</strong>先看五分鐘重點，開場白照著唸就好。</span>${icon('right')}</a>
         <a href="${liveLink(state)}" class="lc-btn lc-gold lc-start">${icon('play')}開始上課 ${icon('arrow')}</a>
         ${printButton()}
       </section>
@@ -218,7 +220,8 @@ export function panel(state, key) {
       ${printButton()}`;
   } else if (key==='notes') {
     const guide = activityGuides[number];
-    body = `<h3>怎麼帶</h3><p>${row.cue.physical}</p>
+    const { when, open } = firstTime[number];
+    body = `${when === row.title ? `<h3>照著唸就好</h3><p class="lc-say">${open[0]}</p><p class="lc-say">（等孩子回答）${open[1]}</p>` : ''}<h3>怎麼帶</h3><p>${row.cue.physical}</p>
       <h3>換段時機</h3><p>${row.advance}</p>
       <details><summary>看教師解答</summary>
         <p>${row.cue.note}</p>${row.cue.ids.map(id => {

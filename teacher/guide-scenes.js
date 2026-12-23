@@ -1,7 +1,7 @@
 import { course } from './course-data.js';
-import { demoMotion } from './demo-motion.js?v=3';
+import { demoMotion } from './demo-motion.js?v=night-1';
 import { buildTimeline, classSizes } from './planner.js?v=2';
-import { gradeBands, lessonTiming } from './timing.js?v=2';
+import { gradeBands, lessonTiming } from './timing.js?v=night-1';
 import { pieceArt } from '../piece-art.js?v=pieces-4';
 
 const demoLesson = 2;

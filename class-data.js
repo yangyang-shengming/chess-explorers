@@ -1,4 +1,4 @@
-import { createGame, playerKey, playerName } from './elo.js?v=data-safety-1';
+import { createGame, playerKey, playerName } from './elo.js?v=night-1';
 
 const BACKUP_VERSION = 1;
 const gameFields = ['id', 'white', 'black', 'rated', 'result', 'playedAt', 'createdAt', 'source', 'note', 'pgn'];

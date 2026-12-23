@@ -1,7 +1,7 @@
-import { createBackup, standingsCsv } from './class-data.js?v=data-safety-1';
-import { createGameDatabase, DATABASE_NAME } from './game-db.js?v=data-safety-1';
-import { MILESTONES } from './game-log.js?v=data-safety-1';
-import { playerKey, rateGames, RESULT_LABELS, validatePair } from './elo.js?v=data-safety-1';
+import { createBackup, standingsCsv } from './class-data.js?v=night-1';
+import { createGameDatabase, DATABASE_NAME } from './game-db.js?v=night-1';
+import { MILESTONES } from './game-log.js?v=night-1';
+import { playerKey, rateGames, RESULT_LABELS, validatePair } from './elo.js?v=night-1';
 
 const byId = (id) => document.getElementById(id);
 const dateFormat = new Intl.DateTimeFormat('zh-TW', { dateStyle: 'short', timeStyle: 'short' });

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { categories, puzzles } from '../puzzles.js';
+import { exercises, lessons } from '../course.js';
 import { startPuzzle, tryMove } from '../rules.js';
 
 test('題號不重複，每個任務都有題目', () => {
@@ -51,4 +52,40 @@ test('合法移王和仍在受將的走法會得到不同回饋', () => {
   assert.equal(position.fen(), initial);
   assert.equal(tryMove(position, puzzle, 'c1', 'e3').state, 'success');
   assert.equal(startPuzzle(puzzle).fen(), initial);
+});
+
+test('練習將死時，分得出逼和、會被吃、還能逃和還沒將軍', () => {
+  const mate = exercises.find(({ id }) => id === '4A');
+  const attempt = (from, to) => {
+    const position = startPuzzle(mate);
+    const result = tryMove(position, mate, from, to);
+    assert.equal(position.fen(), mate.fen, '走錯時棋盤不變');
+    return result;
+  };
+  assert.match(attempt('g6', 'f7').title, /逼和/);
+  assert.match(attempt('g6', 'h7').text, /吃掉 h7 的皇后/);
+  assert.match(attempt('g6', 'e8').text, /跑到 h7/);
+  assert.match(attempt('g6', 'g5').text, /還沒有將軍/);
+
+  const counts = {};
+  for (const { from, to } of startPuzzle(mate).moves({ verbose: true })) {
+    const { state, title } = tryMove(startPuzzle(mate), mate, from, to);
+    assert.equal(state === 'success', from === 'g6' && to === 'g7');
+    counts[title] = (counts[title] ?? 0) + 1;
+  }
+  assert.equal(counts['逼和，變成平手了'], 7);
+
+  const [approach, finish] = exercises.find(({ id }) => id === '7A').line;
+  const position = startPuzzle(exercises.find(({ id }) => id === '7A'));
+  assert.match(tryMove(position, approach, 'g5', 'g6').text, /逼和/);
+  position.move(approach.solution);
+  position.move(approach.reply);
+  assert.match(tryMove(position, finish, 'g5', 'f5').text, /跑到 g8、h8/);
+});
+
+test('一般題目不會套用將死的回饋，孩子看到的題目不用難懂的術語', () => {
+  const delivery = exercises.find(({ id }) => id === '1A');
+  assert.equal(tryMove(startPuzzle(delivery), delivery, 'd2', 'd5').text, delivery.incomplete);
+  const words = JSON.stringify([lessons, exercises]);
+  for (const term of ['受將', '應將', '合法走法', '異色', '孤王']) assert.ok(!words.includes(term), term);
 });

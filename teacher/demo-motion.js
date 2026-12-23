@@ -62,7 +62,7 @@ export const demoMotion = {
     "frames": [
       {
         "fen": "7k/5K2/6Q1/8/8/8/8/8 b - - 0 1",
-        "caption": "局面甲。黑王沒有受將，也沒有合法走法，結果是逼和。",
+        "caption": "局面甲。黑王沒有被將軍，卻一步都不能走，結果是逼和。",
         "marks": [
           "h8"
         ]

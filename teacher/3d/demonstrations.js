@@ -1,4 +1,4 @@
-import {exercises} from '../../course.js?v=realm-1';
+import {exercises} from '../../course.js?v=night-1';
 
 const sample = (fen,from,to,success) => ({
   fen:fen+' w - - 0 1',solution:{from,to},success,

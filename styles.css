@@ -331,6 +331,8 @@ h1 { font-size: clamp(1.35rem, 2.9vw, 2rem); letter-spacing: 0.045em; }
 .lesson-recap h4 { margin: 14px 0 3px; color: #a1edd3; font-size: 1rem; }
 .lesson-recap p { color: #eef4fb; line-height: 1.6; text-wrap: pretty; }
 .lesson-recap summary { display: flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 700; cursor: pointer; }
+.lesson-recap > .action-next { width: 100%; margin-top: 16px; }
+.controls .feedback { scroll-margin-top: 12px; }
 .recap-play { margin-top: 8px; }
 .recap-play .action { margin-top: 8px; text-decoration: none; }
 

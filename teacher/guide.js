@@ -1,4 +1,4 @@
-import { guideScenes } from './guide-scenes.js?v=pieces-4';
+import { guideScenes } from './guide-scenes.js?v=night-1';
 
 const sceneDuration = 4600;
 

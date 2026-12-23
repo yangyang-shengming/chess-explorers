@@ -1,6 +1,6 @@
-import { exercises } from '../course.js?v=realm-1';
-import { markTargets } from '../rules.js?v=realm-1';
-import { Position } from './3d/position.js?v=realm-5.1';
+import { exercises } from '../course.js?v=night-1';
+import { markTargets } from '../rules.js?v=night-1';
+import { Position } from './3d/position.js?v=night-1.1';
 import { flatArt } from './3d/flat-pieces.js?v=realm-4';
 import { icon } from './3d/icons.js?v=realm-7';
 

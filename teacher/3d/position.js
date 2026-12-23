@@ -1,4 +1,4 @@
-import { markTargets, matchOutcome, startPuzzle, tryMove } from '../../rules.js?v=realm-1';
+import { markTargets, matchOutcome, startPuzzle, tryMove } from '../../rules.js?v=night-1';
 import { explainMistake, explainMove, passedSquare, selectionTip } from './coach.js?v=realm-5.1';
 
 export const checkExample = {
