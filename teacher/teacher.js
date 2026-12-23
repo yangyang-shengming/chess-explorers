@@ -337,7 +337,7 @@ function firstTimeSheet(number) {
       <section class="first-say"><h3>開場，照著唸就好</h3><small class="first-when">一鍵上課走到「${text(guide.when)}」時唸</small><p>${text(guide.open[0])}</p><small>等孩子回答</small><p>${text(guide.open[1])}</p></section>
       <section><h3>這句最容易講錯</h3><p><s>${text(guide.slip[0])}</s></p><p>${text(guide.slip[1])}</p>
         <h3>回家玩什麼</h3><p>${text(guide.home.text)}</p><a class="button button-outline" href="${guide.home.href}" target="_blank" rel="noopener">${text(guide.home.label)}</a>
-        <a class="button button-outline" href="./take-home.html#lesson-${number}">印聯絡簿小卡</a></section>
+        <a class="button button-outline" href="./worksheet.html#lesson-${number}">印練習單</a> <a class="button button-outline" href="./take-home.html#lesson-${number}">印聯絡簿小卡</a></section>
     </div>
     <h3>孩子很可能會問</h3>
     <dl class="first-ask">${guide.ask.map(([question, answer]) => `<div><dt>${text(question)}</dt><dd>${text(answer)}</dd></div>`).join('')}</dl>
@@ -422,6 +422,8 @@ function materials() {
       <h1>共用教材</h1>
       <p>講義題號對應公開教學站，可搭配實體棋盤或投影。</p>
       <div class="resource-grid">
+        <article class="resource-card"><h2>每堂練習單</h2><p>一堂一張 A4，三題加一個考同伴的空棋盤，另有解答版。第 8 堂是對局紀錄紙。</p>
+          <a class="button button-outline" href="./worksheet.html">選一堂來印</a></article>
         <article class="resource-card"><h2>學生闖關講義</h2><p>送貨 1A、1B，救王 3A、3B，馬叉 6A、6B。適合下課帶回練習。</p>
           <a class="button button-outline" href="${publicSite}student-handout.pdf" target="_blank" rel="noopener">開啟學生 PDF</a></article>
         <article class="resource-card"><h2>教師版提示與解答</h2><p>同六題的教學提示、解答和帶領方式。其他線上題的解答放在各堂備課包。</p>

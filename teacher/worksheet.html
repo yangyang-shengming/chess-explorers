@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7f4">
+  <meta name="description" content="每堂一張 A4 練習單：三題本堂任務、一個換我出題的空棋盤，附解答。第八堂是對局紀錄紙。">
+  <title>練習單｜棋盤探險隊教師備課站</title>
+  <link rel="stylesheet" href="./teacher.css?v=night-1">
+  <style>
+    .ws-lead { margin-top: 6px; }
+    .ws-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 16px 2px 12px; }
+    .ws-tabs a { flex: none; display: grid; place-items: center; min-width: 46px; height: 46px; border: 1px solid #a6bfb0; border-radius: 10px; background: var(--paper); color: inherit; font-weight: 750; text-decoration: none; }
+    .ws-tabs a[aria-current] { background: var(--green); color: #fff; }
+    .ws-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin: 6px 0 20px; }
+    .ws-tools label { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; font-weight: 700; } .ws-tools input { width: 20px; height: 20px; accent-color: var(--green); }
+    .ws-scroll { overflow-x: auto; }
+    .ws-page { width: 210mm; height: 297mm; padding: 10mm 12mm 9mm; background: #fff; color: #111; border: 1px solid var(--line); display: flex; flex-direction: column; font-size: 11pt; line-height: 1.45; }
+    .ws-page p { color: inherit; line-height: 1.5; } .ws-page h3 { font-size: 11.5pt; line-height: 1.45; } .ws-page u { display: inline-block; width: 16mm; border-bottom: 1px solid #333; text-decoration: none; height: 1.1em; vertical-align: baseline; } .ws-page u.wide { width: 34mm; }
+    .ws-page s { display: inline-block; width: 4mm; height: 4mm; border: 1.3px solid #333; border-radius: 1mm; margin-right: 1.4mm; vertical-align: -.5mm; }
+    .ws-page header { display: flex; justify-content: space-between; align-items: end; gap: 6mm; padding-bottom: 3mm; border-bottom: 2px solid #164c3e; } .ws-page header small { font-size: 9.5pt; color: #164c3e; font-weight: 700; } .ws-page header h2 { font-size: 19pt; line-height: 1.25; }
+    .ws-grid { flex: 1; display: grid; grid-template: auto auto / 1fr 1fr; gap: 4mm 9mm; align-content: space-evenly; padding: 3mm 0; }
+    .ws-grid h3 { min-height: 2.9em; display: grid; grid-template-columns: 7mm 1fr; } .ws-grid h3 b { color: #164c3e; font-size: 14pt; line-height: 1.15; }
+    .ws-board { display: grid; grid-template-columns: 5mm 76mm; } .ws-board i { font-style: normal; font-size: 8.5pt; line-height: 1; color: #444; display: grid; } .ws-board b { font-weight: 600; display: grid; place-items: center; }
+    .ws-board .ranks { grid-template-rows: repeat(8, 1fr); } .ws-board .files { grid-column: 2; grid-template-columns: repeat(8, 1fr); height: 4.5mm; }
+    .ws-board .cells { position: relative; width: 76mm; height: 76mm; display: grid; grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr)); border: 1.2px solid #333; } .ws-board span { display: grid; place-items: center; min-height: 0; } .ws-board .dark { background: #dcdcdc; } .ws-board img { width: 94%; height: 94%; filter: grayscale(1) brightness(.84) contrast(2.8); }
+    .ws-board svg { position: absolute; inset: 0; } .ws-board path, .ws-board circle { fill: none; stroke: #c2451a; stroke-width: .11; stroke-linecap: round; stroke-linejoin: round; } .ws-board .goal { stroke: #111; stroke-width: .06; } .ws-board .dot { fill: #c2451a; stroke: none; }
+    .ws-line { padding: 1.5mm 0 0 7mm; } .ws-key { padding: 1mm 0 0 5mm; font-size: 9.6pt; } .ws-page .ws-key { color: #a33a12; line-height: 1.4; }
+    .ws-page footer { display: grid; grid-template-columns: 1fr 1fr 22mm; gap: 6mm; align-items: center; border-top: 2px solid #164c3e; padding-top: 3mm; } .ws-page footer strong { color: #164c3e; } .ws-page footer em { font-style: normal; color: #a33a12; font-size: 9.6pt; } .ws-page figure { text-align: center; font-size: 8pt; } .ws-page figure svg { display: block; width: 20mm; height: 20mm; margin: 0 auto; }
+    .ws-game { flex: 1; display: grid; grid-template-columns: 88mm 1fr; gap: 9mm; padding: 5mm 0; } .ws-game > section:first-child u { width: 26mm; } .ws-game table { width: 100%; margin-top: 4mm; border-collapse: collapse; } .ws-game th, .ws-game td { border: 1px solid #777; height: 9.3mm; font-size: 10pt; } .ws-game th:first-child { width: 10mm; } .ws-game hr { border: 0; border-bottom: 1px solid #333; margin: 9mm 0 0; } .ws-game h3 { margin-top: 8mm; font-size: 13pt; } .ws-game h3:first-child { margin-top: 0; } .ws-game .ws-board { margin: 3mm 0; }
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      html, body { background: #fff; } .top, .footer, .skip, #content > :not(.ws-scroll) { display: none !important; }
+      .frame { width: auto; max-width: none; margin: 0; padding: 0; } .ws-scroll { overflow: visible; } .ws-page { border: 0; height: 296mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+  <script type="module" src="./worksheet.js?v=night-1"></script>
+</head>
+<body>
+  <a class="skip" href="#content">跳至內容</a>
+  <header class="top"><div class="frame top-inner">
+    <a class="wordmark" href="./#home"><span class="brand-icon" aria-hidden="true"><img src="../assets/pieces/wn.png?v=3" alt=""></span><span><strong>棋盤探險隊</strong><small>← 回入口</small></span></a>
+    <nav aria-label="教師備課站"><a href="./#live" class="prep-live">一鍵上課</a><a href="./#lesson-1" id="back">本堂教案</a><a href="./#materials">共用教材</a></nav>
+  </div></header>
+  <main class="frame" id="content" tabindex="-1">
+    <h1>練習單</h1>
+    <p class="ws-lead">每堂一張 A4。先做三題，再畫一個局面考同伴。第 8 堂是對局紀錄紙。</p>
+    <nav class="ws-tabs" id="tabs" aria-label="選一堂課"></nav>
+    <div class="ws-tools"><label><input type="radio" name="version" value="child" checked>學生版</label><label><input type="radio" name="version" value="key">解答版</label><button type="button" class="button" id="print">列印這一張</button></div>
+    <div class="ws-scroll" tabindex="0" role="region" aria-label="練習單預覽"><article class="ws-page" id="sheet"></article></div>
+    <noscript>請開啟 JavaScript，以產生練習單。</noscript>
+  </main>
+  <footer class="frame footer"><span>棋盤探險隊　教師備課站</span><a href="../">學生闖關</a></footer>
+</body>
+</html>
