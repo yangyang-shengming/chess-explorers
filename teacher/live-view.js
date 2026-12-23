@@ -2,9 +2,9 @@ import { course } from './course-data.js';
 import { plans } from './plans.js?v=night-1';
 import { activityGuides } from './activity-guide.js?v=night-1';
 import { lessonTiming, gradeBands } from './timing.js?v=night-1';
-import { classSizes } from './planner.js?v=2';
+import { classSizes } from './planner.js?v=night-1';
 import { icon } from './3d/icons.js?v=realm-4';
-import { prompts, comparePositions } from './opening.js?v=live-1';
+import { prompts, startBoard } from './opening.js?v=night-1';
 import { quizFor, letters } from './story-quiz.js?v=spell-1';
 import { chessStories } from '../chess-stories.js?v=history-1';
 import { activityPages, liveLink, destination, sceneAt } from './live-model.js?v=night-1';
@@ -80,7 +80,7 @@ function pageStrip(state, row) {
   const pages = activityPages(row,state.track);
   if (pages.length < 2) return '';
   return `<div class="lc-pages" role="group" aria-label="本段題目">${pages.map((p,i)=>{
-    const label = p.startsWith('intro') ? ['聊聊棋','象棋','怎麼贏','猜棋局'][i] : p.startsWith('story') ? '故事投票' : sceneAt(row,p)?.label ?? p;
+    const label = p.startsWith('intro') ? ['聊聊棋','象棋','怎麼贏','找國王'][i] : p.startsWith('story') ? '故事投票' : sceneAt(row,p)?.label ?? p;
     return `<button data-page="${p}" aria-pressed="${state.page===p}">${label}</button>`;
   }).join('')}</div>`;
 }
@@ -88,11 +88,10 @@ function pageStrip(state, row) {
 function opener(page, revealed, diagram) {
   const index = Number(page.at(-1)) - 1;
   const prompt = prompts[index];
-  const compare = index === 3;
   return {
     question:prompt.title,
     task: `<p class="lc-en" lang="en">${prompt.question}</p><p>${prompt.direction}</p>`,
-    picture:compare ? `<div class="lc-pair">${comparePositions.map(p=>`<figure aria-label="${p.pieces}">${diagram(p)}<figcaption>${p.label}</figcaption></figure>`).join('')}</div>` : painting([11,0,9][index]),
+    picture:index === 3 ? `<figure class="lc-kings" aria-label="開局的棋盤">${diagram(revealed ? {...startBoard,from:'e1',to:'e8'} : startBoard)}</figure>` : painting([11,0,9][index]),
     answer:revealed ? prompt.answer : '',
   };
 }

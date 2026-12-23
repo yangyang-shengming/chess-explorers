@@ -2,7 +2,7 @@ import { course } from './course-data.js';
 import { Chess, DEFAULT_POSITION } from '../vendor/chess.js';
 import { flatArt } from './3d/flat-pieces.js?v=realm-4';
 import { gradeBands, lessonTiming } from './timing.js?v=night-1';
-import { classSizes } from './planner.js?v=2';
+import { classSizes } from './planner.js?v=night-1';
 import { firstTime } from './first-time.js?v=night-1';
 
 const exercises = new Map(course.exercises.map(item => [item.id, item]));

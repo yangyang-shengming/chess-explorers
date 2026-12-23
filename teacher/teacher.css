@@ -346,8 +346,7 @@ progress.demo-progress { width: min(250px, 100%); }
 .opening-dialog h3 { font-size: clamp(1.35rem, 3.7vw, 2.35rem); line-height: 1.2; }
 .opening-question { color: var(--green); font-size: clamp(1.14rem, 3vw, 1.9rem); font-weight: 800; margin-block: 4px; }
 .opening-dialog [data-opening-prompt] > p:not(.opening-question) { font-size: clamp(1rem, 2.25vw, 1.25rem); }
-.opening-boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 570px); gap: clamp(8px, 2vw, 18px); margin-top: 12px; }
-.opening-boards figcaption { text-align: center; font-weight: 750; margin-top: 4px; }
+.opening-board { width: min(100%, 380px); margin: 12px 0 0; }
 .opening-answer { margin-top: 14px; padding: 12px 15px; border-radius: 10px; background: var(--mint); font-size: clamp(1rem, 2.25vw, 1.25rem); }
 .opening-answer p + p { margin-top: 6px; }
 .opening-controls { margin-top: 15px; }

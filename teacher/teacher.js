@@ -1,14 +1,14 @@
 import { course } from './course-data.js';
 import { plans, prepLabels } from './plans.js?v=night-1';
 import { gradeBands, lessonTiming, timingNotes } from './timing.js?v=night-1';
-import { buildTimeline, classSizes, defaultOptions } from './planner.js?v=2';
+import { buildTimeline, classSizes, defaultOptions } from './planner.js?v=night-1';
 import { activityGuides, teachingResearch } from './activity-guide.js?v=night-1';
 import { stories } from './stories.js?v=night-1';
 import { demoMotion } from './demo-motion.js?v=night-1';
 import { renderGuide, startGuide } from './guide.js?v=night-1';
 import { renderHistoryLibrary, startHistoryLibrary } from './history-library.js?v=spell-1';
 import { renderStoryVisual, activateStoryVisual } from '../story-visuals.js?v=pieces-4';
-import { renderOpening, activateOpening } from './opening.js?v=live-1';
+import { renderOpening, activateOpening } from './opening.js?v=night-1';
 import { pieceArt } from '../piece-art.js?v=pieces-4';
 import { firstTime, readSquares } from './first-time.js?v=night-1';
 import { showPortal } from './portal.js?v=night-1';

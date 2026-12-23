@@ -230,7 +230,7 @@ export const exercises = [
   {
     id: '5A',
     title: '王車易位',
-    objective: '做一次短邊易位。先點白王，再點它在 g1 的落點。',
+    objective: '做一次短易位。先點白王，再點它在 g1 的落點。',
     fen: 'k7/8/8/8/8/8/8/4K2R w K - 0 1',
     solution: { from: 'e1', to: 'g1' },
     hint: { text: '王與這枚車都還沒走過，中間是空的，王目前、經過和到達的格子都安全。', squares: ['e1', 'f1', 'g1', 'h1'] },

@@ -21,34 +21,26 @@ export const prompts = [
     teacher: '這三種是從孩子玩過的棋挑出的比較例子。每次先投票，再請一人說理由。最後拿起一枚王問：那我們真的會把王拿下棋盤嗎？',
   },
   {
-    title: '哪一局的王還有解？',
-    question: 'Can the king get out of check?',
-    direction: '兩局都輪到黑方。先投票 A 或 B，再請一組到桌上實擺，試著幫黑王走一步。',
-    answer: '<p><strong>B 局還有解。</strong> 黑王可以吃掉 g7 的白后。A 局的白王護住了白后，黑王也找不到安全格，所以已經將死。</p><p>王正被攻擊，而且所有合法走法都無法解圍，就是 <strong lang="en">checkmate</strong>（將死）。對局在這裡結束，王留在棋盤上。</p><p>換你們試。每桌拿一枚車，先指給同桌看你想走哪一條直線。</p>',
-    teacher: '先讓孩子看同樣三枚棋怎麼因為白王位置不同而改變結果。一般遇到將軍時，可以看看能不能移王、擋住攻擊或吃掉攻擊棋，前提是王走完仍安全。收束時把王留在盤上，再請每桌拿出車，試著走一條直線。',
+    title: '國王是哪一枚？',
+    question: 'Which one is the king?',
+    direction: '這是開局的樣子，兩邊各有十六枚棋。找出兩位國王，他們頭上有十字架。',
+    answer: '<p><strong>國王站在 e1 和 e8，兩邊正好面對面。</strong></p><p>國王被攻擊，又逃不掉，就叫 <strong lang="en">checkmate</strong>（將死），這一盤就輸了。所以大家都要保護國王。</p><p>今天先認識三位幫手：車、主教、皇后。每桌拿一枚車，指給同桌看你想走哪一條直線。</p>',
+    teacher: '桌上最高、頭上有十字架的是國王，旁邊戴皇冠的是皇后。今天只要知道國王逃不掉就輸了，怎麼判斷將死留到第 4 堂。找到國王後，請每桌拿出車，試著走一條直線。',
   },
 ];
 
-export const comparePositions = [
-  { label: 'A 局', fen: '7k/6Q1/5K2/8/8/8/8/8 b - - 0 1', pieces: '白王 f6、白后 g7、黑王 h8' },
-  { label: 'B 局', fen: '7k/6Q1/4K3/8/8/8/8/8 b - - 0 1', pieces: '白王 e6、白后 g7、黑王 h8' },
-];
-
-function boards(diagram) {
-  return '<div class="opening-boards">' + comparePositions.map(({ label, fen, pieces }) =>
-    '<figure aria-label="' + label + '，' + pieces + '">' + diagram({ fen }) + '<figcaption>' + label + '</figcaption></figure>',
-  ).join('') + '</div>';
-}
+export const startBoard = { fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1' };
+const startLabel = '開局的棋盤，白王在 e1，黑王在 e8';
 
 export function renderOpening(diagram) {
   return [
     '<section class="panel page-section lesson-opening" id="bilingual-opening" tabindex="-1" aria-labelledby="bilingual-title">',
     '<h2 id="bilingual-title">引起動機｜雙語破冰</h2>',
-    '<p>舉手聊棋、一起說 chess，再用實體棋盤猜哪個王還能脫困。</p>',
+    '<p>舉手聊棋、一起說 chess，最後在開局的棋盤上找出兩位國王。</p>',
     '<button type="button" class="button" data-opening="open">開啟破冰投影</button>',
     '<details class="timing-notes"><summary>無投影口語版與擺棋</summary>',
     '<ol class="opening-script">' + prompts.map(({ title, teacher }) => '<li><strong>' + title + '</strong><p>' + teacher + '</p></li>').join('') + '</ol>',
-    '<p class="opening-setup">用黑王 h8、白后 g7。第一局白王 f6，第二局改放 e6，兩局都輪到黑方。</p>',
+    '<p class="opening-setup">沒有投影時，把棋子全部倒在桌上，請每桌找出兩位國王。</p>',
     '<p class="sources"><a href="https://www.wxf-xiangqi.org/images/xiangqi-intro/xiangqi-introduction-for-wxf.pdf#page=1" target="_blank" rel="noopener">世界象棋聯盟</a> <a href="https://intergofed.org/about-go/" target="_blank" rel="noopener">國際圍棋聯盟</a> <a href="https://handbook.fide.com/chapter/E012023" target="_blank" rel="noopener">FIDE 棋規</a> <a href="https://www.britishmuseum.org/sites/default/files/2023-12/The_British_Museum_Puzzle_Book_Worksheet.pdf" target="_blank" rel="noopener">大英博物館古棋圖</a></p>',
     '</details>',
     '<dialog class="opening-dialog" aria-labelledby="opening-prompt-title">',
@@ -78,7 +70,7 @@ export function activateOpening(section, diagram) {
     dialog.querySelector('[data-opening-progress]').textContent = (index + 1) + ' / ' + prompts.length;
     body.innerHTML = '<h3 id="opening-prompt-title" tabindex="-1">' + title + '</h3>' +
       '<p class="opening-question" lang="en">' + question + '</p><p>' + direction + '</p>' +
-      (index === prompts.length - 1 ? boards(diagram) : '') +
+      (index === prompts.length - 1 ? '<figure class="opening-board" aria-label="' + startLabel + '">' + diagram(startBoard) + '</figure>' : '') +
       '<div class="opening-answer" id="opening-answer" role="status" hidden>' + answer + '</div>';
     reveal.setAttribute('aria-expanded', 'false');
     reveal.textContent = '聽完再揭曉';

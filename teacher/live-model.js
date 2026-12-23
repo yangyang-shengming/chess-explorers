@@ -1,6 +1,6 @@
 import { course } from './course-data.js';
 import { gradeBands, lessonTiming } from './timing.js?v=night-1';
-import { buildTimeline, classSizes, defaultOptions } from './planner.js?v=2';
+import { buildTimeline, classSizes, defaultOptions } from './planner.js?v=night-1';
 import { liveCue } from './live-content.js?v=night-1';
 
 const find = (list, id, fallback) => list.some(item => item.id === id) ? id : fallback;
@@ -37,7 +37,7 @@ export function activityPages(row,track='screen') {
     const boards = [...row.cue.ids, ...scenePages(row)];
     return boards.length ? boards : [activityPages(row)[0]];
   }
-  if (row.title === '雙語破冰與猜棋局') return ['intro1', 'intro2', 'intro3', 'intro4'];
+  if (row.title === '雙語破冰與找國王') return ['intro1', 'intro2', 'intro3', 'intro4'];
   if (row.title === '皇后比較古今走法') return ['story19', ...row.cue.ids];
   if (row.title === '故事與中央馬示範') return ['story35', ...row.cue.ids];
   const pages = [...row.cue.ids, ...scenePages(row)];
