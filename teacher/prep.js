@@ -7,7 +7,7 @@ export const needs = {
   2: { pair: [set, '格子卡', '標記片'] },
   3: { pair: [set, '救王卡'] },
   4: { pair: ['棋盤、兩枚國王、一枚皇后、一枚黑兵', '標記片'] },
-  5: { pair: [set, '升變卡，或多一枚皇后', '標記片'], each: ['對局紀錄紙'] },
+  5: { pair: [set, '升變卡，或多一枚皇后', '標記片'] },
   6: { pair: [set, '標記片'] },
   7: { pair: ['棋盤、兩枚國王、一枚皇后', '標記片'] },
   8: { pair: [set], each: ['對局紀錄紙'] },
@@ -18,7 +18,6 @@ export function counts(value) {
   const sets = Math.max(1, Math.floor(kids / 2));
   return { kids, sets, odd: kids > 1 && kids % 2 === 1, papers: [
     ['./worksheet.html', '練習單', '每人八張，一堂一張。第 8 堂那張是對局紀錄紙', kids * 8],
-    ['./worksheet.html#lesson-8', '對局紀錄紙', '第 5 堂也會用到，每人再印一張', kids],
     ['./props.html', '課堂道具', `兩個人一份，一份兩張，共 ${sets} 份`, sets * 2],
     ['./take-home.html', '聯絡簿小卡', '一張剪八份，每堂印一次', Math.ceil(kids / 8) * 8],
     ['./certificate.html', '小棋手證書', '最後一堂發，每人一張', kids],

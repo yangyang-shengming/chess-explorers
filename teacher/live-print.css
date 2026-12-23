@@ -34,17 +34,22 @@
   .live-print table { table-layout: fixed; width: 100%; border-collapse: collapse; margin: 3mm 0; }
   .live-print tr { break-inside: avoid; }
   .live-print :is(td, th) {
-    text-align: left; vertical-align: top; padding: 4mm 2mm;
+    text-align: left; vertical-align: top; padding: 1.5mm 1.6mm;
     border-bottom: .2mm solid #888;
   }
-  .live-print.lp-long :is(td, th) { padding: 1.75mm 1.6mm; }
-  .live-print thead th { border-block: .42mm solid; padding-block: 1.5mm; font-size: 10pt; }
-  .live-print th:first-child { width: 13%; text-align: center; }
-  .live-print th:last-child { width: 29%; }
+  .live-print.lp-long :is(td, th) { padding: 1mm 1.4mm; }
+  .live-print table { font-size: 10.4pt; line-height: 1.32; }
+  .live-print.lp-long table { font-size: 9pt; line-height: 1.26; }
+  .live-print.lp-long tbody th { font-size: 10pt; }
+  .live-print thead th { border-block: .42mm solid; padding-block: 1.5mm; font-size: 9.5pt; white-space: nowrap; }
+  .live-print th:first-child { width: 12.5%; text-align: center; }
+  .live-print th:last-child { width: 23%; }
+  .live-print table { text-wrap: wrap; }
   .live-print tbody th { font-size: 12pt; }
   .live-print th small { display: block; font-size: 8.5pt; font-weight: 500; }
   .live-print td:last-child { border-left: .2mm solid #bbb; }
   .live-print strong { display: block; margin-bottom: .6mm; }
+  .live-print q { display: block; margin-bottom: .6mm; quotes: '「' '」'; }
   .live-print .lp-foot { font-size: 9.5pt; }
 
   .lp-boards {

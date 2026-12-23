@@ -3,7 +3,7 @@ import { Chess, DEFAULT_POSITION } from '../vendor/chess.js';
 import { flatArt } from './3d/flat-pieces.js?v=realm-4';
 import { gradeBands, lessonTiming } from './timing.js?v=night-1';
 import { classSizes } from './planner.js?v=night-1';
-import { firstTime } from './first-time.js?v=night-1';
+import { sayFor } from './live-say.js?v=night-1';
 
 const exercises = new Map(course.exercises.map(item => [item.id, item]));
 const names = { k: '王', q: '后', r: '車', b: '主教', n: '馬', p: '兵' };
@@ -12,7 +12,7 @@ const supplies = {
   2: '黑白兵各三枚、標記片和作答小紙條',
   3: '三張救王卡：移王、擋線、吃子',
   4: '兩王、一后、一枚黑兵和圈格用紙筆',
-  5: '備用皇后或升變卡、標記片、回合記錄紙',
+  5: '備用皇后或升變卡、標記片',
   6: '三枚標記片和紙筆',
   7: '兩王、一后、標記片和空白棋盤紙',
   8: '記錄原走法、威脅與替代走法的紙筆',
@@ -22,6 +22,11 @@ const supplies = {
 const historyCue = {
   '5A': '白王和白車都還沒走過。',
   '5C': '黑兵上一手剛從 d7 走到 d5。',
+};
+// 帶課單和螢幕上的提示用同一份稿子。
+const say = (number, title) => {
+  const line = sayFor(number, title);
+  return line ? `<q>${text(line.start)}</q>${line.opening ? `等孩子回答，再說：<q>${text(line.after)}</q>` : ''}` : '';
 };
 const turn = item => item.fen.split(' ')[1] === 'b' ? '黑方走' : '白方走';
 
@@ -103,12 +108,11 @@ export function printPack({ lesson, rows, options }) {
       <p><b>備品</b>　每組一副棋具，另備${supplies[number]}。</p>
       <p><b>分組</b>　${text(group.setup)}</p>
       <p><b>帶法</b>　${text(lessonTiming[number].grade[band.id])}</p>
-      <p><b>照著唸</b>　到「${text(firstTime[number].when)}」時說：${text(firstTime[number].open[0])}（等孩子回答）${text(firstTime[number].open[1])}</p>
       <table>
-        <thead><tr><th>分鐘／圖號</th><th>黑板提問與實作口令</th><th>何時換下一段</th></tr></thead>
-        <tbody>${rows.map(({ from, end, cue, advance }) =>
+        <thead><tr><th>分鐘／圖號</th><th>黑板提問、照著唸、實作口令</th><th>何時換下一段</th></tr></thead>
+        <tbody>${rows.map(({ from, end, title, cue, advance }) =>
           `<tr><th>${from}–${end}<small>${cue.ids.join(' ')}</small></th>
-           <td><strong>${text(cue.prompt)}</strong>${text(cue.physical)}</td>
+           <td><strong>${text(cue.prompt)}</strong>${say(number,title)}${text(cue.physical)}</td>
            <td>${text(advance)}</td></tr>`).join('')}</tbody>
       </table>
       <p class="lp-foot">數字是上課後經過的分鐘。依圖號翻到第 2 頁看擺棋圖與解答。</p>

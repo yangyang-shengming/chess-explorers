@@ -17,7 +17,7 @@ test('八堂課都有完整的第一次教小抄，回家練習連到真的題�
   assert.deepEqual(Object.keys(firstTime).map(Number), course.lessons.map(({ number }) => number));
   const exercises = new Set(course.exercises.map(({ id }) => id));
   for (const [number, guide] of Object.entries(firstTime)) {
-    assert.equal(guide.know.length, 3, number);
+    assert.equal(guide.know.length, Number(number) === 5 ? 4 : 3, number);
     assert.equal(guide.ask.length, 3, number);
     assert.equal(guide.open.length, 2, number);
     assert.equal(guide.slip.length, 2, number);

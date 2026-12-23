@@ -12,7 +12,7 @@ import { staticBoard, staticScene } from './live-board.js?v=night-1';
 import { checks } from './record.js?v=night-1';
 import { askFor, liveTitles, pageReply } from './live-scenes.js?v=night-1';
 import { setupText } from './live-print.js?v=night-1';
-import { firstTime } from './first-time.js?v=night-1';
+import { sayFor } from './live-say.js?v=night-1';
 import { recaps } from '../lesson-recap.js?v=night-1';
 import { parentMessage } from './parent-message.js?v=night-1';
 
@@ -94,7 +94,7 @@ export function lobby(state, saved, finished = '', note = '') {
           ${field('audience','年級',options.audience,gradeBands.map(g=>({...g,label:g.label.split('（')[0]})))}
           ${field('size','人數',options.size,classSizes)}
         </div>
-        <a class="lc-first" href="#lesson-${lesson.number}">${icon('book')}<span><strong>第一次教這堂？</strong>先看五分鐘重點，開場白照著唸就好。</span>${icon('right')}</a>
+        <a class="lc-first" href="#lesson-${lesson.number}">${icon('book')}<span><strong>第一次教這堂？</strong>先看五分鐘重點。上課時，每一段都有照著唸的稿子。</span>${icon('right')}</a>
         <a href="${liveLink(state)}" class="lc-btn lc-gold lc-start">${icon('play')}開始上課 ${icon('arrow')}</a>
         ${printButton()}
       </section>
@@ -137,11 +137,18 @@ function story(page, revealed, guess) {
   };
 }
 
+// 每一段都有稿子：先唸第一句，孩子答完再唸第二句。
+function script(number, title) {
+  const say = sayFor(number,title);
+  if (!say) return '';
+  return `<h3>照著唸就好</h3><p class="lc-say">${say.start}</p>${say.after ? `<p class="lc-say"><small>${say.opening ? '等孩子回答，再說' : '對完答案，再說'}</small>${say.after}</p>` : ''}`;
+}
+
 function blackboard(state, row, puzzle, scene) {
   const { cue, advance } = row;
   return `<div class="lc-script">
     <div class="lc-kicker">黑板提問</div><h1 tabindex="-1">${heading(cue.prompt)}</h1>
-    ${state.lesson.number===8 ? '' : `<p>${cue.task}</p>`}
+    <section><h2>照著唸</h2><p>${sayFor(state.lesson.number,row.title)?.start ?? cue.prompt}</p></section>
     <section><h2>帶活動</h2><p>${cue.physical}</p></section>
     <section><h2>換段時機</h2><p>${advance}</p></section>
     ${button('notes','教師提示與答案','hint')}
@@ -233,7 +240,7 @@ export function shell(state, full, allowFull) {
 }
 
 export function panel(state, key) {
-  const { lesson, options, rows, index, page } = state;
+  const { lesson, options, rows, index, page, track } = state;
   const { number } = lesson;
   const row = rows[index];
   const group = classSizes.find(c=>c.id===options.size);
@@ -253,8 +260,7 @@ export function panel(state, key) {
       ${printButton()}`;
   } else if (key==='notes') {
     const guide = activityGuides[number];
-    const { when, open } = firstTime[number];
-    body = `${when === row.title ? `<h3>照著唸就好</h3><p class="lc-say">${open[0]}</p><p class="lc-say">（等孩子回答）${open[1]}</p>` : ''}<h3>怎麼帶</h3><p>${row.cue.physical}</p>
+    body = `${script(number,row.title)}<h3>怎麼帶</h3>${track==='screen' && row.cue.screen ? `<p>大螢幕：${row.cue.screen}</p><p>桌上的棋：${row.cue.physical}</p>` : `<p>${row.cue.physical}</p>`}
       <h3>換段時機</h3><p>${row.advance}</p>
       <details><summary>看教師解答</summary>
         <p>${row.cue.note}</p>${row.cue.ids.map(id => {
