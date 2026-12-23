@@ -1,4 +1,5 @@
 import {Chess} from '../vendor/chess.js';
+export {whyNot as mistake} from '../move-help.js?v=night-1';
 
 export function outcome(game,player,resigned=false) {
   if (resigned) return {result:'loss',reason:'你已認輸'};
@@ -86,25 +87,4 @@ export function remember(list,duel) {
 export function coordinates(player) {
   const squares=[...Array(64)].map((_,i)=>'abcdefgh'[i%8]+(8-Math.floor(i/8)));
   return player==='w'?squares:squares.reverse();
-}
-export function mistake(game,from,to) {
-  const piece=game.get(from);
-  const dx=Math.abs(from.charCodeAt(0)-to.charCodeAt(0));
-  const dy=(Number(to[1])-Number(from[1]))*(piece.color==='w'?1:-1);
-  const target=game.get(to);
-  const other=piece.color==='w'?'b':'w';
-  if (piece.type==='p') {
-    if (dy<0) return '兵只能往前，不能後退喔。';
-    if (!dx && target) return '前面被擋住了！兵直走、斜吃，不能吃正前方的棋。';
-    if (dx===1 && dy===1 && !target && game.fen().split(' ')[3]!==to)
-      return '兵往斜前方走要能吃子，這裡沒有對手的棋。';
-    if (dy===2 && (from[1] !== (piece.color==='w'?'2':'7') || dx)) return '只有還沒走過的兵，第一步可以直衝兩格。';
-  }
-  if (piece.type==='k' && game.isAttacked(to,other)) return to+' 被對手盯住了，王要走到安全的格子。';
-  if (game.isCheck()) return '還在被將軍！試著移王、擋住攻擊，或吃掉攻擊的棋子。';
-  if (piece.type==='n' && dx*Math.abs(dy)!==2) return '馬走 L 形，先數兩格，再往旁邊數一格。';
-  if (piece.type==='r' && dx && dy) return '車只能走直線或橫線。';
-  if (piece.type==='b' && dx!==Math.abs(dy)) return '主教只能斜著走，沿著原本的格子顏色看看。';
-  if (piece.type==='q' && dx && dy && dx!==Math.abs(dy)) return '皇后可以直走、橫走或走斜線。';
-  return '這一步走不了。看看有沒有棋子擋路，或移開後會讓王被將軍。';
 }

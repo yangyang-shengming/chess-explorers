@@ -132,6 +132,10 @@ h1 { font-size: clamp(1.35rem, 2.9vw, 2rem); letter-spacing: 0.045em; }
 .lesson-header h2 { margin-top: 4px; font-size: clamp(1.6rem, 3vw, 2.2rem); line-height: 1.25; text-wrap: balance; }
 .lesson-intro { margin-top: 8px; color: #dfebf8; line-height: 1.55; text-wrap: pretty; }
 .lesson-notes { margin-top: 8px; color: var(--muted); font-size: .94rem; }
+/* 兩個小摺頁並排，不把棋盤往下推；打開的那個佔滿一行。 */
+.lesson-header { display: flow-root; }
+.lesson-notes + .lesson-notes, .lesson-notes:has(+ .lesson-notes) { display: inline-block; margin-right: 22px; vertical-align: top; }
+.lesson-header .lesson-notes[open] { display: block; margin-right: 0; }
 .lesson-notes summary { width: fit-content; cursor: pointer; font-weight: 700; }
 .lesson-notes p { margin: 5px 0 2px; line-height: 1.5; text-wrap: pretty; }
 .game {

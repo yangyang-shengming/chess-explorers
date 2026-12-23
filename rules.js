@@ -1,4 +1,5 @@
 import { Chess } from './vendor/chess.js';
+import { whyNot } from './move-help.js?v=night-1';
 
 export function startPuzzle(puzzle) {
   return new Chess(puzzle.fen);
@@ -46,7 +47,7 @@ export function tryMove(position, puzzle, from, to, promotion) {
     return {
       state: 'illegal',
       title: '這一步走不了',
-      text: feedback ?? '看看棋子的走法、路上有沒有擋住，或自己的王會不會受攻擊。',
+      text: feedback ?? whyNot(position, from, to),
     };
   }
 

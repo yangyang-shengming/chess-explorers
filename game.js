@@ -8,6 +8,7 @@ import { bindMoveAnalysis } from './review-ui.js?v=review-2';
 import { bindReadAloud, spokenText } from './read-aloud.js?v=night-1';
 import { recaps } from './lesson-recap.js?v=night-1';
 import { pieceArt } from './piece-art.js?v=pieces-4';
+import { whyNot } from './move-help.js?v=night-1';
 import { markTargets, matchOutcome, movesTo, startPuzzle, tryMove } from './rules.js?v=night-1';
 
 const byId = (id) => document.getElementById(id);
@@ -336,6 +337,12 @@ function renderControls() {
   });
 }
 
+// 家長一掃進來就能點開，孩子過關後的收尾也用同一段話。
+function askAtHome(number) {
+  const [, question, answer] = recaps[number].parent;
+  return `可以這樣問：「${question}」參考答案：${answer}`;
+}
+
 // Stays on the page once every exercise in the lesson is done. The next-lesson button moves to its end.
 function renderRecap() {
   const finished = lesson.exercises.every((id) => completed.has(id));
@@ -352,7 +359,7 @@ function renderRecap() {
   byId('recap-answer').open = false;
   byId('recap-answer').querySelector('p').textContent = dare[1];
   byId('recap-focus').textContent = parent[0];
-  byId('recap-ask').textContent = `可以這樣問：「${parent[1]}」參考答案：${parent[2]}`;
+  byId('recap-ask').textContent = askAtHome(lesson.number);
   byId('recap-play').hidden = !play;
   if (play) {
     byId('recap-play').querySelector('p').textContent = play.text;
@@ -388,7 +395,7 @@ function openExercise(id, { focusTitle = false, reset = false, keepHash = false 
     if (recovery === undefined) findMatchDraft();
   }
 
-  if (previousLesson !== lesson) byId('lesson-notes').open = false;
+  if (previousLesson !== lesson) for (const id of ['lesson-notes', 'parent-note']) byId(id).open = false;
   lessonPicker.value = lesson.number;
   byId('game').dataset.lesson = lesson.number;
   setPlayNavigation(exercise.match ? 'play-match' : 'play-learn');
@@ -396,6 +403,8 @@ function openExercise(id, { focusTitle = false, reset = false, keepHash = false 
   byId('lesson-title').textContent = lesson.title;
   byId('lesson-intro').textContent = lesson.intro;
   byId('activity').textContent = lesson.activity;
+  byId('parent-focus').textContent = recaps[lesson.number].parent[0];
+  byId('parent-ask').textContent = askAtHome(lesson.number);
   exerciseTitle.textContent = exercise.title;
   byId('objective').textContent = currentStage().objective ?? exercise.objective;
 
@@ -728,7 +737,7 @@ function playMatchMove(from, to, promotion) {
   const move = movesTo(state.position, from, to).find((candidate) => candidate.promotion === promotion);
   if (!move) {
     state.mistake = to;
-    report('illegal', '這一步走不了', '檢查棋子的走法、路上的棋子和王的安全。');
+    report('illegal', '這一步走不了', whyNot(state.position, from, to));
     return;
   }
   state.position.move(move);

@@ -35,3 +35,10 @@ test('聯絡簿小卡的 QR code 對應八堂的正式題目網址', () => {
     assert.ok(size >= 21 && path.startsWith('M'), number);
   }
 });
+
+test('家長一打開課程頁，就有這一堂的說明可以點開', () => {
+  const [page, game] = ['../index.html', '../game.js'].map((file) => readFileSync(new URL(file, import.meta.url), 'utf8'));
+  assert.match(page, /<details class="lesson-notes" id="parent-note">\s*<summary>給爸爸媽媽/);
+  for (const id of ['parent-focus', 'parent-ask']) assert.ok(page.includes(`id="${id}"`) && game.includes(`byId('${id}')`), id);
+  for (const { parent } of Object.values(recaps)) assert.equal(parent.filter(Boolean).length, 3);
+});
