@@ -77,6 +77,13 @@ test('replay recognizes repeated positions and the player’s own key moments as
   results[7] = { moveLoss: 200 };
   assert.deepEqual(keyMoments(records, results, 'w'), [7, 3, 5]);
   assert.deepEqual(keyMoments(records, [], 'w'), []);
+  // A move that keeps the game won is not a key moment, however many
+  // centipawns the engine counts. Winning chances decide the order.
+  const graded = [null,
+    { moveLoss: 2300, chanceLoss: 0.1, kind: 'excellent' }, null,
+    { moveLoss: 90, chanceLoss: 8, kind: 'inaccuracy' }, null,
+    { moveLoss: 400, chanceLoss: 31, kind: 'blunder' }];
+  assert.deepEqual(keyMoments(records, graded, 'w'), [5, 3]);
 });
 
 test('analysis respects cancellation and rejects damaged histories', async () => {

@@ -5,7 +5,7 @@ import {Chess} from '../vendor/chess.js';
 import {newDuel, playMove, retryFrom, pack} from '../arena/duel.js';
 import {levels, levelOf} from '../arena/levels.js';
 import {trackNames} from '../arena/music.js';
-import {createParty, companionName, feat, adviceFrom} from '../arena/companions.js';
+import {createParty, companionName, feat, adviceFrom, judge, deeds, earned, goal, opening} from '../arena/companions.js';
 
 function memory(initial) {
   const store = new Map();
@@ -219,4 +219,148 @@ test('motifs distinguish legal replies, intervening pawns, both castles, check a
   assert.equal(feat(7, position('e4 e5 Nf3 Nc6').move('Bb5')), '');
   assert.match(feat(4, position('r3k2r/8/8/8/8/8/8/4K3 b kq - 0 1').move('O-O-O')), /王車易位/);
   assert.equal(feat(10, position('e4 f6').move('Qh5+')), '');
+});
+
+test('a lucky move is not a lesson: tasks reject moves that only look like the idea', () => {
+  const cases = [
+    [1, 'e4 d5', 'd4', 'the e-pawn is left to be taken'],
+    [2, 'e4 e5', 'Nc3', 'nothing was under attack'],
+    [3, 'e4 d5 Qg4 c6', 'Qxc8', 'a queen for a guarded bishop'],
+    [5, 'e4 c6', 'Qh5', 'two guarded pawns are not a fork'],
+    [6, 'Nc3 e5 Nd5 h5', 'Nxc7+', 'the checking knight is simply lost'],
+    [7, 'a4 g5 c3 a5 e3 h5', 'Qxh5', 'a pinned pawn, and the queen is lost'],
+    [8, 'e4 e5', 'Qh5', 'the king still has room'],
+    [9, 'e4 d5 Nf3 dxe4', 'Nd4', 'out of one attack and into another'],
+  ];
+  for (const [id, start, san, why] of cases) assert.equal(feat(id, position(start).move(san)), '', why);
+  // ...unless the new square really is safe.
+  assert.match(feat(9, position('e4 d5 Nf3 dxe4').move('Ng5')), /f3.*脫險/);
+  assert.match(feat(3, position('e4 d5').move('exd5')), /不吃虧/);
+  assert.match(feat(5, position('8/5q2/2k5/8/8/5N2/P7/6K1 w - - 0 31').move('Ne5+')), /捉雙/);
+  // Stalemate is never a way to seal the last door.
+  assert.equal(feat(8, position('7k/5K2/8/6Q1/8/8/8/8 w - - 0 1').move('Qg6')), '');
+});
+
+test('a seal needs enough real uses: two central steps in the opening, no losing capture', () => {
+  assert.deepEqual(levels.map(l => goal(l.id)), [2, 2, 2, 1, 1, 2, 1, 2, 2, 1]);
+  for (const l of levels) assert.ok(l.seal.length > 3);
+  const centre = newDuel(1, 'w');
+  for (const san of ['e4', 'a6', 'd4', 'a5']) playMove(centre, san);
+  assert.deepEqual(deeds(1, centre.records, 'w'), {count: 2, slips: 0, last: '站上中央的 d4', turn: 2});
+  assert.equal(earned(1, deeds(1, centre.records, 'w')), true);
+  assert.equal(deeds(1, centre.records, 'b').count, 0);
+  // The same step on move seven is too late to be an opening idea.
+  const late = position('a3 a6 b3 b6 c3 c6 g3 g6 h3 h6 Bb2 Bb7').move('e4');
+  assert.equal(opening, 6);
+  assert.match(feat(1, late), /中央/);
+  assert.equal(judge(1, late, 7).deed, '');
+  assert.match(judge(1, late, 6).deed, /中央/);
+
+  const hawk = newDuel(3, 'w');
+  for (const san of ['e4', 'd5', 'exd5', 'Qxd5', 'Nc3', 'Qa5', 'd4', 'e5']) playMove(hawk, san);
+  let tally = deeds(3, hawk.records, 'w');
+  assert.equal(tally.count, 1);
+  assert.equal(earned(3, tally), false, 'one good capture is not yet two');
+  playMove(hawk, 'dxe5');
+  tally = deeds(3, hawk.records, 'w');
+  assert.equal(tally.count, 2);
+  assert.equal(earned(3, tally), true);
+  for (const san of ['Qxe5+', 'Be2', 'Bg4', 'Nf3', 'Bxf3', 'a3']) playMove(hawk, san);
+  tally = deeds(3, hawk.records, 'w');
+  assert.equal(tally.slips, 1, 'the bishop on f3 was not taken back');
+  assert.match(tally.last, /沒有吃回 f3/);
+  assert.equal(earned(3, tally), false);
+  const greedy = position('e4 d5 Qg4 c6');
+  assert.match(judge(3, greedy.move('Qxc8'), 3).slip, /吃了主教/);
+  assert.equal(judge(3, position('f3 e5 g4').move('Qh4#'), 3).slip, '');
+
+  // Guarding counts as the answer to a fresh attack, not to an old one.
+  const squirrel = newDuel(2, 'w');
+  for (const san of ['e4', 'd5', 'Nc3']) playMove(squirrel, san);
+  assert.match(deeds(2, squirrel.records, 'w').last, /守住 e4/);
+  const slow = newDuel(2, 'w');
+  for (const san of ['e4', 'd5', 'a3', 'a6', 'Nc3']) playMove(slow, san);
+  assert.match(feat(2, slow.records.at(-1).move), /守住 e4/);
+  assert.equal(deeds(2, slow.records, 'w').count, 0, 'the pawn had been hanging for a turn');
+});
+
+test('bell seals are kept with the party, only for ordinary wins with the idea in them', () => {
+  const storage = memory();
+  const party = createParty(storage, []);
+  const won = finished(4);
+  assert.equal(party.seal(won, {count: 1, slips: 0}), false, 'not yet a companion');
+  party.enlist(won);
+  assert.equal(party.seal(won, {count: 0, slips: 0}), false);
+  assert.equal(party.seal(won, {count: 1, slips: 0}), true);
+  assert.equal(party.seal(won, {count: 1, slips: 0}), false, 'only once');
+  assert.equal(party.sealed(4), true);
+  assert.equal(party.seals, 1);
+  party.enlist(finished(3));
+  assert.equal(party.seal(finished(3), {count: 2, slips: 1}), false, 'a losing capture spoils the third seal');
+  const practice = finished(3);
+  practice.practiceFrom = 0;
+  assert.equal(party.seal(practice, {count: 2, slips: 0}), false);
+  party.enlist(finished(10));
+  assert.equal(party.seal(finished(10, 'b', true), {count: 1, slips: 0}), false);
+  const reopened = createParty(storage, []);
+  assert.deepEqual(reopened.snapshot(), {members: [3, 4, 10], seals: [4], active: 4, defeatedAwakened: false});
+  // Parties saved before seals existed still load, and a seal without its companion does not.
+  const legacy = createParty(memory(JSON.stringify({members: [1, 2], active: 2, defeatedAwakened: false})), []);
+  assert.equal(legacy.seals, 0);
+  assert.equal(legacy.sealed(1), false);
+  const forged = createParty(memory(JSON.stringify({members: [1], active: 1, seals: [1, 7, 'x']})), []);
+  assert.deepEqual(forged.snapshot().seals, [1]);
+});
+
+test('a companion never points at a move that loses a piece, and does not repeat itself', () => {
+  const knight = position('Nc3 e5 Nd5 h5');
+  assert.doesNotMatch(adviceFrom(6, knight), /有機會將軍/);
+  assert.match(adviceFrom(3, position('e4 e5 Nf3 Nc6')), /硬吃會吃虧/);
+  assert.match(adviceFrom(3, position('e4 d5 Qg4 c6')), /g4 的皇后 被 c8 盯上了/);
+  assert.doesNotMatch(adviceFrom(7, position('a4 g5 c3 a5 e3 h5')), /有機會形成絕對牽制/);
+  // Whatever the lesson, a piece about to be lost comes first.
+  const hanging = position('e4 d5 Nf3 dxe4');
+  for (const id of [4, 5, 6, 7, 8, 10]) assert.match(adviceFrom(id, hanging), /f3 的馬 被 e4 盯上了/);
+  assert.match(adviceFrom(2, hanging), /f3 的馬.*移到安全的格子/);
+  assert.match(adviceFrom(9, hanging), /f3 的馬.*安全的格子/);
+  for (const {id} of levels) {
+    for (const game of [position(''), position('e4 e5 Nf3 Nc6 Bc4 Bc5'), hanging]) {
+      const before = game.fen();
+      const first = adviceFrom(id, game);
+      const second = adviceFrom(id, game, first);
+      const third = adviceFrom(id, game, second);
+      assert.ok(first && second && third);
+      assert.notEqual(second, first);
+      assert.notEqual(third, second);
+      assert.equal(game.fen(), before);
+    }
+  }
+});
+
+test('players moving at random almost never complete a task by accident', () => {
+  // A fixed generator keeps the sample the same on every run.
+  let seed = 20261223;
+  const random = () => {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const games = 16;
+  const lucky = Array(11).fill(0);
+  for (let n = 0; n < games; n++) {
+    const duel = newDuel(1, 'w');
+    while (!duel.end && duel.records.length <= 80) {
+      const moves = duel.game.moves();
+      playMove(duel, moves[Math.floor(random() * moves.length)]);
+    }
+    for (const {id} of levels) if (earned(id, deeds(id, duel.records, 'w'))) lucky[id]++;
+  }
+  // Two random players hang pieces on every move, far more than any guardian
+  // does, so forks, checks and rescues do turn up. The ideas that need care
+  // stay rare even here. Rates against the real opponents are in the README.
+  const strict = [1, 2, 3, 4, 7, 10];
+  for (const {id} of levels) {
+    assert.ok(lucky[id] <= (strict.includes(id) ? 2 : games / 2), 'chapter ' + id + ': ' + lucky[id] + ' of ' + games);
+  }
 });

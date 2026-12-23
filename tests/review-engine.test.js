@@ -87,3 +87,24 @@ test('rejects a mismatched board before allocating an engine', async () => {
   records[1].fen = records[0].fen;
   await assert.rejects(reviewGame(records), /不一致的走法/);
 });
+
+test('grades follow winning chances: a different way to stay far ahead is not an error', async (t) => {
+  const { chance } = await import('../review-engine.js');
+  assert.equal(Math.round(chance(0)), 50);
+  assert.ok(chance(300) > 74 && chance(300) < 76);
+  assert.ok(chance(-300) + chance(300) > 99.99 && chance(-300) + chance(300) < 100.01);
+  const { records } = readPositionLog('1. e4 e5 2. Nf3 Nc6 3. Bc4 *');
+  // White: +49 to +26 pawns, then +0.3 to -2.2, then a mate in one passed by.
+  useEngineResponses(t, [
+    ['cp 4925', 'd2d4'], ['cp -2607', 'c7c5'], ['cp 30', 'd2d4'], ['cp 220', 'g8f6'], ['mate 1', 'd1h5'], ['cp -2500', 'g8f6'],
+  ]);
+  const result = await reviewGame(records);
+  assert.equal(result[1].moveLoss, 2318);
+  assert.ok(result[1].chanceLoss < 0.1);
+  assert.equal(result[1].kind, 'excellent');
+  assert.equal(result[3].moveLoss, 250);
+  assert.ok(result[3].chanceLoss > 20);
+  assert.equal(result[3].kind, 'blunder');
+  assert.ok(result[5].chanceLoss < 1);
+  assert.equal(result[5].kind, 'inaccuracy', 'a passed mate in one is still worth a look');
+});

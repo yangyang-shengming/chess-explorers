@@ -1,6 +1,6 @@
 // Titles and voices belong to the opponents, not to a player's rating.
 const cast = [
-  ['新手入門','晨曦草原','橘貓騎士','我連馬都還騎不穩，你可別讓我喔！','#ffda85','#a4eeff'],
+  ['橘貓騎士','晨曦草原','晨曦見習騎士','我連馬都還騎不穩，你可別讓我喔！','#ffda85','#a4eeff'],
   ['松果神偷','蘑菇森林','松鼠遊俠','你的棋子，跟松果一樣好偷嗎？','#ffda83','#d1ff7c'],
   ['水晶幼龍','紫晶洞窟','幼龍琉璃','我的寶藏裡，還缺一枚王冠！','#ebbeff','#ca9fff'],
   ['砂海鷹王','黃金沙海','烈日神鷹','你以為藏得很好？我在天空都看見了。','#ffd675','#ffe09c'],
@@ -37,8 +37,21 @@ const journey = [
   [9,'星圖裡的下一手','化解威脅','這次試試把被攻擊的棋子移到安全的格子。','賢者撥動星圖。第九聲裡，魔王正用雙手抱住巨鐘。你以為他要偷走鐘，下一刻，鐘底竟伸出一隻黑手。「再看一步，誰才需要你幫忙？」','給我一顆星的時間。你先看看對方正瞄準誰。'],
   [10,'第十聲鐘響','將死','將軍，並讓對方沒有任何合法走法能解將。','魔王守在裂開的鐘前。「九十九個夜晚了。那道影子學會了我的每一步，卻從沒見過你的棋！快，將死我的王，讓影子無路可走！」','影子碎了。我的鐘聲交給你了，讓我們一起等日出吧。'],
 ];
+// What a bell seal asks for: a win in which the chapter's idea really worked.
+const seals = [
+  '開局六手內，兩次站穩中央格',
+  '對手一攻擊你的棋，就找同伴守住它，做到兩次',
+  '兩次划算的吃子，整局沒有吃虧的吃子，也沒有漏掉回吃',
+  '完成一次王車易位',
+  '用一次捉雙賺到棋子',
+  '兩次不會白送棋子的將軍',
+  '用一次絕對牽制釘住對方的棋子',
+  '兩次封住國王的退路，讓他只剩兩個出口以內',
+  '兩次把快被吃掉的棋子救到安全的格子',
+  '親手將死魔王',
+];
 export const levels=journey.map(([art,chapter,skill,mission,story,oath],i)=>({
-  ...cast[art-1],id:i+1,tip:tips[i],chapter,skill,mission,story,oath
+  ...cast[art-1],id:i+1,tip:tips[i],chapter,skill,mission,story,oath,seal:seals[i]
 }));
 
 export const num = i => String(i).padStart(2,'0');

@@ -1,6 +1,6 @@
 import { Chess } from '../vendor/chess.js';
 import { unpack, validEntry } from './duel.js?v=5';
-import { lesson } from './review.js';
+import { lesson } from './review.js?v=2';
 
 const storageKey = 'chess-odyssey:growth:1';
 const topics = {
@@ -90,13 +90,16 @@ function summarize(duel, grades, previous) {
     const best = play(better, grade.bestMove);
     if (!best) continue;
     const key = classify(new Chess(after), better, best, checked);
+    // An engine's taste in the first four moves is not a mistake to drill.
+    if (key === 'plan' && i <= 8) continue;
     summary.moves++;
     summary.counts[key] = (summary.counts[key] || 0) + 1;
     const solved = previous?.drills.some(d => d.i === i && d.fen === fen && d.solved) ?? false;
     examples.push({ i, fen, key, actual: move.lan, best: best.lan, solved });
   }
   // Keep the largest losses and at least one example of each observed topic.
-  examples.sort((a, b) => grades[b.i].moveLoss - grades[a.i].moveLoss);
+  const cost = d => grades[d.i].chanceLoss ?? grades[d.i].moveLoss;
+  examples.sort((a, b) => cost(b) - cost(a));
   const seen = new Set();
   for (const d of examples) {
     if (summary.drills.length < 6 || !seen.has(d.key)) summary.drills.push(d);
@@ -285,6 +288,26 @@ export function createGrowth(storage) {
         persist();
         return;
       }
+    },
+    // The totals that travel in an expedition code. Games and drills stay here.
+    carry() {
+      refresh();
+      return {
+        levels: data.levels.map(({ wins, draws, losses }) => ({ wins, draws, losses })),
+        days: [...data.days].sort((a, b) => a - b),
+      };
+    },
+    // Keep the larger of each total, so entering a code twice adds nothing.
+    adopt({ levels, days }) {
+      refresh();
+      levels.forEach((row, i) => {
+        const mine = data.levels[i];
+        for (const key of ['wins', 'draws', 'losses']) mine[key] = Math.max(mine[key], row[key]);
+        mine.games = mine.wins + mine.draws + mine.losses;
+      });
+      data.days = [...new Set([...data.days, ...days])];
+      persist();
+      return saved;
     },
     daily(day) {
       refresh();

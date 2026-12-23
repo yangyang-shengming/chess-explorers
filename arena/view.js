@@ -2,10 +2,18 @@ import {board,animateMove} from './board.js?v=3';
 
 // Keep one live renderer for the current view. A late import must never
 // overwrite another game or a switch back to the flat board.
-export function createView({tap,toast,storage,flatOnly=false}){
-  let three=!matchMedia('(prefers-reduced-motion: reduce)').matches;
-  try{const stored=storage?.getItem('chess-odyssey:board');if(stored)three=stored==='3d'}catch{}
+// A new player meets the flat board, where every piece is easy to tell apart.
+// The animated board opens with the first companion, unless the player has
+// already picked a board.
+export function createView({tap,toast,storage,flatOnly=false,magic=true}){
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let three=magic&&!still,chosen=flatOnly;
+  try{const stored=storage?.getItem('chess-odyssey:board');if(stored){three=stored==='3d';chosen=true}}catch{}
   if(flatOnly)three=false;
+  function unlock(){
+    if(chosen||still||three)return false;
+    return three=true;
+  }
   let stage,request,last;
   function close(){
     request=null;
@@ -30,6 +38,7 @@ export function createView({tap,toast,storage,flatOnly=false}){
     const snapshot=last;
     close();
     three=value;
+    chosen=true;
     try{storage?.setItem('chess-odyssey:board',three?'3d':'2d')}catch{}
     document.querySelector('.view-switch').outerHTML=buttons();
     draw(...snapshot);
@@ -62,5 +71,5 @@ export function createView({tap,toast,storage,flatOnly=false}){
     }).catch(fail);
     return ticket.pending;
   }
-  return {draw,buttons,close,switchTo};
+  return {draw,buttons,close,switchTo,unlock};
 }

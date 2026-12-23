@@ -1,6 +1,7 @@
 import {Chess} from '../vendor/chess.js';
-import {levelOf,levels,names} from './levels.js?v=5';
+import {levelOf,levels,names} from './levels.js?v=6';
 import {unpack} from './duel.js?v=5';
+import {flights,sound,swap,threats,waiting,wins,worth} from './tactics.js';
 
 const partyKey='chess-odyssey:party:1';
 const valid=id=>Number.isInteger(id)&&id>=1&&id<=10;
@@ -18,15 +19,17 @@ export function createParty(storage,shelf) {
     }catch{} // Do not recruit from an invalid or incomplete legacy game.
   }
   let active=ids.has(saved?.active)?saved.active:null;
+  // A bell seal records a win in which the chapter's idea was really used.
+  const seals=new Set(Array.isArray(saved?.seals)?saved.seals.filter(id=>ids.has(id)):[]);
+  function absorb(other){
+    if(!Array.isArray(other?.members))return;
+    for(const id of other.members)if(valid(id))ids.add(id);
+    if(Array.isArray(other.seals))for(const id of other.seals)if(ids.has(id))seals.add(id);
+    if(ids.has(10)&&other.defeatedAwakened===true)defeatedAwakened=true;
+  }
   function save(){
-    try {
-      const latest=JSON.parse(storage.getItem(partyKey)||'null');
-      if(Array.isArray(latest?.members)){
-        for(const id of latest.members)if(valid(id))ids.add(id);
-        if(latest.members.includes(10)&&latest.defeatedAwakened===true)defeatedAwakened=true;
-      }
-    }catch{}
-    try{storage.setItem(partyKey,JSON.stringify({members:[...ids],active,defeatedAwakened}));return true}catch{return false}
+    try{absorb(JSON.parse(storage.getItem(partyKey)||'null'))}catch{}
+    try{storage.setItem(partyKey,JSON.stringify({members:[...ids],active,defeatedAwakened,seals:[...seals]}));return true}catch{return false}
   }
   if(!saved)save();
   return {
@@ -34,6 +37,23 @@ export function createParty(storage,shelf) {
     get count(){return ids.size},
     get active(){return active},
     get defeatedAwakened(){return defeatedAwakened},
+    sealed:id=>seals.has(id),
+    get seals(){return seals.size},
+    // Only an ordinary win earns the seal, and only with enough real uses.
+    seal(duel,uses){
+      if(duel.end?.result!=='win'||!valid(duel.level)||duel.practiceFrom!=null||duel.awakened)return false;
+      if(!ids.has(duel.level)||seals.has(duel.level)||!earned(duel.level,uses))return false;
+      seals.add(duel.level);
+      save();
+      return true;
+    },
+    // For moving an expedition to another device. Nothing is ever taken away.
+    snapshot:()=>({members:[...ids].sort((a,b)=>a-b),seals:[...seals].sort((a,b)=>a-b),active,defeatedAwakened}),
+    merge(other){
+      absorb(other);
+      if(!active&&ids.has(other?.active))active=other.active;
+      return save();
+    },
     enlist(duel){
       if(duel.end?.result!=='win'||!valid(duel.level)||duel.practiceFrom!=null)return false;
       if(duel.awakened){
@@ -60,7 +80,6 @@ export function createParty(storage,shelf) {
 const center=['e4','e5','d4','d5'];
 const rival=side=>side==='w'?'b':'w';
 const pieces=(game,color)=>game.board().flat().filter(p=>p?.color===color);
-const exposed=(game,color)=>pieces(game,color).filter(p=>p.type!=='k'&&game.isAttacked(p.square,rival(color)));
 const label=p=>p.square+' 的'+names[p.type];
 const king=(game,color)=>pieces(game,color).find(p=>p.type==='k');
 // A pinned piece can sometimes move along the line. Only explain an attempted
@@ -87,58 +106,112 @@ function pinned(game,square,color) {
     if(open.attackers(k,color).includes(square)&&!game.attackers(k,color).includes(square))return target;
   }
 }
-function cover(game,color) {
-  const enemy=rival(color);
-  const k=king(game,enemy).square;
-  const result=[];
-  for(const file of 'abcdefgh')for(let n=1;n<=8;n++){
-    const sq=file+n;
-    if(sq===k||Math.abs(file.charCodeAt(0)-k.charCodeAt(0))>1||Math.abs(n-Number(k[1]))>1)continue;
-    if(!game.isAttacked(sq,color)&&game.get(sq)?.color!==enemy)result.push(sq);
-  }
-  return result;
+// The friend a move comes to guard: a piece the opponent could have won,
+// now covered by the piece that moved, with nothing else left hanging.
+function guarded(m){
+  const before=new Chess(m.before), after=new Chess(m.after);
+  const friend=threats(before).find(p=>p.square!==m.from&&after.attackers(p.square,m.color).includes(m.to)
+    &&!before.attackers(p.square,m.color).includes(m.from)&&!swap(after,p.square));
+  return friend&&sound(m)?friend:null;
 }
 
-// Return the actual motif, independent of who wins. No opponent strategy or
-// forced-win claim is inferred from a single tactical observation.
+// A task counts only when the idea really worked on the board. A move that
+// drops a piece, or a "fork" of two guarded pawns, teaches the wrong lesson.
+// Every case reads the position before and after the move and changes neither.
 export function feat(id,m){
   if(!m)return '';
   const enemy=rival(m.color);
   switch(id){
-    case 1:return center.includes(m.to)?'站上中央的 '+m.to:'';
+    case 1:return center.includes(m.to)&&sound(m)?'站上中央的 '+m.to:'';
     case 2:{
-      const before=new Chess(m.before), after=new Chess(m.after);
-      const friend=exposed(before,m.color).find(p=>p.square!==m.from&&after.attackers(p.square,m.color).includes(m.to)
-        &&!before.attackers(p.square,m.color).includes(m.from));
+      const friend=guarded(m);
       return friend?'守住 '+label(friend):'';
     }
     case 3:{
-      if(!m.captured)return '';
+      if(!m.captured||!sound(m))return '';
       const reply=new Chess(m.after).moves({verbose:true}).some(r=>r.captured&&r.to===m.to);
-      return reply?'吃掉'+names[m.captured]+'，對方能吃回來':'吃掉'+names[m.captured]+'，對方無法立刻吃回來';
+      return reply?'吃掉'+names[m.captured]+'，對方能吃回來，這筆交換不吃虧':'吃掉'+names[m.captured]+'，對方無法立刻吃回來';
     }
     case 4:return m.isKingsideCastle()||m.isQueensideCastle()?'完成王車易位':'';
     case 5:{
       const after=new Chess(m.after);
-      const targets=pieces(after,enemy).filter(p=>after.attackers(p.square,m.color).includes(m.to));
-      return targets.length>=2?'捉雙，同時盯住 '+targets.slice(0,2).map(p=>p.square).join(' 和 '):'';
+      const mine=worth[after.get(m.to).type];
+      // A target is the king, a more valuable piece, or one nobody guards.
+      const targets=pieces(after,enemy).filter(p=>after.attackers(p.square,m.color).includes(m.to)
+        &&(p.type==='k'||worth[p.type]>mine||!after.isAttacked(p.square,enemy)));
+      return targets.length>=2&&wins(m)?'捉雙，同時盯住 '+targets.slice(0,2).map(p=>p.square).join(' 和 '):'';
     }
-    case 6:return /[+#]$/.test(m.san)?'從 '+m.to+' 發動將軍':'';
+    case 6:return /[+#]$/.test(m.san)&&sound(m)?'從 '+m.to+' 發動將軍':'';
     case 7:{
       if(!'brq'.includes(m.promotion||m.piece))return '';
       const p=pinned(new Chess(m.after),m.to,m.color);
-      return p?'絕對牽制，'+label(p)+'必須替王擋住攻擊線':'';
+      return p&&p.type!=='p'&&sound(m)?'絕對牽制，'+label(p)+'必須替王擋住攻擊線':'';
     }
     case 8:{
+      const idle=waiting(new Chess(m.before));
+      if(!idle)return '';
       const after=new Chess(m.after);
-      const sq=cover(new Chess(m.before),m.color).find(s=>after.isAttacked(s,m.color));
-      return sq?'封住王旁邊的 '+sq:'';
+      const left=flights(after);
+      const open=flights(idle);
+      const sq=open.find(s=>!left.includes(s));
+      // A king at home behind his own pieces is not in a net. Closing a door
+      // counts when he had at least two, is left with two at most, and the
+      // student's pieces watch at least two squares beside him.
+      if(!sq||open.length<2||left.length>2||!sound(m))return '';
+      const k=king(after,enemy).square;
+      let watched=0;
+      for(const file of 'abcdefgh')for(let n=1;n<=8;n++){
+        if(file+n!==k&&Math.abs(file.charCodeAt(0)-k.charCodeAt(0))<=1&&Math.abs(n-k[1])<=1&&after.isAttacked(file+n,m.color))watched++;
+      }
+      return watched>=2?'封住王旁邊的 '+sq:'';
     }
-    case 9:return new Chess(m.before).isAttacked(m.from,enemy)&&!new Chess(m.after).isAttacked(m.to,enemy)?'從 '+m.from+' 脫險':'';
+    case 9:{
+      if(!threats(new Chess(m.before)).some(p=>p.square===m.from)||!sound(m))return '';
+      return '從 '+m.from+' 脫險';
+    }
     case 10:return m.san.endsWith('#')?'完成將死':'';
     default:return '';
   }
 }
+
+// How many real uses a bell seal needs. Ideas that come up every few moves
+// need two, so that one lucky move is not mistaken for understanding.
+const goals=[2,2,2,1,1,2,1,2,2,1];
+export const goal=id=>goals[id-1]??1;
+// Taking the centre is an opening idea: only the first six moves count.
+export const opening=6;
+
+// Judge one move of the player. `turn` is the player's own move number and
+// `reply` the opponent move it answers. The third chapter also notices the
+// opposite of its idea, which is exactly what the Hawk King warns about:
+// a capture that loses more than it wins, or a piece that is not taken back.
+export function judge(id,move,turn,reply){
+  if(id===1&&turn>opening)return {deed:'',slip:''};
+  if(id===2){
+    // Guarding counts as an answer to the attack the opponent has just made.
+    // A piece left hanging for several turns gives a random move too many tries.
+    const friend=reply&&guarded(move);
+    const fresh=friend&&!swap(new Chess(reply.before),friend.square);
+    return {deed:fresh?'守住 '+label(friend):'',slip:''};
+  }
+  const deed=feat(id,move);
+  if(id!==3||deed||move.san.endsWith('#'))return {deed,slip:''};
+  if(move.captured)return {deed,slip:'吃了'+names[move.captured]+'，卻讓對方吃回更多'};
+  const back=reply?.captured&&new Chess(move.before).moves({verbose:true}).some(m=>m.to===reply.to&&feat(3,m));
+  return {deed,slip:back?'沒有吃回 '+reply.to+' 的'+names[reply.promotion||reply.piece]:''};
+}
+export function deeds(id,records,color){
+  let count=0,slips=0,turn=0,last='';
+  records.slice(1).forEach(({move},i)=>{
+    if(move.color!==color)return;
+    const {deed,slip}=judge(id,move,++turn,records[i].move);
+    if(deed){count++;last=deed}
+    if(slip){slips++;last=slip}
+  });
+  return {count,slips,last,turn};
+}
+// The seal needs enough uses and, in chapter three, no losing capture.
+export const earned=(id,{count,slips})=>count>=goal(id)&&!slips;
 
 const voices=[
   '我的馬還在打瞌睡。中央四格，你能先占一格嗎？',
@@ -152,39 +225,65 @@ const voices=[
   '想像現在輪到他。他最想動你哪一枚棋？',
   '最後一招要大家合作。將軍、封路，還要有人保護出手的棋。',
 ];
+// A second thought for each companion, so two turns never sound the same.
+const asides=[
+  '站在中央的棋，能去的格子最多。數數看，你的馬現在能跳幾格？',
+  '每走一步，先問一句：這枚棋有同伴看著嗎？',
+  '吃子前數一數：你有幾枚棋瞄準那一格，對方又有幾枚？',
+  '易位前，王和車都不能先動過。王經過的格子也要安全。',
+  '找找對方沒人保護的棋。兩枚落單的棋，最容易被一口咬住。',
+  '將軍不一定是好棋。出劍之前，先確定你的棋不會被吃掉。',
+  '被牽制的棋動不了。想想看，能不能再派一枚棋去攻擊它？',
+  '王走到棋盤邊上，出口就少一半。想辦法把他趕過去。',
+  '每次對方走完，都先看一眼：他剛才那步瞄準了誰？',
+  '將死前檢查三件事：他逃得掉嗎？擋得住嗎？吃得掉你的棋嗎？',
+];
 
-export function adviceFrom(id,game){
-  if(!valid(id)||game.isGameOver())return '';
-  if(game.isCheck())return '先救王！看看能不能移王、擋住攻擊，或吃掉攻擊者。';
+// The specific line names a move only if that move passes the same test as
+// the chapter task, so a companion never points at a move that loses a piece.
+function specific(id,game){
   const side=game.turn();
   const moves=game.moves({verbose:true});
-  const friends=exposed(game,side);
-  if(id===1){
-    const sq=moves.find(m=>center.includes(m.to))?.to;
-    if(sq)return '我看見 '+sq+' 可以走！誰能搶到這個中央格？先看它安不安全。';
-    return '中心擠滿了嗎？找找還能從旁邊盯住中央的馬或主教。';
+  const idea=moves.find(m=>feat(id,m));
+  const danger=threats(game)[0];
+  const warning=danger&&label(danger)+' 被 '+danger.by+' 盯上了。';
+  switch(id){
+    case 1:
+      if(idea&&game.history().length<opening*2)return '我看見 '+idea.to+' 可以走！誰能搶到這個中央格？';
+      break;
+    case 2:
+      if(danger)return warning+(idea?'誰能回頭保護它？':'這次守不住，把它移到安全的格子吧！');
+      return '暫時沒人盯著你的同伴。出發前想一想，到了新位置誰能守著你？';
+    case 3:
+      if(idea)return '看 '+idea.to+'！那枚棋可以放心吃。對方能吃回來嗎？先算一算。';
+      break;
+    case 4:
+      if(idea)return '城門打開了！現在可以王車易位。先看哪一邊更安全。';
+      break;
+    case 8:
+      if(idea)return '對方的王在 '+king(game,rival(side)).square+'，出口快被封光了。哪一枚棋能再關上一扇門？';
+      break;
+    case 9:
+      if(danger)return warning+(idea?'它能走到哪個安全的格子？':'走不掉的話，找同伴來保護它。');
+      break;
+    default:
+      if(idea)return ['我發現 ','看仔細，'][id%2]+idea.from+' 的'+names[idea.piece]+'有機會'+
+        ({5:'捉雙，同時攻擊兩枚棋',6:'將軍',7:'形成絕對牽制',10:'一步將死'})[id]+'。你能找出落點嗎？';
   }
-  if(id===2||id===9){
-    const p=friends.find(p=>!game.isAttacked(p.square,side))||friends[0];
-    if(p)return label(p)+' 被 '+game.attackers(p.square,rival(side))[0]+' 盯上了。'+
-      (id===2?'誰能回頭保護它？':'它能走到哪個安全的格子？');
-    if(id===2)return '暫時沒人盯著你的同伴。出發前想一想，到了新位置誰能守著你？';
-  }
-  if(id===3){
-    const m=moves.find(m=>m.captured);
-    if(m)return '看 '+m.to+'！你能吃子，對方又能不能吃回來？';
-  }
-  if(id===4){
-    if(moves.some(m=>m.isQueensideCastle()||m.isKingsideCastle()))return '城門打開了！現在可以王車易位。先看哪一邊更安全。';
-    return '看看 '+king(game,side).square+' 的王，前面的兵還能替它擋住攻擊嗎？';
-  }
-  if(id===8)return '對方的王在 '+king(game,rival(side)).square+'，哪個出口能用你的棋封住？';
-  if([5,6,7,10].includes(id)){
-    const m=moves.find(m=>feat(id,m));
-    if(m)return ['我發現','看仔細，'][id%2]+m.from+' 的'+names[m.piece]+' 有機會'+
-      ({5:'捉雙，同時攻擊兩枚棋',6:'將軍',7:'形成絕對牽制',10:'一步將死'})[id]+'。你能找出落點嗎？';
-  }
-  return voices[id-1];
+  // Whatever the lesson, a piece about to be lost comes first.
+  if(danger&&danger.loss>1)return warning+'先保護它，或把它移開。';
+  if(id===1&&center.some(sq=>game.get(sq)?.color===side))return '中央有你的棋了！再找一枚還沒出門的馬或主教，讓它盯住中央。';
+  if(id===3&&moves.some(m=>m.captured))return '現在能吃的棋都有人守著，硬吃會吃虧。找找沒人保護的目標。';
+  if(id===4)return '看看 '+king(game,side).square+' 的王，前面的兵還能替它擋住攻擊嗎？';
+  return '';
 }
 
-export const companionName=id=>id===1?levelOf(id).name:levelOf(id).title;
+// Pass the previous line to hear something different this turn.
+export function adviceFrom(id,game,previous=''){
+  if(!valid(id)||game.isGameOver())return '';
+  if(game.isCheck())return '先救王！看看能不能移王、擋住攻擊，或吃掉攻擊者。';
+  const lines=[specific(id,game),voices[id-1],asides[id-1]].filter(Boolean);
+  return lines.find(line=>line!==previous)??lines[0];
+}
+
+export const companionName=id=>levelOf(id).title;

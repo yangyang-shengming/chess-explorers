@@ -1,7 +1,7 @@
 import {Chess} from '../vendor/chess.js';
-import {levels,levelOf,num} from './levels.js?v=5';
-import {icon} from './art.js?v=5';
-import {companionName} from './companions.js?v=5';
+import {levels,levelOf,num} from './levels.js?v=6';
+import {icon} from './art.js?v=6';
+import {companionName} from './companions.js?v=6';
 import {examples} from './examples.js';
 import {board,animateMove} from './board.js?v=3';
 import {playChimes} from './chimes.js';
@@ -113,9 +113,10 @@ const clues=[
   '松果滾進森林了！','跟著金色鷹羽走。','聽，遠處有齒輪聲。','城門外傳來狼嚎！',
   '閃電劈中了鐘槌！','橋下的晶洞在發光。','穿過晶洞，前面是冰宮。','誰在冰門後求救？','是誰抓住了魔王？',
 ];
-function trailHint(id){
+function trailHint(id,party){
   if(!id)return '點守關者的頭像，看看他會教你哪一招。';
-  if(id===levels.length)return '點「讀終章」看看十聲鐘響後，王國發生了什麼事。';
+  if(id===levels.length)return party.count===levels.length?'點「讀終章」看看十聲鐘響後，王國發生了什麼事。':
+    '終章還鎖著。十位守關者都成為夥伴，第十聲鐘才會響。';
   return clues[id-1]+'<span>點發光的「'+companionName(id+1)+'」讀下一章。</span>';
 }
 
@@ -142,8 +143,8 @@ export function legend(id,party,guided=false){
     const name=companionName(l.id);
     const joined=party.has(l.id);
     return `<button data-chapter="${l.id}" ${id===l.id?'aria-current="step"':''} ${id&&id<10&&id+1===l.id?'class="beacon"':''}
-      aria-label="第 ${l.id} 章 ${name}，${l.skill}${joined?'，已加入隊伍':''}">
-      <span class="seal"><img alt="" src="art/face-${l.art}.webp"><b>${num(l.id)}</b>${joined?icon('crown'):''}</span>
+      aria-label="第 ${l.id} 章 ${name}，${l.skill}${joined?'，已加入隊伍':''}${party.sealed(l.id)?'，鐘聲印記已敲響':''}">
+      <span class="seal"><img alt="" src="art/face-${l.art}.webp"><b>${num(l.id)}</b>${joined?icon(party.sealed(l.id)?'bell':'crown'):''}</span>
       <strong>${name}</strong><span class="specialty">${l.skill}</span>
     </button>`;
   }).join('');
@@ -151,13 +152,29 @@ export function legend(id,party,guided=false){
     <div class="legend-stage">${id?chapter(levelOf(id),guided):opening(guided)}</div>
     <section class="trail" aria-labelledby="trail-title">
       <h2 id="trail-title">十位守關者 ${icon('sparkle')} 十大棋招</h2>
-      <p>${trailHint(id)}</p>
+      <p>${trailHint(id,party)}</p>
       <div class="waypoints">${route}</div>
     </section>
   </section>`;
 }
 
+// The ending is the reward for the tenth companion. Until then the last page
+// only shows how far the bell still is.
 export function epilogue(party){
+  const next=levels.find(l=>!party.has(l.id));
+  if(next)return `<section class="legend finale sealed">
+    <div class="legend-stage"><div class="legend-copy chapter">
+      <div class="realm">${icon('book')} 遠征終章<i></i>還沒打開</div>
+      <h1 tabindex="-1">第十聲還沒響</h1>
+      <p>終章鎖在鐘樓最高的地方。十位守關者都成為夥伴，第十聲鐘才會響，太陽才會醒來。</p>
+      <p>現在有 ${party.count} 位夥伴同行。下一位是${companionName(next.id)}。</p>
+      <div class="tale-actions"><button class="play" data-challenge="${next.id}">挑戰${companionName(next.id)} ${icon('arrow')}</button>
+      <button class="guide-link" data-chapter="10">${icon('left')}回第十章</button></div>
+    </div></div>
+    <section class="trail"><h2>你的遠征 ${icon('sparkle')} 夥伴 ${party.count} / 10</h2>
+      <p>打贏一場正式對戰，就能邀請那位守關者加入隊伍。</p>
+      <button class="btn" data-do="party">${icon('party')}查看遠征夥伴</button></section>
+  </section>`;
   return `<section class="legend finale">
     <div class="legend-stage"><div class="legend-copy chapter">
       <div class="realm">${icon('sun')} 遠征終章<i></i>第 100 個早晨</div>

@@ -1,4 +1,6 @@
 import { Chess } from '../vendor/chess.js';
+import { feat } from './companions.js?v=6';
+import { loot } from './tactics.js';
 
 const script = new URL('../vendor/stockfish/stockfish-19-lite-single.js', import.meta.url);
 const awakenedMs = 3000;
@@ -50,11 +52,27 @@ function storyScore(move, level) {
   return score - exchange * risk + develop + center + castle;
 }
 
+// The fork and the pin rarely appear by accident. On an inattentive turn their
+// guardians slip in a way that sets up their own chapter: nothing is left to
+// take for free, yet the student has a real fork or pin to find.
+const lessons = new Set([5, 7]);
+function invitation(usual, level) {
+  const start = Math.floor(Math.random() * usual.length);
+  for (let i = 0; i < Math.min(usual.length, 16); i++) {
+    const move = usual[(start + i) % usual.length];
+    const after = new Chess(move.after);
+    if (after.isGameOver() || loot(after) > 0) continue;
+    if (after.moves({ verbose: true }).some(reply => feat(level, reply))) return move;
+  }
+}
+
 function storyMove(moves, level) {
   const usual = moves.filter(m => !m.promotion || m.promotion === 'q');
   const mate = moves.find(m => m.san.endsWith('#'));
   if (level >= 3 && mate) return mate;
   if (level <= 3 || Math.random() < tactics[level].lapse) {
+    const gift = lessons.has(level) && invitation(usual, level);
+    if (gift) return gift;
     const attacks = usual.filter(m => m.captured || m.promotion || m.san.endsWith('#'));
     const eagerness = level === 1 ? .05 : level === 2 ? .4 : .75;
     return attacks.length && Math.random() < eagerness ? pick(attacks) : pick(usual);

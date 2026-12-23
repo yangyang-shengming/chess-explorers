@@ -151,3 +151,52 @@
  .task .dashboard{font-size:14px}
  .topic .btn{padding:8px}
 }
+
+/* Material score beside the player's colour. Green ahead, red behind. */
+#score{margin-left:.15em;padding:.12em .72em;border-radius:99px;border:1px solid #cfe0ff4d;background:#0a1830c7;color:#e7f0ff;font-size:.92em;line-height:1.6;white-space:nowrap}
+#score[data-lead="1"]{border-color:#6df2bb8c;color:#a8ffe0}
+#score[data-lead="-1"]{border-color:#ff9a8e8c;color:#ffc4ba}
+[data-trial] #score{display:none}
+.tally{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:4px 0 14px}
+.tally>div{display:grid;justify-items:center;gap:4px;padding:14px 8px;border-radius:12px;border:1px solid #c7d9f22d;background:#12284b99}
+.tally b{font:700 2.4em/1.1 Georgia,var(--serif);color:#ffde92}
+.tally span{display:flex;align-items:center;gap:2px;min-height:1.9em;font-size:.9em;color:#ccdbf0}
+.tally img,.values img{width:1.7em;height:1.7em}
+.values{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;margin:14px 0 10px;padding:10px;border-radius:10px;background:#25456966}
+.values span{display:flex;align-items:center;gap:3px}
+.values b{color:var(--gold)}
+dialog .fine{font-size:.86em;color:#b6c8e5}
+
+/* Bell seals: the rule in the mission panel, the result after a game. */
+.seal-rule{display:flex;gap:.4em;margin-top:.35em;font-size:.84em;line-height:1.5;color:#ffe3a3d9}
+.seal-rule .icon,.bell-line .icon,.unsealed .icon,.achieved.bell .icon{width:1.1em;height:1.1em;margin:.2em .3em 0 0}
+.unsealed{margin-top:.6em;padding:.5em .7em;border-radius:10px;border:1px solid #ffd98a59;background:#4a3a1240;color:#ffe9b8}
+.achieved.bell{font-weight:700}
+.teammate .bell-line{display:flex;color:#e9d9a8}
+.teammate .bell-line.rung{color:#95ffdf}
+
+/* A companion greets a returning player with today's task. */
+.campfire{display:flex;align-items:center;gap:.8em;margin-top:1.1em;padding:.6em .9em;max-width:36em;border-radius:14px;border:1px solid #ffd98a4d;background:#0a1830b8;backdrop-filter:blur(6px);font-size:clamp(14px,1.05vw,19px)}
+.campfire .portrait{width:2.7em;height:2.7em;border-radius:50%;border:1px solid var(--gold);object-fit:cover;flex:none}
+.campfire p{line-height:1.5;color:#eef4ff}
+.campfire strong{display:block;color:var(--gold);font-size:.9em}
+.campfire span{display:flex;gap:.5em;margin-left:auto;flex:none}
+.campfire .btn{padding:.42em .8em;font-size:.95em;min-height:40px}
+
+/* Expedition code */
+.passport{display:flex;align-items:center;gap:14px 22px;flex-wrap:wrap;margin-top:18px;padding:20px 24px;background:linear-gradient(125deg,#12284bf5,#09142bf5);border:1px solid #ffd28854;border-radius:16px}
+.passport>div:first-child{flex:1 1 22em}
+.passport h2{font-size:clamp(20px,1.6vw,26px);letter-spacing:.06em;margin-bottom:.2em}
+.passport .row{gap:10px;flex-wrap:wrap}
+.code{display:block;margin:14px 0;padding:14px;border-radius:12px;border:1px dashed #ffd98a99;background:#06101fcc;color:#ffe9b8;font:700 clamp(16px,2.3vw,21px)/1.7 ui-monospace,Consolas,monospace;letter-spacing:.06em;text-align:center;overflow-wrap:anywhere;user-select:all}
+.code-field{width:100%;margin:12px 0 4px;padding:12px;border-radius:10px;border:1px solid #cfe0ff66;background:#06101f;color:#fff;font:600 17px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.04em}
+.code-error{min-height:1.7em;color:#ffb3a6}
+@media(max-width:640px){
+ #score{padding:.1em .55em}
+ .campfire{flex-wrap:wrap;gap:.6em}
+ .campfire p{flex:1;min-width:0}
+ .campfire span{margin-left:0;width:100%}
+ .campfire .btn{flex:1}
+ .passport{padding:16px}
+ .passport .btn{flex:1}
+}

@@ -5,13 +5,19 @@ const timePerPositionMs = 120;
 const mateScore = 5000;
 const coordinateMove = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
 
+// Grades follow the drop in winning chances, not in centipawns. Near an equal
+// position the limits match the former 20, 55, 115 and 220 centipawns. Far
+// ahead or far behind, a different way to stay ahead is no longer an error.
 const grades = [
-  { maximumLoss: 20, kind: 'excellent', symbol: '👍', label: '優秀' },
-  { maximumLoss: 55, kind: 'good', symbol: '✓', label: '良好' },
-  { maximumLoss: 115, kind: 'inaccuracy', symbol: '?!', label: '軟著' },
-  { maximumLoss: 220, kind: 'mistake', symbol: '?', label: '錯著' },
+  { maximumLoss: 2, kind: 'excellent', symbol: '👍', label: '優秀' },
+  { maximumLoss: 5, kind: 'good', symbol: '✓', label: '良好' },
+  { maximumLoss: 10, kind: 'inaccuracy', symbol: '?!', label: '軟著' },
+  { maximumLoss: 20, kind: 'mistake', symbol: '?', label: '錯著' },
   { maximumLoss: Infinity, kind: 'blunder', symbol: '??', label: '漏著' },
 ];
+const mateInOne = mateScore - 15;
+// Winning chances out of 100 for the side to move.
+export const chance = (score) => 100 / (1 + Math.exp(-0.00368208 * score));
 const top = { kind: 'top', symbol: '★', label: '正著' };
 
 function assertActive(signal) {
@@ -116,9 +122,14 @@ function gradeMove(position, before, after) {
   // UCI scores favor the side to move. The side to move changes after a ply.
   const best = before.bestMove === position.notation || after.checkmate;
   const moveLoss = best ? 0 : Math.max(0, before.score + after.score);
-  const { kind, symbol, label } = best ? top : grades.find((grade) => moveLoss <= grade.maximumLoss);
+  const chanceLoss = best ? 0 : Math.max(0, chance(before.score) - chance(-after.score));
+  let grade = best ? top : grades.find((entry) => chanceLoss <= entry.maximumLoss);
+  // A mate in one that was passed by deserves a second look, even when the
+  // game stays won.
+  if (!best && before.score >= mateInOne && chanceLoss <= grades[1].maximumLoss) grade = grades[2];
+  const { kind, symbol, label } = grade;
   return {
-    kind, symbol, label, moveLoss,
+    kind, symbol, label, moveLoss, chanceLoss: Math.round(chanceLoss * 10) / 10,
     whiteScore: position.color === 'w' ? -after.score : after.score,
     bestMove: before.bestMove,
   };

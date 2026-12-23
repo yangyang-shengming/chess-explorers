@@ -142,5 +142,8 @@ export function keyMoments(records, results, color) {
   for (let i = 1; i < records.length; i++) {
     if (records[i]?.move?.color === color && Number.isFinite(results?.[i]?.moveLoss)) plies.push(i);
   }
-  return plies.sort((a, b) => results[b].moveLoss - results[a].moveLoss || a - b).slice(0, 3);
+  // Only moves that cost real winning chances are worth a second look.
+  const cost = i => results[i].chanceLoss ?? results[i].moveLoss;
+  return plies.filter(i => !['top', 'excellent', 'good'].includes(results[i].kind))
+    .sort((a, b) => cost(b) - cost(a) || a - b).slice(0, 3);
 }
