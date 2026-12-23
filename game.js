@@ -169,7 +169,9 @@ function reviewRecords() {
 }
 
 function legalDestinations() {
-  if (!exercise.match || !moveAssist.checked || !state.selected || state.pending || state.outcome || state.reviewIndex !== null) {
+  // 對局可以一直標；題目要先自己想，走不了的時候才標出這枚棋能去的格子。
+  const wanted = exercise.match ? moveAssist.checked : state.stuck;
+  if (!wanted || !state.selected || state.pending || state.outcome || state.reviewIndex !== null) {
     return new Map();
   }
   return new Map(state.position.moves({ square: state.selected, verbose: true })
@@ -236,12 +238,31 @@ function renderProgress() {
     choice.setAttribute('aria-label', `題目 ${item.id} ${item.title}${completed.has(item.id) ? '，已通關' : ''}`);
     done.hidden = !completed.has(item.id);
   }
+  const current = puzzleButtons.get(exercise.id).choice;
+  puzzleList.scrollLeft = current.offsetLeft - (puzzleList.clientWidth - current.offsetWidth) / 2;
 }
 
 function report(kind, heading, message) {
   byId('feedback').dataset.state = kind;
   byId('feedback-title').textContent = heading;
   byId('feedback-text').textContent = message;
+  if (kind !== 'ready' && !exercise.match) requestAnimationFrame(keepAnswerInView);
+}
+
+// 手機一次放不下整頁：開題時從題號開始看，答題後讓棋盤和回饋一起留在畫面裡。
+const phone = window.matchMedia('(max-width: 680px)');
+
+function startAtTask() {
+  if (phone.matches) byId('game').scrollIntoView({ block: 'start' });
+}
+
+function keepAnswerInView() {
+  if (!phone.matches || !byId('lesson-recap').hidden) return;
+  const missing = byId('retry').parentElement.getBoundingClientRect().bottom + 10 - window.innerHeight;
+  const room = board.getBoundingClientRect().top - 6;
+  const top = Math.min(missing, room);
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (top > 0) window.scrollBy({ top, behavior: calm ? 'auto' : 'smooth' });
 }
 
 function reportTurn() {
@@ -450,6 +471,7 @@ function selectSquare(square) {
   if (state.selected && (!sameSide || currentStage().feedback?.[feedbackKey])) {
     chooseMove(state.selected, square);
   } else if (sameSide) {
+    if (state.selected !== square) state.stuck = false;
     state.selected = square;
     state.mistake = null;
     report('ready', '已選' + describePiece(piece), '點出棋子要走到的格子。');
@@ -457,6 +479,10 @@ function selectSquare(square) {
     report('ready', '先選一枚輪到的棋子', '再點它要走到的格子。');
   }
   renderBoard();
+}
+
+function legalFrom(square) {
+  return state.position.moves({ square }).length > 0;
 }
 
 function chooseMove(from, to) {
@@ -508,6 +534,7 @@ function playMove(from, to, promotion) {
       state.step += 1;
       state.selected = null;
       state.mistake = null;
+      state.stuck = false;
       state.hint = false;
       byId('objective').textContent = currentStage().objective;
       report('hint', '接著走第二步', result.text);
@@ -516,7 +543,8 @@ function playMove(from, to, promotion) {
       finish(result.text);
     } else {
       state.mistake = to;
-      report(result.state, result.title, result.text);
+      state.stuck = result.state === 'illegal' && legalFrom(from);
+      report(result.state, result.title, result.text + (state.stuck ? '圓點是它現在能走的格子。' : ''));
     }
   }
   renderBoard();
@@ -851,9 +879,12 @@ const elo = bindElo({
   },
 });
 
+const arrival = location.hash;
 createNavigation();
 createBoard();
 openFromHash();
+// 從聯絡簿 QR code 或老師給的連結進來，直接看到題目。
+if (/^#(lesson-\d+|\d[a-z])$/i.test(arrival)) requestAnimationFrame(startAtTask);
 
 byId('match-continue').addEventListener('click', continuePreviousMatch);
 byId('match-discard').addEventListener('click', () => {
@@ -887,9 +918,14 @@ byId('retry').addEventListener('click', () => {
 });
 byId('next').addEventListener('click', () => {
   const next = order[order.indexOf(exercise.id) + 1];
-  if (next) openExercise(next, { focusTitle: true });
+  if (!next) return;
+  openExercise(next, { focusTitle: true });
+  startAtTask();
 });
-byId('next-activity').addEventListener('click', () => openExercise(lesson.nextActivity.id, { focusTitle: true }));
+byId('next-activity').addEventListener('click', () => {
+  openExercise(lesson.nextActivity.id, { focusTitle: true });
+  startAtTask();
+});
 
 byId('review').addEventListener('click', () => {
   completeExercise();
