@@ -11,7 +11,7 @@ export const skills = {
   5: ['p', '王車易位，也會讓兵升級'],
   6: ['n', '找出馬叉，一次攻擊兩枚棋'],
   7: ['q', '用皇后和國王一起收尾'],
-  8: ['b', '下完一盤，再回頭看自己的棋'],
+  8: ['b', '和同學下一盤，再回頭看自己的棋'],
 };
 
 export const namesFrom = (text) => text.split(/[\n,，、]/).map((name) => name.trim()).filter(Boolean).slice(0, 40);
