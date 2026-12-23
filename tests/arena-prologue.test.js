@@ -40,6 +40,11 @@ test('the bell invites a tap, then each character points to the next, even befor
     else assert.match(text,/data-do="ending"/);
     assert.equal(text.includes('data-do="tryMove"'),id===1);
   }
+  // 還沒有夥伴時，大按鈕帶孩子走第一步；有夥伴後改回挑戰本關。
+  const main=text=>/class="play" data-do="(\w+)"/.exec(text)[1];
+  assert.equal(main(legend(1,party)),'tryMove');
+  assert.match(legend(1,party),/data-do="play"/);
+  assert.equal(main(legend(2,party)),'play');
   const locked=epilogue(party);
   assert.match(locked,/第十聲還沒響/);
   assert.match(locked,/夥伴 0 \/ 10/);

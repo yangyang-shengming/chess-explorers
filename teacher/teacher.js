@@ -466,6 +466,8 @@ function classroom() {
       <div class="resource-grid">
         <article class="resource-card"><h2>課堂闖關</h2><p>投影示範或讓學生自己走。每堂備課包也能直接打開指定題號。</p>
           ${openPublic('', '進入課程闖關', true)}</article>
+        <article class="resource-card"><h2>收星星</h2><p>三分鐘暖身。投影一盤，讓全班舉手猜最少要走幾步，再請一位學生上來走。第 1、2 堂教完棋子走法就能玩。</p>
+          <a class="button button-outline" href="../stars.html" target="_blank" rel="noopener">開始收星星</a></article>
         <article class="resource-card"><h2>雙人棋盤與復盤</h2><p>同一台裝置輪流走棋。可開啟走法提示，賽後找一步回看。</p>
           ${openPublic('8A', '開雙人棋盤', true)}</article>
         <article class="resource-card"><h2>班級登記工具</h2><p>輸入實體對局賽果、選手代號和時間。需要復盤時可以附上 PGN。</p>

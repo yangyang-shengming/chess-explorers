@@ -19,6 +19,7 @@ import {awakenedKing,bossWin,bossBar,updateBossBar,phasePicker,reveal} from './b
 import {previewStorage,previewPage,finalMove} from './preview.js?v=night-1';
 import {standing,scoreText,scorePage} from './score.js?v=night-1';
 import {encode,decode} from './passport.js?v=2';
+import {bindReadAloud,spokenText} from '../read-aloud.js?v=night-1';
 
 const $=s=>document.querySelector(s);
 const main=$('#content'), modal=$('dialog'), audio=createMusic(), scene=scenery();
@@ -114,6 +115,25 @@ function toggleMusic(){
   } else if(film&&!film.ready)sound(null,{restart:true,cinematic:true,elapsedSeconds:film.elapsed()});
   else sound(null,film?{restart:true}:undefined);
 }
+// 還不太識字的孩子也能聽故事、任務和提醒。唸的時候音樂先停，唸完再接著播。
+const readButton='<button class="read-aloud" type="button" aria-label="唸給我聽" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500h16v10H11l-4.500 4v-4H4zM8 9h8M8 12h5"/></svg><span>唸給我聽</span></button>';
+let hush=()=>{};
+function readable(words){
+  hush();
+  const control=main.querySelector('.read-aloud');
+  if(!control)return;
+  hush=bindReadAloud(control,()=>{
+    // 序章會自己往下播，先停在這一幕。
+    const film=main.querySelector('[data-cinema=toggle][aria-label="暫停動畫"]');
+    film?.click();
+    return spokenText(...words());
+  },globalThis.speechSynthesis,reading=>{
+    if(!playing)return;
+    if(reading){soundRequest++;audio.pause()}
+    else sound();
+  });
+}
+const wordsIn=(...selectors)=>selectors.map(s=>main.querySelector(s)?.textContent.replace(/\s+/g,' '));
 function header(){
   document.body.dataset.mode=mode;
   document.body.toggleAttribute('data-trial',trial);
@@ -149,6 +169,7 @@ function header(){
   soundButton();
 }
 function stop(){
+  hush();hush=()=>{};
   trainingSearch?.abort();
   endFilm();
   closeOpening?.();closeOpening=null;
@@ -282,7 +303,7 @@ function start(game){
   </section>
   <section class="hud"><div class="fight-title"><div class="realm">${secondForm?'隱藏挑戰':'LV. '+num(level)}　·　${rival().realm}</div>
     <h1>${rival().title}</h1></div>
-    <div class="dashboard">
+    <div class="dashboard">${readButton}
       <div id="message" role="status"></div>
       <div id="companion"></div>
       <div id="moves"></div>
@@ -290,6 +311,7 @@ function start(game){
     </div></section></div>`;
   window.scrollTo(0,0);
   const ready=render();
+  readable(()=>wordsIn('#message p','#companion p:not(.whisper)','#companion .whisper','#companion .seal-rule'));
   if (duel.game.turn()!==duel.player) aiTurn(ready);
 }
 function orientation(){
@@ -349,7 +371,7 @@ function guideMove(){
   const waiting=duel.records.length===2;
   const square=selected?'e4':'e2';
   const hint=ready?'橘貓回了一手！點發光的「AI 覆盤」，看看剛才那一步。':
-    waiting?'白兵站上中心了，換橘貓走棋。':selected?'點發光的 e4，讓白兵前進兩格，搶下中心。':'先點發光的白兵。牠就在白王前面的 e2。';
+    waiting?'白兵站上中心了，換橘貓走棋。':selected?'點發光的 e4，讓白兵前進兩格，搶下中心。':'先點發光的白兵。它就在白王前面的 e2。';
   $('#companion').innerHTML='<strong>橘貓帶路 · 練習不計戰績</strong><p>'+hint+'</p>';
   const reviewButton=$('#actions [data-do=review]');
   reviewButton.disabled=!ready;
@@ -431,7 +453,7 @@ function tap(sq,keyboard){
 boardInput(main,{tap,canDrag:s=>!trial&&owns(s),drag:(from,to)=>{if(owns(from)){selected=from;tap(to)}},position:orientation});
 function commit(input){
   const move=playMove(duel,input);
-  selected=null;notice=partnerLine='';
+  selected=null;notice=partnerLine='';hush();
   if(move.color===duel.player&&!trial&&!duel.awakened){
     const had=earned(level,tally);
     const {deed,slip}=tallyMove(tally,level,move,duel.records.at(-2).move);
@@ -683,6 +705,8 @@ function readChapter(id,interacted=true,guide=guided){
   if(id&&!last)level=id;
   header();
   main.innerHTML=last?epilogue(party):legend(id,party,guided);
+  main.querySelector('.legend-copy .realm')?.insertAdjacentHTML('beforeend',readButton);
+  readable(()=>id?wordsIn('.legend-copy h1','.legend-copy h1+p','.lesson-preview strong','.lesson-preview small'):wordsIn('.tale-caption'));
   if(!id)closeOpening=runOpening(main.firstElementChild,{guided,scene,
     sound:(effect,clicked)=>{if(clicked)sound(effect);else audio.effect(effect)}});
   window.scrollTo(0,0);
@@ -760,7 +784,7 @@ function openTask(task,day,quiet=false){
     </section>
     <section class="hud">
       <div class="realm">${task.set?'回家練習　·　第 '+(task.step+1)+' / 3 題':task.training?task.source+'　·　'+rival().skill:task.primer!=null?'出發前暖身　·　第 '+(task.primer+1)+' / 3 題':day?day.replaceAll('-',' / '):'你的對局　·　Lv. '+num(level)}</div>
-      <div class="dashboard">
+      <div class="dashboard">${readButton}
         <h2>${task.title}</h2><p>${task.goal}</p>
         ${task.training?'<small class="training-note">只練這一步，原局戰績和印記不變。</small>':''}
         <div id="feedback" role="status"></div>
@@ -770,6 +794,7 @@ function openTask(task,day,quiet=false){
   </div>`;
   window.scrollTo(0,0);
   drawTask();
+  readable(()=>wordsIn('.dashboard h2','.dashboard h2+p','#feedback'));
 }
 function drawTask(motion,focus){
   const c=challenge;

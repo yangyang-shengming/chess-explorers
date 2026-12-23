@@ -120,7 +120,8 @@ function trailHint(id,party){
   return clues[id-1]+'<span>點發光的「'+companionName(id+1)+'」讀下一章。</span>';
 }
 
-function chapter(l,guided){
+// newcomer：還沒有夥伴的孩子，先跟著橘貓走一步，再正式對戰。
+function chapter(l,guided,newcomer){
   const id=l.id;
   return `<div class="legend-copy chapter">
     <div class="realm">${guided?'故事導覽 '+num(id)+' / 10':'第 '+num(id)+' 章'}<i></i>${l.chapter}</div>
@@ -129,10 +130,11 @@ function chapter(l,guided){
     <div class="lesson-row"><button class="lesson-preview" data-do="example">
       <strong>${l.skill}</strong><span>${icon('play')}看示範</span>
       <small>${l.mission}</small>
-    </button>${id===1?`<button class="try-first" data-do="tryMove">${icon('compass')}試走一手</button>`:''}</div>
+    </button>${id===1?newcomer?`<button class="try-first" data-do="play">${icon('swords')}直接挑戰</button>`:
+      `<button class="try-first" data-do="tryMove">${icon('compass')}試走一手</button>`:''}</div>
     <div class="leaf-controls">
       <button data-chapter="${id-1}">${icon('left')}${id===1?'序章':'上一章'}</button>
-      <button class="play" data-do="play">${icon('swords')}挑戰本關</button>
+      ${id===1&&newcomer?`<button class="play" data-do="tryMove">${icon('compass')}跟橘貓走第一步</button>`:`<button class="play" data-do="play">${icon('swords')}挑戰本關</button>`}
       ${id===levels.length?`<button class="ending-link" data-do="ending">讀終章${icon('book')}</button>`:`<button data-chapter="${id+1}">下一章${icon('right')}</button>`}
     </div>
   </div>`;
@@ -149,7 +151,7 @@ export function legend(id,party,guided=false){
     </button>`;
   }).join('');
   return `<section class="legend${guided?' guided':''}">
-    <div class="legend-stage">${id?chapter(levelOf(id),guided):opening(guided)}</div>
+    <div class="legend-stage">${id?chapter(levelOf(id),guided,!party.count):opening(guided)}</div>
     <section class="trail" aria-labelledby="trail-title">
       <h2 id="trail-title">十位守關者 ${icon('sparkle')} 十大棋招</h2>
       <p>${trailHint(id,party)}</p>
