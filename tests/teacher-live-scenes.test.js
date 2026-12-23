@@ -7,6 +7,7 @@ import { classSizes } from '../teacher/planner.js';
 import { livePlan, activityPages, sceneAt } from '../teacher/live-model.js';
 import { allAsks, allReplies, allScenes, askFor } from '../teacher/live-scenes.js';
 import { exercises } from '../course.js';
+import { stage } from '../teacher/live-view.js';
 import { sceneModel, staticScene } from '../teacher/live-board.js';
 
 const names = { k: '王', q: '后', r: '車', b: '主教', n: '馬', p: '兵' };
@@ -30,7 +31,11 @@ test('每個示範盤都屬於真的上課段落，棋子和老師的口令一�
     }
     assert.match(staticScene(scene), /lb-grid/);
   }
-  for (const { number, title } of allReplies) assert.ok(stageOf(number, title)?.cue.ids.length, title);
+  // 回答只會出現在題目盤，或沒有盤面的口頭段落。
+  for (const { number, title } of allReplies) {
+    const row = stageOf(number, title);
+    assert.ok(row && (row.cue.ids.length || activityPages(row)[0] === 'task'), title);
+  }
 });
 
 test('要擺棋的段落在大螢幕和黑板模式都有棋盤，可以逐頁翻到', () => {
@@ -130,4 +135,14 @@ test('一段有好幾盤時，每一頁的說明都講眼前這一盤', () => {
       assert.deepEqual([piece?.color, piece?.type], [color === '白' ? 'w' : 'b', kinds[name]], `${title} ${page}：${ask}`);
     }
   }
+});
+
+test('沒有答案的段落不放揭曉解答，寫給老師的話不會投影給孩子', () => {
+  for (const { lesson, rows } of plans) rows.forEach((row, index) => {
+    if (activityPages(row)[0] !== 'task') return;
+    const at = (revealed) => stage({ lesson, rows, index, page: 'task', revealed, guess: null, track: 'screen' }, () => '');
+    assert.ok(!at(true).includes(row.cue.note), row.title);
+    assert.equal(at(false).includes('揭曉解答'), Boolean(row.cue.reply), row.title);
+    if (row.cue.reply) assert.ok(at(true).includes(row.cue.reply), row.title);
+  });
 });

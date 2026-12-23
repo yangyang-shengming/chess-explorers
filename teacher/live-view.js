@@ -154,7 +154,7 @@ export function stage(state, diagram) {
     picture:puzzle || scene ? '<div class="lc-board" data-live-board></div>' :
       painting(row.title.startsWith('休息') ? 7 : index===rows.length-1 ? 10 : panels[lesson.number]),
     answer:revealed ? puzzle ? `${row.cue.reply ? `<b>${row.cue.reply}</b><p>${page}：${solution(puzzle)}</p>` : `<b>${solution(puzzle)}</b>`}<p>${puzzle.explain || ''}</p>`
-      : scene ? `<b>${scene.answer}</b>` : row.cue.note : '',
+      : scene ? `<b>${scene.answer}</b>` : `<b>${row.cue.reply}</b>` : '',
   };
   const title = isStory ? '故事投票' : isIntro ? '雙語破冰' : puzzle ? `${page}　${puzzle.title}` : scene ? scene.label : row.title;
   return `<div class="lc-prompt">
@@ -164,7 +164,7 @@ export function stage(state, diagram) {
       ${info.answer ? `<div class="lc-answer" role="status">${info.answer}</div>` : ''}
       ${pageStrip(state,row)}
       <div class="lc-actions">
-        ${page==='8A' || row.title.startsWith('休息') ? '' :
+        ${page==='8A' || (page==='task' && !row.cue.reply) ? '' :
           button('reveal',revealed ? '收起解答' : '揭曉解答', 'eye','lc-reveal')}
         ${puzzle && page!=='8A' ? button('realm','魔法 3D','cube') : ''}
         ${puzzle && !['4B','4C','8A'].includes(page) ? button('heat','攻防熱點','heat') : ''}
