@@ -36,7 +36,19 @@
     .ab-need { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 34px; margin: 22px 0 0; } .ab-need dt { font-weight: 800; font-size: 1.12rem; color: var(--green); } .ab-need dd { margin: 3px 0 0; line-height: 1.7; color: var(--muted); }
     @media (max-width: 900px) { .ab-hero, .ab-row { grid-template-columns: minmax(0, 1fr); } .ab-row:nth-of-type(even) > :first-child { order: 0; } .ab-lessons { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ab-need { grid-template-columns: minmax(0, 1fr); } }
     @media (max-width: 480px) { .ab-lessons { gap: 24px 16px; } .ab-time li { grid-template-columns: 78px minmax(0, 1fr) 56px; padding: 10px 12px; gap: 8px; } }
-    @media print { .top, .footer, .skip, .button-row, .ab a { display: none !important; } .ab section { margin-top: 24px; break-inside: avoid; } .ab img { box-shadow: none; } }
+    @media print {
+      @page { size: A4; margin: 12mm 13mm; }
+      html:root, body { background: #fff; font-size: 10pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .top, .footer, .skip, .button-row, .ab .ab-row a, .ab-lessons a { display: none !important; }
+      .frame.ab { width: auto; max-width: none; margin: 0; padding: 0; } .ab section { margin-top: 6mm; } .ab img { box-shadow: none; }
+      .ab h2 { font-size: 16pt; break-after: avoid; } .ab h2 + p, .ab-hero p, .ab p { font-size: 10pt; line-height: 1.6; margin-top: 1mm; }
+      .ab-hero { grid-template-columns: minmax(0, 1fr) 80mm; gap: 8mm; margin-top: 0 !important; } .ab-hero h1 { font-size: 23pt; }
+      .ab-lessons { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4mm 5mm; margin-top: 3mm; } .ab-lessons li, .ab-row, .ab-time li, .ab-need > div { break-inside: avoid; }
+      .ab-lessons small { font-size: 9pt; margin-top: 1mm; } .ab-lessons strong { font-size: 11.5pt; } .ab-lessons p { font-size: 9pt; }
+      .ab-row { grid-template-columns: 74mm minmax(0, 1fr); gap: 7mm; margin-top: 4mm; } .ab-row:nth-of-type(even) > :first-child { order: 0; } .ab-row h3 { font-size: 12.5pt; }
+      .ab-time { gap: 0; margin-top: 2mm; } .ab-time li { padding: 1.2mm 0; border-bottom: 1px solid var(--line); border-radius: 0; grid-template-columns: 24mm minmax(0, 1fr) 18mm; }
+      .ab-need { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6mm; margin-top: 2mm; } .ab section:last-of-type { break-inside: avoid; }
+    }
   </style>
   <script type="module" src="./about.js?v=night-1"></script>
 </head>
