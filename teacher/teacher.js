@@ -11,6 +11,7 @@ import { renderStoryVisual, activateStoryVisual } from '../story-visuals.js?v=pi
 import { renderOpening, activateOpening } from './opening.js?v=night-1';
 import { pieceArt } from '../piece-art.js?v=pieces-4';
 import { firstTime, readSquares } from './first-time.js?v=night-1';
+import { parentMessage } from './parent-message.js?v=night-1';
 import { showPortal } from './portal.js?v=night-1';
 
 const publicSite = new URL('../', import.meta.url).href;
@@ -337,6 +338,18 @@ function coverAnswers(control) {
   for (const answer of sheet.querySelectorAll('.first-answer')) answer.classList.remove('seen');
 }
 
+async function copyMessage(control) {
+  const box = document.getElementById('parent-message'), status = control.nextElementSibling;
+  try {
+    await navigator.clipboard.writeText(box.value);
+    status.textContent = '複製好了，到 LINE 或聯絡簿貼上。';
+  } catch {
+    box.focus();
+    box.select();
+    status.textContent = '文字已經選好，長按或按 Ctrl+C 複製。';
+  }
+}
+
 function peekAnswer(control) {
   const answer = control.previousElementSibling;
   answer.classList.add('seen');
@@ -344,8 +357,8 @@ function peekAnswer(control) {
   answer.focus({ preventScroll: true });
 }
 
-function firstTimeSheet(number) {
-  const guide = firstTime[number];
+function firstTimeSheet(lesson) {
+  const { number } = lesson, guide = firstTime[number];
   return `<details class="panel page-section first-time" id="first-time" tabindex="-1" open>
     <summary>第一次教這堂？先看這裡</summary>
     <p class="first-line">${text(guide.line)}</p>
@@ -364,6 +377,9 @@ function firstTimeSheet(number) {
     </ul></div>
     <div class="first-quiz-head"><h3>孩子很可能會問</h3><button type="button" class="button button-outline" data-first-quiz aria-pressed="false">先考考自己</button><p>答案先蓋起來了，上面「容易講錯」的那句也是。自己說一次，再打開來對。</p></div>
     <dl class="first-ask">${guide.ask.map(([question, answer]) => `<div><dt>${text(question)}</dt><dd class="first-answer">${text(answer)}</dd>${peek}</div>`).join('')}</dl>
+    <section class="first-tell"><h3>下課後，傳給家長</h3><p>寫好了，可以直接改。加一句今天看到的事，家長會更有感覺。傳到群組時，不寫個別孩子的名字。</p>
+      <textarea id="parent-message" rows="11" aria-label="傳給家長的訊息">${text(parentMessage(lesson, location.href))}</textarea>
+      <div><button type="button" class="button" data-copy-message>複製訊息</button><span role="status"></span></div></section>
   </details>`;
 }
 
@@ -390,7 +406,7 @@ function renderLesson(lesson) {
         </div>
         <figure>${diagram(exercises.get(plan.demo))}</figure>
       </header>
-      ${firstTimeSheet(number)}
+      ${firstTimeSheet(lesson)}
       ${number === 1 ? renderOpening(diagram) : ''}
       ${planner(number)}
       <details class="panel page-section prep-disclosure" id="demo-visual" tabindex="-1">
@@ -572,6 +588,8 @@ app.addEventListener('click', (event) => {
     else peekAnswer(quiz);
     return;
   }
+  const copy = event.target.closest('[data-copy-message]');
+  if (copy) { copyMessage(copy); return; }
   const control = event.target.closest('[data-demo-action]');
   if (control) { controlDemo(control); return; }
   const segment = event.target.closest('[data-timeline-row]');

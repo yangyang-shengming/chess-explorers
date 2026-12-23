@@ -391,7 +391,10 @@ progress.demo-progress { width: min(250px, 100%); }
 .first-quiz-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-bottom: 8px; } .first-quiz-head h3 { margin: 0; } .first-quiz-head p { flex-basis: 100%; color: var(--muted); }
 .first-quiz-head p, .first-peek { display: none; } .first-answer:focus { outline: none; }
 @media screen { .quiz .first-answer:not(.seen) { display: none; } .quiz .first-answer:not(.seen) + .first-peek { display: inline-flex; } .quiz .first-quiz-head p { display: block; } }
-@media print { .first-quiz-head .button { display: none; } }
+@media print { .first-quiz-head .button, .first-tell { display: none; } }
+.first-tell { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.first-tell textarea { display: block; width: 100%; min-height: 12em; margin: 10px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: inherit; font: inherit; line-height: 1.7; resize: vertical; field-sizing: content; }
+.first-tell div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; } .first-tell span { color: var(--green); font-weight: 700; }
 @media (max-width: 720px) {
   .first-know, .first-pair, .first-ask { grid-template-columns: minmax(0, 1fr); }
   .first-know li { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 12px; align-items: start; }
