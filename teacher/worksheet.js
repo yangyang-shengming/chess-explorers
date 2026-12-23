@@ -1,4 +1,5 @@
-// 每堂一張練習單。棋盤、答案都取自課程題目，這裡只寫紙本用的問法。
+// 每堂一張練習單。棋盤、答案都取自課程題目，再左右對調，孩子要重新想，不能只靠記憶。
+// 這裡寫的問法用課堂原題的座標，印出來時會跟著盤面一起換。
 import { course } from './course-data.js';
 import { recaps } from '../lesson-recap.js?v=night-1';
 import { lessonCodes } from './lesson-codes.js?v=night-1';
@@ -39,7 +40,7 @@ export const sheets = {
   7: { tasks: [
     ['7A', 'arrow', '第一步，先請白王靠近。站到哪裡，才能保護 g7？'],
     ['7B', 'arrow', '白皇后要去 f5 還是 g4？選會留一條路給黑王的那一格。'],
-    ['4B', 'choice', '複習：輪到黑方走。這一局怎麼了？'],
+    ['4B', 'choice', '複習：輪到黑方走。這一局怎麼了？', , 'turn'],
   ], make: '畫黑王、白王和白皇后，請同伴走一步。變成逼和就算輸。' },
   8: { game: true },
 };
@@ -49,9 +50,21 @@ const squaresIn = (text) => text.match(/[a-h][1-8]/g) ?? [];
 const exercise = (id) => course.exercises.find((item) => item.id === id);
 const middle = (square) => [files.indexOf(square[0]) + .5, 8.5 - Number(square[1])];
 
+// flip 左右對調，turn 轉半圈（只給沒有兵的盤面）。易位的王和車不能換邊，5A 維持原樣。
+export function puzzle(id, view = id === '5A' ? 'same' : 'flip') {
+  const { fen, focus, answer, explain } = exercise(id);
+  const file = (name) => view === 'same' ? name : files[7 - files.indexOf(name)];
+  const move = (words) => words?.replace(/([a-h])([1-8])/g, (_, name, rank) => file(name) + (view === 'turn' ? 9 - rank : rank))
+    .replace(/([a-h]) 欄/g, (_, name) => file(name) + ' 欄');
+  const [rows, ...rest] = fen.split(' ');
+  const ranks = rows.split('/').map((rank) => view === 'same' ? rank : [...rank].reverse().join(''));
+  return { fen: [(view === 'turn' ? ranks.reverse() : ranks).join('/'), ...rest.map((part, i) => i === 2 ? move(part) : part)].join(' '),
+    focus: move(focus), answer: move(answer), explain: move(explain), move };
+}
+
 // 回傳解答要畫在棋盤上的箭頭或點。
-export function solution(id, kind) {
-  const { answer, focus } = exercise(id), found = squaresIn(answer);
+export function solution(id, kind, view) {
+  const { answer, focus } = puzzle(id, view), found = squaresIn(answer);
   if (kind === 'arrow') return { arrows: id === '5A' ? [found, ['h1', 'f1']] : [found.slice(0, 2)] };
   if (kind === 'dots') return { dots: answer.includes('到') ? found.filter((_, i) => i % 2) : found.filter((square) => square !== focus) };
   if (kind === 'circle') return { rings: found };
@@ -93,10 +106,10 @@ export function sheet(number, solved = false) {
       <table><thead><tr><th>步</th><th>白方</th><th>黑方</th></tr></thead><tbody>${Array.from({ length: 20 }, (_, i) => `<tr><th>${i + 1}</th><td></td><td></td></tr>`).join('')}</tbody></table></section>
     <section><h3>最值得回頭看的一步</h3><p>把那時候的棋畫下來。</p>${board({})}<p>第 ${blank} 步，因為</p><hr><hr><h3>下一盤我想試試</h3><hr><hr></section></div>
     ${solved ? '<p class="ws-key">每盤棋都不一樣。請孩子說出當時怎麼想，再問「還有別的走法嗎？」</p>' : ''}${foot}`;
-  return `${head}<div class="ws-grid">${tasks.map(([id, kind, ask, line], i) => {
-    const { fen, focus, answer, explain } = exercise(id), key = solved ? solution(id, kind) : {};
+  return `${head}<div class="ws-grid">${tasks.map(([id, kind, ask, line, view], i) => {
+    const { fen, focus, answer, explain, move } = puzzle(id, view), key = solved ? solution(id, kind, view) : {};
     const goal = number === 1 ? focus : undefined;
-    return `<section><h3><b>${i + 1}</b>${ask}</h3>${board({ fen, goal, ...key })}${solved ? `<p class="ws-key">${kind === 'dots' ? `一共 ${key.dots.length} 格。` : answer + '。'}${explain}</p>` : `<p class="ws-line">${line?.replaceAll('_', blank) ?? lines[kind]}</p>`}</section>`;
+    return `<section><h3><b>${i + 1}</b>${move(ask)}</h3>${board({ fen, goal, ...key })}${solved ? `<p class="ws-key">${kind === 'dots' ? `一共 ${key.dots.length} 格。` : answer + '。'}${explain}</p>` : `<p class="ws-line">${line?.replaceAll('_', blank) ?? lines[kind]}</p>`}</section>`;
   }).join('')}<section class="ws-make"><h3><b>★</b>換我出題！${make}</h3>${board({})}<p class="ws-line">答對的同伴簽名 <u class="wide"></u></p></section></div>${foot}`;
 }
 
