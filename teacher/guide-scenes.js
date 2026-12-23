@@ -99,4 +99,20 @@ export const guideScenes = [
         </div>
       </div>`,
   },
+  {
+    id: 'live', label: '上課', title: '按「一鍵上課」，照著帶',
+    caption: '大螢幕給孩子看，「帶課提示」給你看：這一段說哪一句、答案是什麼、還剩幾分鐘。下課再選要傳給家長的話。',
+    link: '#live/2', labelLink: '打開第 2 堂的一鍵上課',
+    visual: `
+      <div class="guide-mock guide-mock-library" aria-hidden="true">
+        <div class="guide-mock-resources">
+          <span class="guide-mock-resource is-target">大螢幕</span>
+          <span class="guide-mock-resource">帶課提示</span>
+        </div>
+        <div class="guide-mock-note">
+          <strong>04:59　跟孩子說</strong>
+          <div class="guide-mock-note-body">馬走 L 形，可以跳過別的棋子。</div>
+        </div>
+      </div>`,
+  },
 ];

@@ -20,3 +20,11 @@ test('老師看到的說明不用行話', async () => {
   const files = ['live-content', 'live-scenes', 'live-board', 'timing', 'planner', 'plans', 'activity-guide', 'first-time', 'opening'];
   for (const file of files) assert.doesNotMatch(await read(`teacher/${file}.js`), /首答|解將|短邊易位/, file);
 });
+
+test('使用導覽走到「上課」那一段，沒教過的老師可以先去從零開始', async () => {
+  const { guideScenes } = await import('../teacher/guide-scenes.js');
+  const { renderGuide } = await import('../teacher/guide.js');
+  assert.deepEqual(guideScenes.map(({ label }) => label), ['選課', '排時間', '播棋步', '找教材', '上課']);
+  assert.equal(guideScenes.at(-1).link, '#live/2');
+  assert.match(renderGuide(), /href="\.\/start\.html">從零開始/);
+});
