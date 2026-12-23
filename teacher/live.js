@@ -277,7 +277,15 @@ export function startLive(app, timing, saveTiming, diagram) {
     go(state.index);
     on(document,'keydown',event=>{
       if (event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey || event.metaKey
-        || event.target.closest('input,select,textarea,[data-live-board]') || $('.lc-modal').open) return;
+        || event.target.closest('input,select,textarea') || $('.lc-modal').open) return;
+      // 簡報筆送出 PageDown 和 PageUp，剛點過棋盤也要能換段。
+      const clicker = state.track==='screen' && {PageDown:'next', PageUp:'prev'}[event.key];
+      if (clicker) {
+        event.preventDefault();
+        actions[clicker]();
+        return;
+      }
+      if (event.target.closest('[data-live-board]')) return;
       if (state.track==='screen' && state.page.startsWith('story') && guessIndex(event.key)>=0) {
         reveal(guessIndex(event.key));
       } else if (['ArrowRight','ArrowLeft'].includes(event.key)) {

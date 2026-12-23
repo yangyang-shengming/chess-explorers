@@ -384,7 +384,7 @@ export function startHistoryLibrary(root, { renderVisual, activateVisual } = {})
       showAnswer(guess);
       return;
     }
-    const name = {ArrowLeft:'previous', ArrowRight:'next'}[event.key];
+    const name = {ArrowLeft:'previous', PageUp:'previous', ArrowRight:'next', PageDown:'next'}[event.key];
     if (name) { event.preventDefault(); action(name).click(); }
     if (event.key === 'Escape' && !projector.open && !document.fullscreenElement) shelve();
   }
