@@ -355,7 +355,8 @@ function firstTimeSheet(number) {
       <section class="first-say"><h3>開場，照著唸就好</h3><small class="first-when">一鍵上課走到「${text(guide.when)}」時唸</small><p>${text(guide.open[0])}</p><small>等孩子回答</small><p>${text(guide.open[1])}</p></section>
       <section><h3>這句最容易講錯</h3><p><s>${text(guide.slip[0])}</s></p><p class="first-answer">${text(guide.slip[1])}</p>${peek}
         <h3>回家玩什麼</h3><p>${text(guide.home.text)}</p><a class="button button-outline" href="${guide.home.href}" target="_blank" rel="noopener">${text(guide.home.label)}</a>
-        <a class="button button-outline" href="./worksheet.html#lesson-${number}">印練習單</a> <a class="button button-outline" href="./take-home.html#lesson-${number}">印聯絡簿小卡</a>${number === 2 || number === 7 ? ' <a class="button button-outline" href="./paper-set.html">印紙棋組</a>' : ''}${number === 8 ? ' <a class="button button-outline" href="./certificate.html">印小棋手證書</a>' : ''}</section>
+        <a class="button button-outline" href="./worksheet.html#lesson-${number}">印練習單</a> <a class="button button-outline" href="./take-home.html#lesson-${number}">印聯絡簿小卡</a>${number === 2 || number === 7 ? ' <a class="button button-outline" href="./paper-set.html">印紙棋組</a>' : ''}${number === 8 ? ' <a class="button button-outline" href="./certificate.html">印小棋手證書</a>' : ''}
+        <p class="first-sheet">${number === 8 ? '練習單是對局紀錄紙，「換色下一盤棋」時邊下邊記。' : '練習單給先走完的人寫，其他人帶回家。'}</p></section>
     </div>
     <div class="first-quiz-head"><h3>孩子很可能會問</h3><button type="button" class="button button-outline" data-first-quiz aria-pressed="false">先考考自己</button><p>答案先蓋起來了，上面「容易講錯」的那句也是。自己說一次，再打開來對。</p></div>
     <dl class="first-ask">${guide.ask.map(([question, answer]) => `<div><dt>${text(question)}</dt><dd class="first-answer">${text(answer)}</dd>${peek}</div>`).join('')}</dl>
@@ -413,7 +414,7 @@ function renderLesson(lesson) {
         <dl class="fixes">${plan.fixes.map(([issue, response]) => `<div><dt>${text(issue)}</dt><dd>${text(response)}</dd></div>`).join('')}</dl>
         <div class="levels">
           <div><h3>需要多一點時間</h3><p>${text(plan.basic)}</p></div>
-          <div><h3>提早完成</h3><p>${text(plan.extra)}</p></div>
+          <div><h3>提早完成</h3><p>${text(plan.extra)}${number === 8 ? '' : '也可以先寫練習單，寫不完就帶回家。'}</p></div>
           <div><h3>下課前</h3><p>記下孩子能獨立做到的一手，清點棋具及學習單。</p></div>
         </div>
       </details>
