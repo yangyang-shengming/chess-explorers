@@ -38,6 +38,9 @@
     border-bottom: .2mm solid #888;
   }
   .live-print.lp-long :is(td, th) { padding: 1.75mm 1.6mm; }
+  .lp-opening { border-top: .3mm solid #888; margin-top: 2mm; padding-top: 1mm; }
+  .live-print .lp-opening + table tbody :is(td, th) { padding-block: 3mm; }
+  .live-print.lp-long .lp-opening + table tbody :is(td, th) { padding-block: 1mm; }
   .live-print thead th { border-block: .42mm solid; padding-block: 1.5mm; font-size: 10pt; }
   .live-print th:first-child { width: 13%; text-align: center; }
   .live-print th:last-child { width: 29%; }

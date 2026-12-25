@@ -332,6 +332,12 @@ progress.demo-progress { width: min(250px, 100%); }
 
 /* Lesson 1 projection and spoken alternative */
 .lesson-opening > p { margin-bottom: 10px; }
+.lesson-opening [data-opening-schedule] { color: var(--green); font-weight: 750; text-wrap: balance; }
+.opening-rules {
+  display: flex; gap: 4px 24px; flex-wrap: wrap; list-style: none;
+  padding: 10px 14px; margin-block: 8px 16px; border-radius: 8px;
+  background: var(--mint); font-weight: 700;
+}
 .opening-script, .opening-goals { padding-inline-start: 1.5em; }
 .opening-script li + li, .opening-goals li + li { margin-top: 8px; }
 .opening-setup { margin-top: 10px; }
@@ -351,4 +357,6 @@ progress.demo-progress { width: min(250px, 100%); }
 .opening-answer { margin-top: 14px; padding: 12px 15px; border-radius: 10px; background: var(--mint); font-size: clamp(1rem, 2.25vw, 1.25rem); }
 .opening-answer p + p { margin-top: 6px; }
 .opening-controls { margin-top: 15px; }
+.opening-controls [data-opening="next"] { margin-inline-start: auto; }
+.opening-controls [data-opening="reveal"][hidden] + button { background: var(--green); color: var(--paper); }
 .opening-controls button:disabled { opacity: .48; cursor: default; }

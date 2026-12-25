@@ -1,7 +1,7 @@
 import { boardURL, planLabel } from './track.js?v=tracks-1';
 import { icon } from './3d/icons.js?v=realm-4';
 import { startTour } from './3d/tour.js?v=tracks-1';
-import { chapterPages, renderChapter, bindChapter } from './chapter-zero.js?v=tracks-1';
+import { chapterPages, renderChapter, bindChapter } from './chapter-zero.js?v=welcome-1';
 
 const crest = `<svg viewBox="0 0 48 54" width="43" height="48" fill="currentColor" aria-hidden="true">
   <path d="M24 1 45 9v16Q45 42 24 53 3 42 3 25V9Zm0 2L5 10v15q0 15 19 26 19-11 19-26V10Z" fill-rule="evenodd"/>

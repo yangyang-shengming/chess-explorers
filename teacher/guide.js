@@ -1,4 +1,4 @@
-import { scenesFor } from './guide-scenes.js?v=tracks-1';
+import { scenesFor } from './guide-scenes.js?v=welcome-1';
 
 const sceneDuration = 4600;
 

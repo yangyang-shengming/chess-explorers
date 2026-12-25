@@ -1,4 +1,4 @@
-import { programFor } from './program.js?v=tracks-1';
+import { programFor } from './program.js?v=welcome-1';
 import { planLabel, planURL } from './track.js?v=tracks-1';
 import { demoMotion } from './demo-motion.js?v=interactive-opening-1';
 import { icon } from './3d/icons.js?v=realm-4';

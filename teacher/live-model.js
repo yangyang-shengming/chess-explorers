@@ -1,7 +1,8 @@
-import { programFor } from './program.js?v=tracks-1';
-import { gradeBands } from './timing.js?v=interactive-opening-1';
+import { openingTitle } from './welcome-slide.js?v=welcome-1';
+import { programFor } from './program.js?v=welcome-1';
+import { gradeBands } from './timing.js?v=welcome-1';
 import { buildTimeline, classSizes, defaultOptions } from './planner.js?v=2';
-import { liveCue } from './live-content.js?v=live-1';
+import { liveCue } from './live-content.js?v=welcome-1';
 
 const find = (list, id, fallback) => list.some(item => item.id === id) ? id : fallback;
 
@@ -32,15 +33,15 @@ export function livePlan(hash, defaults = defaultOptions, equipment = 'screen', 
 }
 
 export function activityPages(row,track='screen') {
+  if (row.title === openingTitle) return ['welcome', 'intro1', 'intro2', 'intro3', 'intro4', 'handout'];
   if (track==='board') return row.cue.ids.length ? row.cue.ids : [activityPages(row)[0]];
-  if (row.title === '雙語破冰與猜棋局') return ['intro1', 'intro2', 'intro3', 'intro4'];
   if (row.title === '皇后比較古今走法') return ['story19', ...row.cue.ids];
   if (row.title === '故事與中央馬示範') return ['story35', ...row.cue.ids];
   return row.cue.ids.length ? row.cue.ids : ['task'];
 }
 
-// One printed cue groups verbal prompts. Only separate diagrams require a
-// page change on the physical track.
+// The opening keeps the same pages across equipment changes. Other paper
+// activities group verbal prompts and advance one diagram at a time.
 export function destination(state, delta) {
   const { rows, index, track, page } = state;
   const pages = row => activityPages(row,track);

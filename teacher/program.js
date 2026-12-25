@@ -1,8 +1,8 @@
 import { course } from './course-data.js';
-import { plans } from './plans.js?v=interactive-opening-1';
+import { plans } from './plans.js?v=welcome-1';
 import { activityGuides } from './activity-guide.js?v=interactive-opening-1';
-import { lessonTiming } from './timing.js?v=interactive-opening-1';
-import { liveCue } from './live-content.js?v=live-1';
+import { lessonTiming } from './timing.js?v=welcome-1';
+import { liveCue } from './live-content.js?v=welcome-1';
 
 // Lesson numbers are local to the selected course. Exercise IDs, demonstration
 // boards and stories still refer to the original eight teaching packs.

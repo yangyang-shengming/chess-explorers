@@ -1,14 +1,15 @@
 import { course } from './course-data.js';
 import { Chess, DEFAULT_POSITION } from '../vendor/chess.js';
 import { flatArt } from './3d/flat-pieces.js?v=realm-4';
-import { programFor } from './program.js?v=tracks-1';
-import { gradeBands } from './timing.js?v=interactive-opening-1';
+import { programFor } from './program.js?v=welcome-1';
+import { gradeBands } from './timing.js?v=welcome-1';
 import { classSizes } from './planner.js?v=2';
+import { openingSchedule, rules } from './welcome-slide.js?v=welcome-1';
 
 const exercises = new Map(course.exercises.map(item => [item.id, item]));
 const names = { k: '王', q: '后', r: '車', b: '主教', n: '馬', p: '兵' };
 const supplies = {
-  1: '方向卡、兩枚標記片和紙筆',
+  1: '方向卡、兩枚標記片、空白棋盤紙和鉛筆',
   2: '黑白兵各三枚、標記片和作答小紙條',
   3: '三張方法卡，分別寫「移王、擋線、吃子」',
   4: '兩王、一后、一枚黑兵和圈格用紙筆',
@@ -105,6 +106,11 @@ export function printPack({ count, lesson, rows, options }) {
       <p><b>備品</b>　每組一副棋具，另備${materials}。</p>
       <p><b>分組</b>　${text(group.setup)}</p>
       <p><b>帶法</b>　${text(lessonTiming[number].grade[band.id])}</p>
+      ${number === 1 ? `<div class="lp-opening">
+        <p><b>開場</b>　${openingSchedule(rows[0].minutes)}</p>
+        <p><b>老師的自我介紹</b>　我是＿＿＿＿老師。　<b>班規</b>　${rules.map((rule, i) => `0${i + 1} ${rule}`).join('　')}</p>
+        <p><b>發放</b>　課前分裝，猜完再發棋具。先拿棋盤和一枚白車，其他棋子聽口令再拿。要寫答案時才發紙筆。</p>
+      </div>` : ''}
       <table>
         <thead><tr><th>分鐘／圖號</th><th>黑板提問與實作口令</th><th>何時換下一段</th></tr></thead>
         <tbody>${rows.map(({ from, end, cue, advance }) =>

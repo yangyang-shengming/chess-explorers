@@ -1,3 +1,5 @@
+import { welcomeSlide, handoutSlide, openingSchedule, rules } from './welcome-slide.js?v=welcome-1';
+
 export const prompts = [
   {
     title: '玩過哪些棋？',
@@ -23,9 +25,9 @@ export const prompts = [
   {
     title: '哪一局的王還有解？',
     question: 'Can the king get out of check?',
-    direction: '兩局都輪到黑方。先投票 A 或 B，再請一組到桌上實擺，試著幫黑王走一步。',
-    answer: '<p><strong>B 局還有解。</strong> 黑王可以吃掉 g7 的白后。A 局的白王護住了白后，黑王也找不到安全格，所以已經將死。</p><p>王正被攻擊，而且所有合法走法都無法解圍，就是 <strong lang="en">checkmate</strong>（將死）。對局在這裡結束，王留在棋盤上。</p><p>換你們試。每桌拿一枚車，先指給同桌看你想走哪一條直線。</p>',
-    teacher: '先讓孩子看同樣三枚棋怎麼因為白王位置不同而改變結果。一般遇到將軍時，可以看看能不能移王、擋住攻擊或吃掉攻擊棋，前提是王走完仍安全。收束時把王留在盤上，再請每桌拿出車，試著走一條直線。',
+    direction: '兩局都輪到黑方。先投票 A 或 B，再指給老師看，你想讓黑王走到哪一格？',
+    answer: '<p><strong>B 局還有解。</strong> 黑王可以吃掉 g7 的白后。A 局的白王護住了白后，黑王也找不到安全格，所以已經將死。</p><p>王正被攻擊，而且所有合法走法都無法解圍，就是 <strong lang="en">checkmate</strong>（將死）。對局在這裡結束，王留在棋盤上。</p>',
+    teacher: '老師示範移動白王，請孩子找出為什麼只有 B 局的黑王能吃白后。遇到將軍時，可以試著移王、擋住攻擊或吃掉攻擊棋，前提是王走完仍安全。最後拿起白車問「猜猜這台車能走到哪裡？」',
   },
 ];
 
@@ -40,13 +42,17 @@ function boards(diagram) {
   ).join('') + '</div>';
 }
 
-export function renderOpening(diagram) {
+export function renderOpening(diagram, openingMinutes = 10) {
   return [
     '<section class="panel page-section lesson-opening" id="bilingual-opening" tabindex="-1" aria-labelledby="bilingual-title">',
-    '<h2 id="bilingual-title">引起動機｜雙語破冰</h2>',
-    '<p>舉手聊棋、一起說 chess，再用實體棋盤猜哪個王還能脫困。</p>',
-    '<button type="button" class="button" data-opening="open">開啟破冰投影</button>',
+    '<h2 id="bilingual-title">第一堂開場｜自我介紹、班規與雙語破冰</h2>',
+    '<p data-opening-schedule>' + openingSchedule(openingMinutes) + '</p>',
+    '<p>課前按組備好棋具，先留在老師手邊。猜完棋局再發，每組先拿出棋盤和一枚白車，其他棋子等老師點名再拿。</p>',
+    '<p>到「換新盤自己走一步」需要記錄時，再發空白棋盤紙和筆。清點收棋後再發回家講義。</p>',
+    '<button type="button" class="button" data-opening="open">開啟第一堂投影</button>',
     '<details class="timing-notes"><summary>無投影口語版與擺棋</summary>',
+    '<p class="opening-setup"><strong>老師的自我介紹</strong>　告訴孩子怎麼稱呼你，在黑板寫下三條班規。請玩過棋的孩子舉手，練習第一條。</p>',
+    '<ol class="opening-rules">' + rules.map((rule, i) => '<li>0' + (i + 1) + '　' + rule + '</li>').join('') + '</ol>',
     '<ol class="opening-script">' + prompts.map(({ title, teacher }) => '<li><strong>' + title + '</strong><p>' + teacher + '</p></li>').join('') + '</ol>',
     '<p class="opening-setup">用黑王 h8、白后 g7。第一局白王 f6，第二局改放 e6，兩局都輪到黑方。</p>',
     '<p class="sources"><a href="https://www.wxf-xiangqi.org/images/xiangqi-intro/xiangqi-introduction-for-wxf.pdf#page=1" target="_blank" rel="noopener">世界象棋聯盟</a> <a href="https://intergofed.org/about-go/" target="_blank" rel="noopener">國際圍棋聯盟</a> <a href="https://handbook.fide.com/chapter/E012023" target="_blank" rel="noopener">FIDE 棋規</a> <a href="https://www.britishmuseum.org/sites/default/files/2023-12/The_British_Museum_Puzzle_Book_Worksheet.pdf" target="_blank" rel="noopener">大英博物館古棋圖</a></p>',
@@ -55,9 +61,9 @@ export function renderOpening(diagram) {
     '<div class="opening-top"><p class="meta" data-opening-progress></p><form method="dialog"><button class="button button-outline" type="submit">結束投影</button></form></div>',
     '<div data-opening-prompt></div>',
     '<div class="button-row opening-controls">',
-    '<button class="button button-outline" type="button" data-opening="previous">上一題</button>',
-    '<button class="button" type="button" data-opening="reveal" aria-controls="opening-answer" aria-expanded="false">聽完再揭曉</button>',
-    '<button class="button button-outline" type="button" data-opening="next">下一題</button>',
+    '<button class="button button-outline" type="button" data-opening="previous">上一頁</button>',
+    '<button class="button" type="button" data-opening="reveal" aria-expanded="false" hidden>聽完再揭曉</button>',
+    '<button class="button button-outline" type="button" data-opening="next">下一頁</button>',
     '</div>',
     '</dialog></section>',
   ].join('');
@@ -71,26 +77,45 @@ export function activateOpening(section, diagram) {
     previous: dialog.querySelector('[data-opening="previous"]'),
     next: dialog.querySelector('[data-opening="next"]'),
   };
+  const last = prompts.length + 1;
   let index = 0;
+  let nickname = '';
 
   function showPrompt() {
-    const { title, question, direction, answer } = prompts[index];
-    dialog.querySelector('[data-opening-progress]').textContent = (index + 1) + ' / ' + prompts.length;
-    body.innerHTML = '<h3 id="opening-prompt-title" tabindex="-1">' + title + '</h3>' +
-      '<p class="opening-question" lang="en">' + question + '</p><p>' + direction + '</p>' +
-      (index === prompts.length - 1 ? boards(diagram) : '') +
-      '<div class="opening-answer" id="opening-answer" role="status" hidden>' + answer + '</div>';
+    const prompt = prompts[index - 1];
+    dialog.querySelector('[data-opening-progress]').textContent = (index + 1) + ' / ' + (last + 1);
+    if (prompt) {
+      const { title, question, direction, answer } = prompt;
+      body.innerHTML = '<h3 id="opening-prompt-title" tabindex="-1">' + title + '</h3>' +
+        '<p class="opening-question" lang="en">' + question + '</p><p>' + direction + '</p>' +
+        (index === prompts.length ? boards(diagram) : '') +
+        '<div class="opening-answer" id="opening-answer" role="status" hidden>' + answer + '</div>';
+    } else {
+      body.innerHTML = index === 0 ? welcomeSlide() : handoutSlide();
+      if (index === 0) body.querySelector('[data-intro-name]').value = nickname;
+    }
+    reveal.hidden = !prompt;
+    if (prompt) reveal.setAttribute('aria-controls', 'opening-answer');
+    else reveal.removeAttribute('aria-controls');
     reveal.setAttribute('aria-expanded', 'false');
     reveal.textContent = '聽完再揭曉';
     navigation.previous.disabled = index === 0;
-    navigation.next.textContent = index === prompts.length - 1 ? '開始摸棋' : '下一題';
-    body.querySelector('h3').focus();
+    navigation.next.textContent = index === 0 ? '開始聊棋' : index === last ? '結束開場' : index === prompts.length ? '發棋具' : '下一題';
+    dialog.scrollTop = 0;
+    body.querySelector('#opening-prompt-title').focus({ preventScroll: true });
   }
+
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    nickname = '';
+    body.replaceChildren();
+  });
 
   section.addEventListener('click', (event) => {
     const action = event.target.closest('[data-opening]')?.dataset.opening;
     if (action === 'open') {
       index = 0;
+      nickname = '';
       dialog.showModal();
       showPrompt();
     } else if (action === 'reveal') {
@@ -102,7 +127,8 @@ export function activateOpening(section, diagram) {
       index -= 1;
       showPrompt();
     } else if (action === 'next') {
-      if (index === prompts.length - 1) {
+      if (index === 0) nickname = body.querySelector('[data-intro-name]').value;
+      if (index === last) {
         dialog.close();
         document.querySelector('#flow').focus();
         return;
