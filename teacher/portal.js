@@ -1,6 +1,7 @@
+import { boardURL, planLabel } from './track.js?v=tracks-1';
 import { icon } from './3d/icons.js?v=realm-4';
-import { startTour } from './3d/tour.js?v=welcome-1';
-import { chapterPages, renderChapter, bindChapter } from './chapter-zero.js?v=welcome-1';
+import { startTour } from './3d/tour.js?v=tracks-1';
+import { chapterPages, renderChapter, bindChapter } from './chapter-zero.js?v=tracks-1';
 
 const crest = `<svg viewBox="0 0 48 54" width="43" height="48" fill="currentColor" aria-hidden="true">
   <path d="M24 1 45 9v16Q45 42 24 53 3 42 3 25V9Zm0 2L5 10v15q0 15 19 26 19-11 19-26V10Z" fill-rule="evenodd"/>
@@ -59,18 +60,20 @@ const pickerTour = [
 ];
 
 let stopTour;
-function guidePortal(app, picker) {
+function guidePortal(app, picker,plan) {
   stopTour?.();
   const steps = picker ? pickerTour : homeTour;
-  const onward = picker ? './3d/?view=flat&tour=1#start' : '#boards/tour';
+  const onward = picker ? boardURL('./3d/?view=flat&tour=1#start',plan) : '#boards/tour';
   const target = href => '.gate a[href="' + href + '"]';
-  const original = picker ? boardRoutes.flat : '#boards';
+  const last = picker ? boardRoutes.flat : '#boards';
+  const routeFor = href => href.startsWith('./3d/') ? boardURL(href,plan) : href;
+  const original = routeFor(last);
   const card = app.querySelector(target(original));
   // Only the final card continues the tour. Restore its ordinary route on exit or Back.
   card.setAttribute('href', onward);
   stopTour = startTour(steps.map(([group, href, title, text]) => ({
-    target: href === '#home' ? '.gate-head nav a[href="#home"]' : target(href === original ? onward : href),
-    info: href !== original, group, title, text,
+    target: href === '#home' ? '.gate-head nav a[href="#home"]' : target(href === last ? onward : routeFor(href)),
+    info: href !== last, group, title, text,
   })), {
     onExit() {
       card.setAttribute('href', original);
@@ -81,7 +84,7 @@ function guidePortal(app, picker) {
   window.addEventListener('pagehide', stopTour, {once:true});
 }
 
-export function showPortal(app, key, focus, destination, diagram) {
+export function showPortal(app, key, focus, destination, diagram, plan) {
   stopTour?.();
   stopTour = undefined;
   const chapter = chapterPages.includes(key);
@@ -93,8 +96,8 @@ export function showPortal(app, key, focus, destination, diagram) {
   const title = picker ? '選擇示範棋盤' : '今天想做什麼？';
   const brand = `<a href="${picker ? '#home' : '#welcome'}" class="gate-brand">${crest}<span>棋盤探險隊<small>CHESS EXPLORERS</small></span></a>`;
   if (chapter) {
-    app.innerHTML = renderChapter(key, brand, diagram);
-    if (app.querySelector) stopTour = bindChapter(app);
+    app.innerHTML = renderChapter(key, brand, diagram,plan);
+    if (app.querySelector) stopTour = bindChapter(app,plan);
     if (focus) {
       window.scrollTo(0,0);
       app.querySelector('h1').focus({preventScroll:true});
@@ -109,7 +112,9 @@ export function showPortal(app, key, focus, destination, diagram) {
       <a href="${picker ? '#boards/tour' : '#tour'}" class="ch-tour-link">${icon('compass')}新手導覽</a>
     </nav></header>
     <section class="gate-body">
-      <div class="gate-kicker">${picker ? '棋盤王國' : '<a class="chapter-return" href="#chapter-0">第零章・學習地圖導覽 ' + icon('right') + '</a>'}</div>
+      <div class="gate-kicker">${picker ? '棋盤王國' : '<a class="chapter-return" href="#chapter-0">第零章・學習地圖導覽 ' + icon('right') + '</a>'}
+        ${plan && !picker ? `<a class="gate-plan" href="#welcome">${planLabel(plan)} · 改選</a>` : ''}
+      </div>
       <h1 tabindex="-1">${title}</h1>
       ${picker ?
         links(boards,'boards') + quick([
@@ -123,16 +128,21 @@ export function showPortal(app, key, focus, destination, diagram) {
     window.scrollTo(0,0);
     app.querySelector('h1').focus({preventScroll:true});
   }
+  if (plan && picker) {
+    for (const link of app.querySelectorAll('a[href^="./3d/"]')) {
+      link.setAttribute('href',boardURL(link.getAttribute('href'),plan));
+    }
+  }
   const guide = app.querySelector?.('.ch-tour-link');
   if (guide) {
     guide.onclick = event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      guidePortal(app, picker);
+      guidePortal(app, picker,plan);
     };
     if (key === 'tour' || picker && destination === 'tour') {
       history.replaceState(history.state, '', picker ? '#boards' : '#home');
-      guidePortal(app, picker);
+      guidePortal(app, picker,plan);
     }
   }
   return true;

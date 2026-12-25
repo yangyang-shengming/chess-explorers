@@ -1,9 +1,10 @@
 import { icon } from './3d/icons.js?v=realm-4';
 import { guessIndex } from './story-quiz.js?v=spell-1';
-import { activityPages, countdown, destination, liveLink, livePlan } from './live-model.js?v=live-1';
-import { lobby, panel, shell, stage, navigation } from './live-view.js?v=live-1';
+import { planId } from './track.js?v=tracks-1';
+import { activityPages, countdown, destination, liveLink, livePlan } from './live-model.js?v=tracks-1';
+import { lobby, panel, shell, stage, navigation } from './live-view.js?v=tracks-1';
 import { mountLiveBoard } from './live-board.js?v=live-1';
-import { printPack } from './live-print.js?v=live-1';
+import { printPack } from './live-print.js?v=tracks-1';
 
 const recent = 'chess-explorers:live-resume:v1';
 const room = 'chess-explorers:live-room:v1';
@@ -17,10 +18,21 @@ function save(key,value) {
   } catch { /* Printing and navigation work without storage. */ }
 }
 
-export function startLive(app, timing, saveTiming, diagram) {
-  const saved = livePlan(read(recent) ?? '', timing);
-  const initial = location.hash === '#live' && saved.active ? '#live/'+saved.lesson.number : location.hash;
-  let state = livePlan(initial,timing,read(room));
+const resumeKey = (count, duration) => `${recent}:${planId({count,duration})}`;
+
+// A bookmark from before the four schedules belonged to the eight-lesson
+// course. Keep it available only for its original duration.
+function resumePlan(count, options) {
+  const hash = read(resumeKey(count, options.duration)) ?? (count === 8 ? read(recent) : null);
+  if (!hash) return null;
+  const saved = livePlan(hash, options, 'screen', count);
+  return saved.active && saved.options.duration === options.duration ? saved : null;
+}
+
+export function startLive(app, timing, saveTiming, diagram, count = 8) {
+  let saved = resumePlan(count, timing);
+  const initial = location.hash === '#live' && saved ? '#live/'+saved.lesson.number : location.hash;
+  let state = livePlan(initial,timing,read(room),count);
   const events = new AbortController();
   const session = {};
   const $ = selector => app.querySelector(selector);
@@ -43,7 +55,7 @@ export function startLive(app, timing, saveTiming, diagram) {
   function remember() {
     const url = liveLink(state);
     history.replaceState(null,'',url);
-    save(recent,url);
+    save(resumeKey(count,state.options.duration),url);
   }
 
   function refreshClock() {
@@ -110,7 +122,7 @@ export function startLive(app, timing, saveTiming, diagram) {
   }
 
   function setup(selector) {
-    root.innerHTML=lobby(state,saved.active?saved:null);
+    root.innerHTML=lobby(state,saved);
     if (selector) $(selector)?.focus({preventScroll:true});
     else focusPrompt();
   }
@@ -184,7 +196,9 @@ export function startLive(app, timing, saveTiming, diagram) {
     full:fullScreen,
     close:()=>$('.lc-modal').close(),
     finish:()=>{
-      save(recent,null);
+      save(resumeKey(count,state.options.duration),null);
+      const legacy = count === 8 && read(recent);
+      if (legacy && livePlan(legacy).options.duration === state.options.duration) save(recent,null);
       location.hash='live/'+state.lesson.number;
     },
   };
@@ -193,9 +207,12 @@ export function startLive(app, timing, saveTiming, diagram) {
     const key=event.target.dataset.classSetting;
     if (!key) return;
     const options={...state.options,[key]:key==='duration'?Number(event.target.value):event.target.value};
-    state=livePlan('#live/'+state.lesson.number,options,state.track);
+    state=livePlan('#live/'+state.lesson.number,options,state.track,count);
     saveTiming(options);
-    $('.lc-start').href=liveLink(state);
+    if (key==='duration') {
+      saved=resumePlan(count,options);
+      setup('[data-class-setting="duration"]');
+    } else $('.lc-start').href=liveLink(state);
     renderPaper();
   });
 
@@ -204,7 +221,7 @@ export function startLive(app, timing, saveTiming, diagram) {
     if (!ctrl || ctrl.disabled) return;
     const {run,step,page,guess,track,classNo}=ctrl.dataset;
     if (classNo) {
-      state=livePlan('#live/'+classNo,state.options,state.track);
+      state=livePlan('#live/'+classNo,state.options,state.track,count);
       history.replaceState(null,'','#live/'+classNo);
       setup(`[data-class-no="${classNo}"]`);
       renderPaper();

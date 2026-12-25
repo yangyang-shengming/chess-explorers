@@ -39,7 +39,7 @@ export function startTour(steps, {onExit, onNavigate, mentor=false}={}) {
   const menu = find('select'), next = find('.coach-next'), stop = find('.coach-stop');
   if (mentor) {
     layer.classList.add('coach-mentor');
-    find('.coach-top').insertAdjacentHTML('afterbegin','<span class="guide-portrait" aria-hidden="true"></span><span class="coach-chapter">楊洋老師<small>第零章・試備課</small></span>');
+    find('.coach-top').insertAdjacentHTML('afterbegin','<span class="guide-portrait" aria-hidden="true"></span><span class="coach-chapter">羊羊老師<small>第零章・試備課</small></span>');
     menu.hidden = true;
     note.insertAdjacentHTML('beforeend','<a href="#tour" hidden>繼續認識其他工具 →</a>');
   }

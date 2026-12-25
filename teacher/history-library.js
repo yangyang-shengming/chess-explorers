@@ -1,3 +1,4 @@
+import { storyLessons } from './track.js?v=tracks-1';
 import { chessStories } from '../chess-stories.js?v=history-1';
 import { icon } from './3d/icons.js?v=realm-7';
 import { storyTitles } from './story-titles.js?v=library-1';
@@ -41,9 +42,9 @@ function button(action, label, symbol = '', style = '', extra = '') {
   return `<button type="button" class="lib-button ${style}" data-history-action="${action}" ${extra}>${symbol}${label}</button>`;
 }
 
-export function renderHistoryLibrary({ storyId, lesson } = {}) {
+export function renderHistoryLibrary({ storyId, lesson, program } = {}) {
   const id = chessStories.find(s => s.id === Number(storyId))?.id;
-  const lessonOptions = Array.from({ length: 8 }, (_, i) =>
+  const lessonOptions = Array.from({ length: program?.count ?? 8 }, (_, i) =>
     `<option value="${i+1}"${i+1 === lesson ? ' selected' : ''}>第 ${i+1} 堂</option>`);
   return `<section class="history-library" data-history-library data-story-id="${id ?? ''}">
     <div class="stardust" aria-hidden="true">${Array.from({length: 16}, (_, n) => `<i style="left:${9+n*37%83}%;top:${11+n*13%68}%;animation-delay:-${n*.7}s"></i>`).join('')}</div>
@@ -132,18 +133,18 @@ export function result(story, guess) {
     <p>${escapeText(explanation)}</p>`;
 }
 
-function teacherNotes(story) {
-  const lessons = story.lessons.map(n => `<a href="#lesson-${n}">第 ${n} 堂</a>`).join('、');
+function teacherNotes(story,program) {
+  const lessons = storyLessons(story,program).map(n => `<a href="#lesson-${n}">第 ${n} 堂</a>`).join('、');
   return `<h3>${escapeText(story.question)}</h3>
     <p>邀請全班比出一、二或三根手指。點選 A、B、C 或按數字鍵 1、2、3 揭曉故事，按 ←、→ 翻頁。</p>
-    <p>${lessons}</p><p>${escapeText(story.activity)}</p>
+    <p>${lessons || '延伸故事'}</p><p>${escapeText(story.activity)}</p>
     <p class="art-note">書頁插畫用來引導猜題。介紹史實或示範走法時，請搭配原始資料或棋盤圖解。</p>
     ${story.media.length ? `<h3>投影素材</h3>${externalLinks(story.media, true)}` : ''}
     <h3>資料來源</h3>${externalLinks(story.sources)}
     <a class="history-direct-link" href="#stories/${story.id}">這題的連結</a>`;
 }
 
-export function startHistoryLibrary(root, { renderVisual, activateVisual } = {}) {
+export function startHistoryLibrary(root, { renderVisual, activateVisual, program } = {}) {
   const get = selector => root.querySelector(selector);
   const action = name => get(`[data-history-action="${name}"]`);
   const shelf = get('[data-shelf]');
@@ -261,7 +262,8 @@ export function startHistoryLibrary(root, { renderVisual, activateVisual } = {})
   }
 
   function updateCatalog() {
-    matches = findStories({topic:topic.value,lesson:lesson.value,query:query.value});
+    matches = findStories({topic:topic.value,query:query.value});
+    if (lesson.value) matches = matches.filter(story=>storyLessons(story,program).includes(Number(lesson.value)));
     index.innerHTML = matches.map(s => `<li><button type="button" data-history-story="${s.id}"
       ${s===current ? 'aria-current="true"' : ''}><span>${String(s.id).padStart(2,'0')}</span>
       <span><strong>${escapeText(storyTitles[s.id])}</strong>${escapeText(quizFor(s).prompt)}</span></button></li>`).join('');
@@ -357,7 +359,7 @@ export function startHistoryLibrary(root, { renderVisual, activateVisual } = {})
       case 'pick': selectMatch(drawStory(matches, current)); break;
       case 'surprise': clearFilters(); read(drawStory(chessStories), chessStories); break;
       case 'notes':
-        get('.notes-content').innerHTML = teacherNotes(current);
+        get('.notes-content').innerHTML = teacherNotes(current,program);
         notes.showModal();
         break;
       case 'project': project(); break;

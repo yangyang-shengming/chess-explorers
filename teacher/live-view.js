@@ -1,17 +1,18 @@
 import { course } from './course-data.js';
-import { plans } from './plans.js?v=interactive-opening-1';
-import { activityGuides } from './activity-guide.js?v=interactive-opening-1';
-import { lessonTiming, gradeBands } from './timing.js?v=interactive-opening-1';
+import { programFor } from './program.js?v=tracks-1';
+import { planId, planLabel } from './track.js?v=tracks-1';
+import { gradeBands } from './timing.js?v=interactive-opening-1';
 import { classSizes } from './planner.js?v=2';
 import { icon } from './3d/icons.js?v=realm-4';
 import { prompts, comparePositions } from './opening.js?v=live-1';
 import { quizFor, letters } from './story-quiz.js?v=spell-1';
 import { chessStories } from '../chess-stories.js?v=history-1';
-import { activityPages, liveLink, destination } from './live-model.js?v=live-1';
+import { activityPages, liveLink, destination } from './live-model.js?v=tracks-1';
 import { staticBoard } from './live-board.js?v=live-1';
-import { setupText } from './live-print.js?v=live-1';
+import { setupText } from './live-print.js?v=tracks-1';
 
 const panels = [null, 1, 8, 2, 5, 6, 12, 4, 10];
+const lessonArt = (count, n) => panels[programFor(count).sources[n][0]];
 const num = value => String(value).padStart(2,'0');
 const piece = slot => `<span aria-hidden="true" class="lc-art" style="--col:${slot%4};--row:${Math.floor(slot/4)}"></span>`;
 const button = (key, label, glyph='', cls='') => `<button type="button" class="lc-btn ${cls}" data-run="${key}">${glyph ? icon(glyph) : ''}${label}</button>`;
@@ -39,7 +40,8 @@ function switcher(track) {
 const printButton = () => button('print', '列印帶課單<span>含教師解答</span>', 'print','lc-print');
 
 export function lobby(state, saved) {
-  const {lesson, track, options} = state;
+  const {count, lesson, track, options} = state;
+  const {lessons, plans} = programFor(count);
   const resume = saved ? `<a class="lc-resume" href="${liveLink(saved)}">${icon('restart')}繼續第 ${saved.lesson.number} 堂 · 第 ${saved.index+1} 段 ${icon('right')}</a>` : '';
   return `<div class="lc-setup">
     <header class="lc-head">
@@ -50,10 +52,10 @@ export function lobby(state, saved) {
       <section>
         <div class="lc-kicker">棋盤探險隊</div>
         <h1 tabindex="-1">一鍵上課</h1>
-        <p>今天要帶哪一堂？</p>
-        <div class="lc-lessons" role="group" aria-label="選擇堂次">${course.lessons.map(l =>
+        <p class="lc-program"><span>${planLabel({count, duration:options.duration})}</span><a href="#welcome" class="lc-back">更換班型${icon('right')}</a></p>
+        <div class="lc-lessons" role="group" aria-label="選擇堂次">${lessons.map(l =>
           `<button data-class-no="${l.number}" aria-pressed="${l.number===lesson.number}">
-            ${piece(panels[l.number])}<span><small>第 ${num(l.number)} 堂</small><strong>${l.title}</strong></span>
+            ${piece(lessonArt(count,l.number))}<span><small>第 ${num(l.number)} 堂</small><strong>${l.title}</strong></span>
           </button>`).join('')}
         </div>
       </section>
@@ -113,7 +115,7 @@ function blackboard(state, row, puzzle) {
   const { cue, advance } = row;
   return `<div class="lc-script">
     <div class="lc-kicker">黑板提問</div><h1 tabindex="-1">${heading(cue.prompt)}</h1>
-    ${state.lesson.number===8 ? '' : `<p>${cue.task}</p>`}
+    ${state.lesson.number===state.count ? '' : `<p>${cue.task}</p>`}
     <section><h2>帶活動</h2><p>${cue.physical}</p></section>
     <section><h2>換段時機</h2><p>${advance}</p></section>
     ${button('notes','教師提示與答案','hint')}
@@ -125,7 +127,7 @@ function blackboard(state, row, puzzle) {
       ${pageStrip(state,row)}` :
       `<div class="lc-slate">
         ${icon('book')}<h2>${row.title.startsWith('休息') ? '休息提醒' : '帶課提示'}</h2><p>${cue.note}</p>
-        <hr><h2>這一班怎麼帶</h2><p>${lessonTiming[state.lesson.number].grade[state.options.audience]}</p>
+        <hr><h2>這一班怎麼帶</h2><p>${programFor(state.count).lessonTiming[state.lesson.number].grade[state.options.audience]}</p>
       </div>`}
   </div>`;
 }
@@ -143,7 +145,7 @@ export function stage(state, diagram) {
   const info = isIntro ? opener(page,revealed,diagram) : isStory ? story(page,revealed,guess) : {
     question:row.cue.prompt, task:`<p>${row.cue.task}</p>`,
     picture:puzzle ? '<div class="lc-board" data-live-board></div>' :
-      painting(row.title.startsWith('休息') ? 7 : index===rows.length-1 ? 10 : panels[lesson.number]),
+      painting(row.title.startsWith('休息') ? 7 : index===rows.length-1 ? 10 : lessonArt(state.count,lesson.number)),
     answer:revealed ? puzzle ? `<b>${solution(puzzle)}</b><p>${puzzle.explain || ''}</p>` : row.cue.note : '',
   };
   const title = isStory ? '故事投票' : isIntro ? '雙語破冰' : puzzle ? `${page}　${puzzle.title}` : row.title;
@@ -199,6 +201,8 @@ export function shell(state, full, allowFull) {
 
 export function panel(state, key) {
   const { lesson, options, rows, index, page } = state;
+  const plan = {count:state.count,duration:options.duration};
+  const {plans, activityGuides, lessonTiming} = programFor(state.count);
   const { number } = lesson;
   const row = rows[index];
   const group = classSizes.find(c=>c.id===options.size);
@@ -209,9 +213,9 @@ export function panel(state, key) {
   let body;
   if (media) {
     const src = key==='heat' ? 'view=flat&coverage=heat' : 'fx=1';
-    body = `<iframe title="${title}" src="./3d/?${src}&live=1#${page}"></iframe>`;
+    body = `<iframe title="${title}" src="./3d/?plan=${planId(plan)}&${src}&live=1#${page}"></iframe>`;
   } else if (key==='outline') {
-    body = `<p>${options.duration} 分鐘 · ${gradeBands.find(g=>g.id===options.audience).label} · ${group.label}</p>
+    body = `<p>${planLabel(plan)} · ${gradeBands.find(g=>g.id===options.audience).label} · ${group.label}</p>
       <div class="lc-jump">${rows.map((r,i)=>`<button data-step="${i}" ${i===index?'aria-current="step"':''}>
         <b>${num(i+1)}</b>${r.title}<span>${r.from}–${r.end} 分</span>${icon('right')}</button>`).join('')}</div>
       <p>按 ← → 依序換題、換段。點時間開始或暫停倒數，時間到時由老師決定何時換段。</p>
@@ -229,7 +233,7 @@ export function panel(state, key) {
       <p class="lc-notice">共用螢幕時，全班都看得到這裡的內容。</p>`;
   } else {
     body = `<h3>${lessonName(lesson)}</h3><p>${plans[number].goal}</p>
-      <p>請每個人示範一手，說說為什麼這樣走，再和同學一起清點棋子。</p>
+      <p>${number===state.count ? '兩人能自己擺棋、輪流合法走子、遇將救王嗎？請每人分辨一次將死和逼和，再回到剛才的一手，說說理由，換一種走法試試。' : '請每個人示範一手，說說為什麼這樣走，再和同學一起清點棋子。'}</p>
       <div class="lc-actions">${button('close','回到課堂','left')}${button('finish','結束並回選課','flag','lc-gold')}</div>`;
   }
   return `<div class="lc-dialog-head"><h2 id="lc-modal-name">${title}${media ? ' · '+page+' 起始局面' : ''}</h2>

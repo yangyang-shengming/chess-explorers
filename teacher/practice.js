@@ -1,9 +1,9 @@
-import { startTour } from './3d/tour.js?v=welcome-1';
+import { startTour } from './3d/tour.js?v=tracks-1';
 
 // Each page binds its own controls after rendering. Only guided links carry
 // the suffix to the next page. Ordinary lesson URLs never start the tour.
 export function practiceSteps(page) {
-  const step = (target,title,text,extra) => ({target,title,text,group:'楊洋老師',...extra});
+  const step = (target,title,text,extra) => ({target,title,text,group:'羊羊老師',...extra});
   switch (page) {
     case 'home': return [
       step('.gate-destinations a[href="#overview"]','跟我備一堂課',
