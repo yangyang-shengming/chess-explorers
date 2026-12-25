@@ -56,7 +56,7 @@
 .chapter .chapter-action::before {content:"";position:absolute;border-radius:9px;inset:4px;border:1px solid #ac772467}
 .chapter .chapter-action::after {content:"";position:absolute;inset:-1px;border-radius:inherit;animation:chapter-light 2.6s ease-in-out infinite alternate}
 @keyframes chapter-light {from{box-shadow:0 0 14px #ffbc460e}to{box-shadow:0 0 28px #ffbf4369}}
-.chapter .chapter-action:hover {transform:translateY(-3px);filter:brightness(1.1)}
+.chapter .chapter-action:hover {filter:brightness(1.1)}
 .chapter-action svg {width:1.25em;height:1.25em}
 .chapter-action svg:last-child {margin-left:.36em}
 .chapter-intro .chapter-action {margin-top:clamp(26px,5.6vh,66px)}
@@ -72,7 +72,7 @@
 }
 .chapter-step {font-size:clamp(15px,1.13vw,20px);gap:10px}
 .chapter-step span {border-left:1px solid #f5d69287;padding-left:10px}
-.chapter-step small {font-size:.9em;letter-spacing:.09em;color:#fff7e3}
+.chapter-step small {font-size:.9em;letter-spacing:.09em;color:#fff7e3;border-left:1px solid var(--line-gold);padding-left:9px}
 .chapter-step::after {background:linear-gradient(90deg,var(--gold),#f4d399aa)}
 .goal-copy h1 {font-size:clamp(38px,4.3vw,69px);margin:.42em 0}
 .goal-copy {align-self:end}
@@ -159,7 +159,7 @@
   .chapter-cover::before {background-position:60% center}
   .chapter-intro {width:49%}
 }
-@media (min-width:581px) and (max-height:590px) {
+@media (min-width:550px) and (max-height:590px) {
   .chapter .gate-head {min-height:56px}
   .chapter-intro {padding:10px 0;width:47%}
   .chapter-intro h1 {font-size:clamp(29px,9.7vh,52px);margin:.15em 0}
@@ -174,7 +174,7 @@
   .goal-next {margin-top:16px}
   .goal-question {font-size:14px;margin-top:12px}
 }
-@media (max-width:580px),(max-aspect-ratio: 9/10),(max-width:740px) and (min-height:591px) {
+@media (max-width:549px),(max-aspect-ratio: 9/10),(max-width:740px) and (min-height:591px) {
   .chapter .gate-head {min-height:66px;width:91%}
   .chapter-cover::before {
     height:60%;
@@ -213,7 +213,7 @@
   .map-bottom {flex-direction:column;align-items:stretch;font-size:15px;gap:14px}
   .map-bottom .chapter-action {align-self:center}
 }
-@media (max-width:580px) {
+@media (max-width:549px),(max-width:580px) and (min-height:591px) {
   .map-stops small {display:none}
   .chapter-map {padding:12px 0 18px}
   .chapter-map h1 {margin:.23em 0}
@@ -221,7 +221,7 @@
   .map-bottom .chapter-action {padding:.6em 1.3em}
   .chapter-map>p {font-size:14px}
 }
-@media (min-width:581px) and (max-width:740px) and (max-height:590px) {
+@media (min-width:550px) and (max-width:740px) and (max-height:590px) {
   .chapter-intro {width:49%;margin-left:4%}
   .chapter-intro p {font-size:14px}
   .chapter .chapter-action {font-size:14px;gap:.55em}
@@ -235,6 +235,15 @@
   .map-stops strong {font-size:14px}
   .map-stops small {font-size:12px}
 }
+@media (min-width:550px) and (max-width:630px) and (max-height:590px) {
+  .chapter .chapter-action {padding:.7em .85em}
+  .chapter-intro {width:50%;padding:0}
+  .chapter-intro p {font-size:13px;letter-spacing:0}
+  .chapter-intro .chapter-action {margin-top:12px}
+  .cover-greeting::before {display:none}
+  .coach-layer.coach-mentor .coach-note {width:250px}
+  body:has(.coach-mentor) .demo-view {grid-template-columns:38vw minmax(0,1fr)}
+}
 @media (max-width:380px) {
   .chapter .gate-brand {letter-spacing:0;font-size:14px}
   .chapter .gate-head nav a {font-size:12px}
@@ -242,6 +251,17 @@
   .chapter-intro p {font-size:14px}
   .chapter .chapter-action {font-size:15px;gap:.5em;padding:.86em 1.12em}
   .goal-copy h1 {font-size:28px}
+  .goal-question {font-size:14px;gap:8px}
+}
+@media (max-height:450px) {
+  .coach-mentor .coach-note:has(a:not([hidden])) .coach-next {display:inline-flex}
+  .coach-mentor .coach-note a {float:right;margin-top:4px}
+  .coach-mentor .coach-note {display:flow-root}
+}
+@media (max-height:355px) {
+  .coach-mentor .coach-top {margin-bottom:0}
+  .coach-mentor .coach-note:has(a:not([hidden])) #coach-copy strong,.coach-mentor .coach-chapter small {display:none}
+  .coach-mentor .guide-portrait {width:28px}
 }
 @media (prefers-reduced-motion:reduce) {
   .chapter *, .chapter *::after,.chapter-cover::after {animation:none!important;transition:none!important}

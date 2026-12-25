@@ -29,7 +29,7 @@ export function practiceSteps(page) {
       step('.lc-settings .lc-track','選一下你的教室',
         '有投影機或電視就點「大螢幕」。用實體棋盤帶課，可以點「只有黑板」。',
         {choices:'button'}),
-      step('.lc-start','準備好了！','準備投影時按「開始上課」。現在先結束導覽，就能留在這裡調整課長、年級和人數。',
+      step('.lc-start','準備好了！','按「開始上課」投影，或完成導覽，留在這裡調整設定。',
         {optional:true, nextLabel:'完成導覽', more:true}),
     ];
     default: return [];
@@ -52,12 +52,12 @@ export function practice(app, page) {
     step.before = () => {
       if (step.more && app.querySelector('[data-track="board"][aria-pressed="true"]')) {
         step.target = '.lc-settings .lc-print';
-        step.text = '按「列印帶課單」就能帶著紙本上課。也可以先結束導覽，留在這裡調整課長、年級和人數。';
+        step.text = '按「列印帶課單」印出紙本，或完成導覽，留在這裡調整設定。';
       }
       // Keep the diagram visible alongside its own next-step button.
       const index = first+i;
       const anchor = index===4 ? '[data-demo="1"]' : step.target;
-      const nearTop = (index===1 && innerHeight<490) || (index===4 && innerWidth<641) ||
+      const nearTop = (index===1 && innerHeight<490) || (index===7 && innerHeight<410) || (index===4 && innerWidth<641) ||
         (index===5 && innerWidth<641 && innerHeight<635);
       app.querySelector(anchor)?.scrollIntoView({block:nearTop?'start':'center',behavior:'instant'});
       if (nearTop) window.scrollBy(0,-18);
