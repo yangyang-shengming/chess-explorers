@@ -3,16 +3,26 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {showPortal,boardRoutes} from '../teacher/portal.js';
+import {course} from '../teacher/course-data.js';
+import {renderChapter} from '../teacher/chapter-zero.js';
+import {practiceSteps} from '../teacher/practice.js';
+import {livePlan} from '../teacher/live-model.js';
 import {actionFor,enact} from '../teacher/3d/motion.js';
 import {createPieces} from '../teacher/3d/pieces.js';
 import {createRegalia} from '../teacher/3d/regalia.js';
 import {createShatter} from '../teacher/3d/shatter.js';
 
-test('空網址先選任務，再選棋盤，備課頁和故事深連結沿用原路由',()=>{
+test('空網址先見楊洋老師，能開始第零章或直接進入原本的教師入口',()=>{
   const app={};
   globalThis.document={body:{classList:{toggle(){}}},querySelector:()=>({})};
   try {
     assert.equal(showPortal(app,''),true);
+    assert.match(app.innerHTML,/楊洋老師/);
+    assert.match(app.innerHTML,/第零章・學習地圖導覽/);
+    assert.match(app.innerHTML,/href="#chapter-0"/);
+    assert.match(app.innerHTML,/href="#home"/);
+    assert.doesNotMatch(app.innerHTML,/gate-card|lesson-grid|<canvas|href=".\/3d\//);
+    assert.equal(showPortal(app,'home'),true);
     for (const dest of ['#overview','#stories','#boards','#materials','#classroom','../','#guide','#tour']) {
       assert.ok(app.innerHTML.includes('href="'+dest+'"'),dest);
     }
@@ -35,6 +45,42 @@ test('空網址先選任務，再選棋盤，備課頁和故事深連結沿用�
     }
   } finally {
     delete globalThis.document;
+  }
+});
+
+test('第零章以第八堂的一步為例，八站皆對應實際備課包',()=>{
+  globalThis.document={};
+  try {
+    const goal=renderChapter('chapter-0','',m=>m.from+'→'+m.to);
+    assert.match(goal,/e2→e4/);
+    assert.match(goal,/為什麼這樣走/);
+    assert.match(goal,/href="#map"/);
+    const map=renderChapter('map','');
+    assert.equal([...map.matchAll(/data-stop="/g)].length,8);
+    for (const {title,number} of course.lessons) {
+      assert.ok(map.includes(title));
+      assert.ok(map.includes('data-stop="'+number+'"'));
+    }
+    assert.match(map,/href="#home\/practice"/);
+  } finally {
+    delete globalThis.document;
+  }
+});
+
+test('跟做路線使用第一堂真實棋步與兩種教室，選教室不直接開始上課',()=>{
+  const route=['home','overview','lesson-1','live'].flatMap(practiceSteps);
+  assert.equal(route.length,8);
+  assert.match(route[0].target,/#overview/);
+  assert.match(route[1].target,/#lesson-1/);
+  assert.match(route[2].target,/demo-visual/);
+  assert.match(route[3].target,/demo-action="next"/);
+  assert.match(route[5].target,/#live\/1/);
+  assert.equal(route[6].choices,'button');
+  for (const equipment of ['screen','board']) {
+    const plan=livePlan('#live/1/practice',undefined,equipment);
+    assert.equal(plan.active,false);
+    assert.equal(plan.lesson.number,1);
+    assert.equal(plan.track,equipment);
   }
 });
 

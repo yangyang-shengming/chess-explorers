@@ -6,7 +6,7 @@ export function renderGuide() {
   return `
     <section class="resources guide-page">
       <h1>教師站使用導覽</h1>
-      <p>播放導覽，看看怎麼從選課走到上課。</p>
+      <p>第一次來嗎？<a href="#welcome">跟楊洋老師從第零章開始</a>，或播放下方的備課示範。</p>
       <div class="guide-tour" data-guide>
         <div class="guide-tabs" role="group" aria-label="選擇導覽段落">
           ${guideScenes.map(({ label }, index) => `<button type="button" class="guide-tab" data-scene="${index}" aria-pressed="false">${label}</button>`).join('')}
