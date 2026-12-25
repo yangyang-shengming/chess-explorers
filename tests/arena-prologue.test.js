@@ -26,7 +26,7 @@ test('new readers open the prologue once, existing destinations bypass it and it
 });
 
 test('the bell invites a tap, then each character points to the next, even before any wins',()=>{
-  const party={has:()=>false,count:0};
+  const party={has:()=>false,sealed:()=>false,count:0};
   assert.deepEqual(acts.map(a=>a.action),['敲響大鐘','誰在敲門？','翻開第一章']);
   assert.match(legend(0,party),/data-do="guide"/);
   const intro=legend(0,party,true);
@@ -40,12 +40,22 @@ test('the bell invites a tap, then each character points to the next, even befor
     else assert.match(text,/data-do="ending"/);
     assert.equal(text.includes('data-do="tryMove"'),id===1);
   }
-  assert.match(epilogue(party),/黎明再臨/);
-  assert.match(epilogue(party),/夥伴 0 \/ 10/);
+  const locked=epilogue(party);
+  assert.match(locked,/第十聲還沒響/);
+  assert.match(locked,/夥伴 0 \/ 10/);
+  assert.match(locked,/data-challenge="1"/);
+  assert.doesNotMatch(locked,/黎明再臨|將死！/);
+  assert.match(legend(10,party),/終章還鎖著/);
+  const nine={has:id=>id!==4,sealed:()=>false,count:9};
+  assert.match(epilogue(nine),/data-challenge="4"/);
+  const full={has:()=>true,sealed:id=>id===5,count:10};
+  assert.match(epilogue(full),/黎明再臨/);
+  assert.match(legend(10,full),/點「讀終章」/);
+  assert.equal((legend(0,full).match(/鐘聲印記已敲響/g)||[]).length,1);
 });
 
 test('the prologue shows all ten characters with their real missions, even without a victory',()=>{
-  const party={has:id=>id===2};
+  const party={has:id=>id===2,sealed:()=>false,count:1};
   const cover=legend(0,party);
   assert.ok(statSync(new URL('../arena/art/'+dawn.art+'.webp',import.meta.url)).size>0);
   assert.match(cover,/黎明之鐘/);
