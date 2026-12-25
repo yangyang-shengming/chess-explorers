@@ -23,7 +23,7 @@ export function positionNote(rect, width, height, vw, vh, preferBelow=false) {
   return {left,top,side,pointer};
 }
 
-export function startTour(steps, {onExit, onNavigate}={}) {
+export function startTour(steps, {onExit, onNavigate, mentor=false}={}) {
   const origin = document.activeElement;
   const layer = document.createElement('div');
   layer.className = 'coach-layer';
@@ -37,6 +37,13 @@ export function startTour(steps, {onExit, onNavigate}={}) {
   const find = selector => layer.querySelector(selector);
   const halo = find('.coach-halo'), note = find('.coach-note');
   const menu = find('select'), next = find('.coach-next'), stop = find('.coach-stop');
+  if (mentor) {
+    layer.classList.add('coach-mentor');
+    find('.coach-top').insertAdjacentHTML('afterbegin','<span class="guide-portrait" aria-hidden="true"></span><span class="coach-chapter">楊洋老師<small>第零章・試備課</small></span>');
+    menu.hidden = true;
+    note.insertAdjacentHTML('beforeend','<a href="#tour" hidden>繼續認識其他工具 →</a>');
+  }
+  const more = find('a');
   const groups = [...new Set(steps.map(step=>step.group || '新手導覽'))];
   for (const group of groups) menu.add(new Option(group, group));
   menu.disabled = groups.length===1;
@@ -101,14 +108,16 @@ export function startTour(steps, {onExit, onNavigate}={}) {
       if (layer.parentNode!==host) host.append(layer);
       menu.value = step.group || '新手導覽';
       const chapter = steps.filter(other=>other.group===step.group);
-      find('.coach-count').textContent=(chapter.indexOf(step)+1)+' / '+chapter.length;
+      find('.coach-count').textContent=step.progress || (chapter.indexOf(step)+1)+' / '+chapter.length;
       find('strong').textContent=step.title;
       find('p').textContent=step.text;
       next.hidden=!step.info && !step.optional;
-      next.textContent=index===steps.length-1?'完成導覽':'繼續導覽 →';
+      next.textContent=step.nextLabel || (index===steps.length-1?'完成導覽':'繼續導覽 →');
+      if (more) more.hidden=!step.more;
       layer.classList.toggle('coach-read',!!step.info || !!step.below);
       target.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
-      (step.info ? next : target).focus({preventScroll:true});
+      const control = step.choices ? target.querySelector(step.choices) : target;
+      (step.info ? next : control).focus({preventScroll:true});
       align();
       return;
     }
@@ -131,6 +140,7 @@ export function startTour(steps, {onExit, onNavigate}={}) {
   document.addEventListener('click',e=>{
     if (layer.contains(e.target)) return;
     if (pending || !target?.contains(e.target)) return block(e);
+    if (steps[index].choices && !e.target.closest(steps[index].choices)) return block(e);
     if (steps[index].info) block(e);
     else if (onNavigate && target.getAttribute('href')?.startsWith('#')) e.preventDefault();
     advance();
@@ -143,7 +153,9 @@ export function startTour(steps, {onExit, onNavigate}={}) {
   document.addEventListener('keydown',e=>{
     if (e.key==='Escape') {block(e);end();return;}
     if (e.key!=='Tab' || !target) return;
-    const controls = [steps[index].info ? null : target,next,menu,stop].filter(el=>el && !el.hidden && !el.disabled);
+    const choices = steps[index].choices;
+    const targets = choices ? [...target.querySelectorAll(choices)] : [target];
+    const controls = [...(steps[index].info ? [] : targets),next,more,menu,stop].filter(el=>el && !el.hidden && !el.disabled);
     const n=controls.indexOf(document.activeElement);
     block(e);
     controls[(n+(e.shiftKey?-1:1)+controls.length)%controls.length].focus({preventScroll:true});

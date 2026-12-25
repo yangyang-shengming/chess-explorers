@@ -5,12 +5,13 @@ import { buildTimeline, classSizes, defaultOptions } from './planner.js?v=2';
 import { activityGuides, teachingResearch } from './activity-guide.js?v=interactive-opening-1';
 import { stories } from './stories.js?v=2';
 import { demoMotion } from './demo-motion.js?v=interactive-opening-1';
-import { renderGuide, startGuide } from './guide.js?v=pieces-4';
+import { renderGuide, startGuide } from './guide.js?v=welcome-1';
 import { renderHistoryLibrary, startHistoryLibrary } from './history-library.js?v=spell-1';
 import { renderStoryVisual, activateStoryVisual } from '../story-visuals.js?v=pieces-4';
 import { renderOpening, activateOpening } from './opening.js?v=live-1';
 import { pieceArt } from '../piece-art.js?v=pieces-4';
-import { showPortal } from './portal.js?v=live-1';
+import { showPortal } from './portal.js?v=welcome-1';
+import { practice } from './practice.js?v=welcome-1';
 
 const publicSite = new URL('../', import.meta.url).href;
 const prepKey = 'chess-explorers:teacher-prep:v1';
@@ -424,6 +425,7 @@ function classroom() {
 let stopGuide;
 let stopHistory;
 let stopLive;
+let stopPractice;
 let routeVersion = 0;
 
 function saveTiming(options) {
@@ -433,6 +435,8 @@ function saveTiming(options) {
 
 async function route(focus) {
   const version = ++routeVersion;
+  stopPractice?.();
+  stopPractice = undefined;
   pauseDemo();
   stopLive?.();
   stopLive = undefined;
@@ -442,12 +446,18 @@ async function route(focus) {
   stopHistory = undefined;
   const [key, destination] = location.hash.slice(1).split('/');
   document.body.classList.toggle('is-live', key === 'live');
-  if (showPortal(app, key, focus, destination)) return;
+  if (showPortal(app, key, focus, destination, diagram)) {
+    if (key === 'home' && destination === 'practice') stopPractice = practice(app, key);
+    return;
+  }
   if (key === 'live') {
     if (!app.querySelector('.live-room')) app.innerHTML = '<div class="live-room" role="status">正在準備課堂…</div>';
     try {
       const { startLive } = await import('./live.js?v=live-1');
-      if (version === routeVersion) stopLive = startLive(app, timingOptions, saveTiming, diagram);
+      if (version === routeVersion) {
+        stopLive = startLive(app, timingOptions, saveTiming, diagram);
+        if (location.hash === '#live/1/practice') stopPractice = practice(app, key);
+      }
     } catch (error) {
       console.error(error);
       if (version === routeVersion) {
@@ -484,6 +494,7 @@ async function route(focus) {
     title.tabIndex = -1;
     title.focus({ preventScroll: true });
   }
+  if (destination === 'practice' && ['overview','lesson-1'].includes(key)) stopPractice = practice(app, key);
 }
 
 app.addEventListener('change', (event) => {

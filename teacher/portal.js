@@ -1,5 +1,6 @@
 import { icon } from './3d/icons.js?v=realm-4';
-import { startTour } from './3d/tour.js?v=realm-6';
+import { startTour } from './3d/tour.js?v=welcome-1';
+import { chapterPages, renderChapter, bindChapter } from './chapter-zero.js?v=welcome-1';
 
 const crest = `<svg viewBox="0 0 48 54" width="43" height="48" fill="currentColor" aria-hidden="true">
   <path d="M24 1 45 9v16Q45 42 24 53 3 42 3 25V9Zm0 2L5 10v15q0 15 19 26 19-11 19-26V10Z" fill-rule="evenodd"/>
@@ -80,15 +81,26 @@ function guidePortal(app, picker) {
   window.addEventListener('pagehide', stopTour, {once:true});
 }
 
-export function showPortal(app, key, focus, destination) {
+export function showPortal(app, key, focus, destination, diagram) {
   stopTour?.();
-  const active = ['', 'home', 'boards', 'tour'].includes(key);
+  stopTour = undefined;
+  const chapter = chapterPages.includes(key);
+  const active = chapter || ['home', 'boards', 'tour'].includes(key);
   document.body.classList.toggle('at-gate', active);
   document.querySelector('meta[name="theme-color"]').content = active ? '#0b1631' : '#f4f7f4';
   if (!active) return false;
   const picker = key === 'boards';
   const title = picker ? '選擇示範棋盤' : '今天想做什麼？';
-  const brand = `<a href="#home" class="gate-brand">${crest}<span>棋盤探險隊<small>CHESS EXPLORERS</small></span></a>`;
+  const brand = `<a href="${picker ? '#home' : '#welcome'}" class="gate-brand">${crest}<span>棋盤探險隊<small>CHESS EXPLORERS</small></span></a>`;
+  if (chapter) {
+    app.innerHTML = renderChapter(key, brand, diagram);
+    if (app.querySelector) stopTour = bindChapter(app);
+    if (focus) {
+      window.scrollTo(0,0);
+      app.querySelector('h1').focus({preventScroll:true});
+    }
+    return true;
+  }
   document.title = (picker ? title + '｜' : '') + '棋盤探險隊｜教師入口';
   app.innerHTML = `<div class="gate">
     <header class="gate-head">${brand}<nav aria-label="網站導覽">
@@ -97,7 +109,7 @@ export function showPortal(app, key, focus, destination) {
       <a href="${picker ? '#boards/tour' : '#tour'}" class="ch-tour-link">${icon('compass')}新手導覽</a>
     </nav></header>
     <section class="gate-body">
-      <div class="gate-kicker">${picker ? '棋盤王國' : '教師入口'}</div>
+      <div class="gate-kicker">${picker ? '棋盤王國' : '<a class="chapter-return" href="#chapter-0">第零章・學習地圖導覽 ' + icon('right') + '</a>'}</div>
       <h1 tabindex="-1">${title}</h1>
       ${picker ?
         links(boards,'boards') + quick([
