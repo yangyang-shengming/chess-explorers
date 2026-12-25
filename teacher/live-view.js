@@ -1,15 +1,16 @@
 import { course } from './course-data.js';
-import { programFor } from './program.js?v=tracks-1';
+import { programFor } from './program.js?v=welcome-1';
 import { planId, planLabel } from './track.js?v=tracks-1';
-import { gradeBands } from './timing.js?v=interactive-opening-1';
+import { gradeBands } from './timing.js?v=welcome-1';
 import { classSizes } from './planner.js?v=2';
 import { icon } from './3d/icons.js?v=realm-4';
-import { prompts, comparePositions } from './opening.js?v=live-1';
+import { welcomeSlide, handoutSlide, openingPart, openingSchedule, openingTitle, ruleList } from './welcome-slide.js?v=welcome-1';
+import { prompts, comparePositions } from './opening.js?v=welcome-1';
 import { quizFor, letters } from './story-quiz.js?v=spell-1';
 import { chessStories } from '../chess-stories.js?v=history-1';
-import { activityPages, liveLink, destination } from './live-model.js?v=tracks-1';
+import { activityPages, liveLink, destination } from './live-model.js?v=welcome-1';
 import { staticBoard } from './live-board.js?v=live-1';
-import { setupText } from './live-print.js?v=tracks-1';
+import { setupText } from './live-print.js?v=welcome-1';
 
 const panels = [null, 1, 8, 2, 5, 6, 12, 4, 10];
 const lessonArt = (count, n) => panels[programFor(count).sources[n][0]];
@@ -77,10 +78,11 @@ export function lobby(state, saved) {
 }
 
 function pageStrip(state, row) {
-  const pages = state.track==='board' ? row.cue.ids : activityPages(row);
+  const pages = activityPages(row,state.track);
   if (pages.length < 2) return '';
-  return `<div class="lc-pages" role="group" aria-label="本段題目">${pages.map((p,i)=>{
-    const label = p.startsWith('intro') ? ['聊聊棋','象棋','怎麼贏','猜棋局'][i] : p.startsWith('story') ? '故事投票' : p;
+  return `<div class="lc-pages" role="group" aria-label="本段題目">${pages.map(p=>{
+    const label = ({welcome:'老師與班規',intro1:'聊聊棋',intro2:'象棋',intro3:'怎麼贏',intro4:'猜棋局',handout:'領棋具'})[p]
+      ?? (p.startsWith('story') ? '故事投票' : p);
     return `<button data-page="${p}" aria-pressed="${state.page===p}">${label}</button>`;
   }).join('')}</div>`;
 }
@@ -111,6 +113,33 @@ function story(page, revealed, guess) {
   };
 }
 
+function openingBoard(state, row) {
+  const { page } = state;
+  const greeting = page === 'welcome';
+  const prompt = page.startsWith('intro') ? prompts[Number(page.at(-1))-1] : null;
+  const topic = greeting ? '老師的自我介紹' : prompt?.title ?? '發棋具';
+  const cue = greeting ? '寫下稱呼和班規。請玩過棋的孩子舉手。'
+    : prompt?.teacher ?? '每組領一副棋。請一人攤開棋盤，另一人找出一枚白車。其餘棋子等老師點名再拿。';
+  const ready = greeting ? '孩子能舉手發言，就開始猜題。'
+    : prompt ? (page === 'intro4' ? '聽完孩子的理由，才請各組領棋具。' : '聽一個答案，就繼續下一題。') : row.advance;
+  return `<div class="lc-script lc-first-coach">
+    <div class="lc-kicker">黑板口令</div>
+    <h1 tabindex="-1">${topic}</h1>
+    <p>${cue}</p>
+    ${greeting ? `<section><h2>班規</h2>${ruleList()}</section>` : ''}
+    <section><h2>換段時機</h2><p>${ready}</p></section>
+    ${pageStrip(state,row)}
+  </div>
+  <div class="lc-reference"><div class="lc-slate">
+    ${prompt ? `<h2>${page === 'intro4' ? '老師擺棋' : prompt.question}</h2>
+      <p>${page === 'intro4' ? row.cue.physical : prompt.direction}</p><hr>
+      <h2>教師解答</h2>${page === 'intro4' ? `<p>${row.cue.note}</p>` : prompt.answer}`
+      : `<h2>${greeting ? '先把棋盒留在老師這裡' : '領好後，指給同桌看'}</h2>
+        <p>${greeting ? '只用示範盤猜題。猜完再請每組派一人領棋具。' : '哪一格是右下角的淺色格？白車能沿哪條直線走？'}</p>
+        <hr><h2>接下來的教材</h2><p>獨立作答需要記錄時再發紙筆。清點收棋後再發回家講義。</p>`}
+  </div></div>`;
+}
+
 function blackboard(state, row, puzzle) {
   const { cue, advance } = row;
   return `<div class="lc-script">
@@ -136,6 +165,12 @@ export function stage(state, diagram) {
   const { lesson, rows, index, page, revealed, guess, track } = state;
   const row = rows[index];
   const puzzle = exercise(page);
+  if (row.title === openingTitle) {
+    if (track === 'board') return openingBoard(state,row);
+    if (page === 'welcome' || page === 'handout') {
+      return `<div class="lc-prompt lc-first">${page === 'welcome' ? welcomeSlide(true) : handoutSlide(true)}${pageStrip(state,row)}</div>`;
+    }
+  }
   if (track==='board') {
     const id = puzzle?.id || row.cue.ids[0];
     return blackboard({...state,page:id},row,exercise(id));
@@ -168,8 +203,10 @@ export function stage(state, diagram) {
 export function navigation(state) {
   const back = destination(state,-1);
   const next = destination(state,1);
-  return `<button class="lc-btn" data-run="prev" ${!back?'disabled':''}>${icon('left')}${back?.sameStage?'上一題':'上一段'}</button>
-    ${button('next',!next ? '完成課堂 '+icon('flag') : (next.sameStage?'下一題 ':'下一段 ')+icon('right'),'','lc-gold')}`;
+  const forward = state.page === 'welcome' ? '開始聊棋' : next?.page === 'handout' ? '發棋具'
+    : state.page === 'handout' ? '開始走車' : next?.sameStage ? '下一題' : '下一段';
+  return `<button class="lc-btn" data-run="prev" ${!back?'disabled':''}>${icon('left')}${back?.page === 'welcome' ? '回開場' : back?.page === 'handout' ? '領棋具' : back?.sameStage?'上一題':'上一段'}</button>
+    ${button('next',!next ? '完成課堂 '+icon('flag') : forward+' '+icon('right'),'','lc-gold')}`;
 }
 
 export function shell(state, full, allowFull) {
@@ -187,7 +224,7 @@ export function shell(state, full, allowFull) {
     <nav class="lc-progress" aria-label="切換段落">${rows.map((r,i)=>`<button data-step="${i}" title="${r.title} · ${r.minutes} 分" aria-label="第 ${i+1} 段 ${r.title}" ${i===index ? 'aria-current="step"' : ''} class="${i<index ? 'lc-past' : ''}"></button>`).join('')}</nav>
     <div class="lc-stage"></div>
     <footer class="lc-foot">
-      <div class="lc-now"><small>第 ${index+1} / ${rows.length} 段<span>　·　${row.from}–${row.end} 分</span></small><strong>${row.title}</strong></div>
+      <div class="lc-now"><small>第 ${index+1} / ${rows.length} 段<span>　·　${row.from}–${row.end} 分</span></small><strong>${row.title === openingTitle ? `<span data-opening-part>${openingPart(state.page,row.minutes)}</span>` : row.title}</strong></div>
       <div class="lc-controls">
         <button class="lc-btn lc-clock" data-run="clock" title="按一下開始或暫停倒數"><span data-clock-icon></span><span data-clock-value></span></button>
         <button class="lc-btn" data-run="reset" aria-label="重設本段倒數" title="重設本段倒數">${icon('restart')}</button>
@@ -222,7 +259,10 @@ export function panel(state, key) {
       ${printButton()}`;
   } else if (key==='notes') {
     const guide = activityGuides[number];
-    body = `<h3>怎麼帶</h3><p>${row.cue.physical}</p>
+    body = `${row.title === openingTitle ? `<h3>開場順序</h3><p>${openingSchedule(row.minutes)}</p>
+      <p>名字可以留白。請玩過棋的孩子舉手，練習第一條班規。課前分好棋具，猜完才請每組派一人領。先拿棋盤和一枚白車，其他棋子聽到名字才拿。</p>
+      <p>獨立作答時視需要發紙筆，清點收棋後再發回家講義。</p>` : ''}
+      <h3>怎麼帶</h3><p>${row.cue.physical}</p>
       <h3>換段時機</h3><p>${row.advance}</p>
       <details><summary>看教師解答</summary>
         <p>${row.cue.note}</p>${row.cue.ids.map(id => {

@@ -1,10 +1,11 @@
+import { openingPart } from './welcome-slide.js?v=welcome-1';
 import { icon } from './3d/icons.js?v=realm-4';
 import { guessIndex } from './story-quiz.js?v=spell-1';
 import { planId } from './track.js?v=tracks-1';
-import { activityPages, countdown, destination, liveLink, livePlan } from './live-model.js?v=tracks-1';
-import { lobby, panel, shell, stage, navigation } from './live-view.js?v=tracks-1';
+import { activityPages, countdown, destination, liveLink, livePlan } from './live-model.js?v=welcome-1';
+import { lobby, panel, shell, stage, navigation } from './live-view.js?v=welcome-1';
 import { mountLiveBoard } from './live-board.js?v=live-1';
-import { printPack } from './live-print.js?v=tracks-1';
+import { printPack } from './live-print.js?v=welcome-1';
 
 const recent = 'chess-explorers:live-resume:v1';
 const room = 'chess-explorers:live-room:v1';
@@ -96,9 +97,13 @@ export function startLive(app, timing, saveTiming, diagram, count = 8) {
       projected=null;
     } else {
       area.innerHTML=stage(state,diagram);
+      const name = $('[data-intro-name]');
+      if (name) name.value = session.teacherName ?? '';
       const board = $('[data-live-board]');
       if (board) mountLiveBoard(board,state.page,state.revealed,session);
     }
+    const part = $('[data-opening-part]');
+    if (part) part.textContent = openingPart(state.page,row().minutes);
     remember();
   }
 
@@ -202,6 +207,11 @@ export function startLive(app, timing, saveTiming, diagram, count = 8) {
       location.hash='live/'+state.lesson.number;
     },
   };
+
+  // A teacher's nickname is for this live session only, never part of a URL or stored on a shared PC.
+  on(root,'input',event=>{
+    if (event.target.matches('[data-intro-name]')) session.teacherName=event.target.value;
+  });
 
   on(root,'change',event=>{
     const key=event.target.dataset.classSetting;

@@ -1,18 +1,19 @@
 import { course } from './course-data.js';
-import { programFor } from './program.js?v=tracks-1';
+import { programFor } from './program.js?v=welcome-1';
 import { parsePlan, planId, planLabel, planURL, boardURL, storyLessons } from './track.js?v=tracks-1';
-import { prepLabels } from './plans.js?v=interactive-opening-1';
-import { gradeBands, timingNotes } from './timing.js?v=interactive-opening-1';
+import { prepLabels } from './plans.js?v=welcome-1';
+import { gradeBands, timingNotes } from './timing.js?v=welcome-1';
 import { buildTimeline, classSizes, defaultOptions } from './planner.js?v=2';
 import { teachingResearch } from './activity-guide.js?v=interactive-opening-1';
 import { stories } from './stories.js?v=2';
 import { demoMotion } from './demo-motion.js?v=interactive-opening-1';
-import { renderGuide, startGuide } from './guide.js?v=tracks-1';
+import { renderGuide, startGuide } from './guide.js?v=welcome-1';
 import { renderHistoryLibrary, startHistoryLibrary } from './history-library.js?v=tracks-1';
 import { renderStoryVisual, activateStoryVisual } from '../story-visuals.js?v=pieces-4';
-import { renderOpening, activateOpening } from './opening.js?v=live-1';
+import { openingSchedule } from './welcome-slide.js?v=welcome-1';
+import { renderOpening, activateOpening } from './opening.js?v=welcome-1';
 import { pieceArt } from '../piece-art.js?v=pieces-4';
-import { showPortal } from './portal.js?v=tracks-1';
+import { showPortal } from './portal.js?v=welcome-1';
 import { practice } from './practice.js?v=tracks-1';
 
 const publicSite = new URL('../', import.meta.url).href;
@@ -194,9 +195,10 @@ function timingResult(number) {
               <span class="timeline-range">可調 ${range[0]}–${range[1]} 分</span>
             </summary>
             <div class="timeline-detail">
+              ${number === 1 && phase === 'warmup' ? `<p><strong>${openingSchedule(end)}</strong></p>` : ''}
               <p>${text(action)}</p>
               <p><strong>換段時機</strong>　${text(advance)}</p>
-              ${number === 1 && phase === 'warmup' ? '<button type="button" class="button button-outline" data-section="bilingual-opening">看雙語破冰</button>' : ''}
+              ${number === 1 && phase === 'warmup' ? '<button type="button" class="button button-outline" data-section="bilingual-opening">看開場與發教材流程</button>' : ''}
             </div>
           </details>
         </li>`).join('')}
@@ -363,7 +365,7 @@ function renderLesson(lesson) {
         </div>
         <figure>${diagram(exercises.get(plan.demo))}</figure>
       </header>
-      ${number === 1 ? renderOpening(diagram) : ''}
+      ${number === 1 ? renderOpening(diagram, buildTimeline(lessonTiming[1], timingOptions)[0].minutes) : ''}
       ${planner(number)}
       <details class="panel page-section prep-disclosure" id="demo-visual" tabindex="-1">
         <summary>動畫棋盤</summary>
@@ -493,7 +495,7 @@ async function route(focus) {
   if (key === 'live') {
     if (!app.querySelector('.live-room')) app.innerHTML = '<div class="live-room" role="status">正在準備課堂…</div>';
     try {
-      const { startLive } = await import('./live.js?v=tracks-1');
+      const { startLive } = await import('./live.js?v=welcome-1');
       if (version === routeVersion) {
         stopLive = startLive(app, timingOptions, saveTiming, diagram,count);
         if (location.hash === '#live/1/practice') stopPractice = practice(app, key);
@@ -544,6 +546,9 @@ app.addEventListener('change', (event) => {
     saveTiming({[key]: key === 'duration' ? Number(field.value) : field.value});
     const number = Number(field.closest('[data-lesson]').dataset.lesson);
     document.getElementById('timing-result').innerHTML = timingResult(number);
+    if (number === 1) {
+      app.querySelector('[data-opening-schedule]').textContent = openingSchedule(buildTimeline(lessonTiming[1], timingOptions)[0].minutes);
+    }
     document.getElementById('timing-status').textContent = '已更新 ' + timingOptions.duration + ' 分鐘時間安排';
     return;
   }

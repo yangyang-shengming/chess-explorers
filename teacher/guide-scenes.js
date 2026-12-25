@@ -1,7 +1,7 @@
-import { programFor } from './program.js?v=tracks-1';
+import { programFor } from './program.js?v=welcome-1';
 import { demoMotion } from './demo-motion.js?v=3';
 import { buildTimeline, classSizes } from './planner.js?v=2';
-import { gradeBands } from './timing.js?v=2';
+import { gradeBands } from './timing.js?v=welcome-1';
 import { pieceArt } from '../piece-art.js?v=pieces-4';
 
 const demoLesson = 2;
