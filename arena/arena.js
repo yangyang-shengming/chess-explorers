@@ -21,6 +21,8 @@ const $=s=>document.querySelector(s);
 const main=$('#content'), modal=$('dialog'), audio=createMusic(), scene=scenery();
 const archiveKey='chess-odyssey:games:1';
 const resultNames={win:'勝利',loss:'惜敗',draw:'和棋'};
+// 八種棋共用的學生入口。
+const gamesHome='https://yangyang-shengming.github.io/board-hub/';
 const params=new URLSearchParams(location.search);
 const developer=params.get('dev')==='awakening';
 const initial=levelOf(Number(params.get('level')));
@@ -123,6 +125,7 @@ function header(){
   }
   $('#top').innerHTML=`<div class="brand"><img src="crest.svg" alt=""><div>棋境遠征<small>CHESS ODYSSEY</small></div></div>
     ${mode==='lobby'?`<div class="journey-nav">
+      <button data-do="games">${icon('left')}回到選棋</button>
       <button data-do="prologue">${icon('book')}遠征序章</button>
       <button data-do="daily">${icon(stats().today?'check':'sun')}每日挑戰</button>
       <button data-do="growth">${icon('chart')}成長紀錄</button>
@@ -130,6 +133,7 @@ function header(){
     </div>`:''}
     <nav aria-label="遊戲工具">
       ${mode==='lobby'?button('guide','新手導覽','compass','nav-guide'):''}
+      ${mode==='prologue'?'<button class="btn back-cover" data-do="games" aria-label="回到選棋">'+icon('left')+'<span>回到選棋</span></button>':''}
       ${mode==='story'?'<button class="btn back-cover" data-do="prologue" aria-label="回序章">'+icon('book')+'<span>回序章</span></button>':''}
       <button id="music" class="btn" data-do="music"></button>
       ${trial?button('endTrial','回故事','left','skip'):reading?`<button data-do="home" class="btn skip">直接選對手 ${icon('arrow')}</button>`:
@@ -727,6 +731,7 @@ function selectRival(id,awake=false){
   sound(secondForm?'awaken':'select');
 }
 const actions={
+  games:()=>{location.href=gamesHome},
   skipReveal:()=>{
     if(!film||film.ready)return;
     film.skip();

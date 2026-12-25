@@ -2,7 +2,7 @@
 
 依照西洋棋入門課綱 v4 製作的八堂課。第一堂依序練車、主教、皇后，第二堂依序練王、馬、兵。可點棋子再點落點、看提示、重試，最後與同伴共用棋盤對弈和復盤。
 
-- [學生對戰站・棋境遠征](https://yangyang-shengming.github.io/chess-explorers/arena/)
+- [學生對戰站・棋境遠征](https://yangyang-shengming.github.io/chess-explorers/arena/)。選角頁和序章的「回到選棋」會回到[八種棋共用的學生入口](https://yangyang-shengming.github.io/board-hub/)
 - [學生闖關](https://yangyang-shengming.github.io/chess-explorers/)
 - [教師備課](https://yangyang-shengming.github.io/chess-explorers/teacher/)
 - [直接開第 3A 題](https://yangyang-shengming.github.io/chess-explorers/#3A)
