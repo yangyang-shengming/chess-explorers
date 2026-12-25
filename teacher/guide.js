@@ -1,12 +1,13 @@
-import { guideScenes } from './guide-scenes.js?v=pieces-4';
+import { scenesFor } from './guide-scenes.js?v=tracks-1';
 
 const sceneDuration = 4600;
 
-export function renderGuide() {
+export function renderGuide(plan) {
+  const guideScenes = scenesFor(plan);
   return `
     <section class="resources guide-page">
       <h1>教師站使用導覽</h1>
-      <p>第一次來嗎？<a href="#welcome">跟楊洋老師從第零章開始</a>，或播放下方的備課示範。</p>
+      <p>第一次來嗎？<a href="#welcome">跟羊羊老師從第零章開始</a>，或播放下方的備課示範。</p>
       <div class="guide-tour" data-guide>
         <div class="guide-tabs" role="group" aria-label="選擇導覽段落">
           ${guideScenes.map(({ label }, index) => `<button type="button" class="guide-tab" data-scene="${index}" aria-pressed="false">${label}</button>`).join('')}
@@ -32,7 +33,8 @@ export function renderGuide() {
     </section>`;
 }
 
-export function startGuide(tour) {
+export function startGuide(tour,plan) {
+  const guideScenes = scenesFor(plan);
   const visual = tour.querySelector('.guide-visual');
   const title = tour.querySelector('h2');
   const caption = tour.querySelector('.guide-caption');

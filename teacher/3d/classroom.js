@@ -1,9 +1,10 @@
-import {exercises, lessons} from '../../course.js?v=realm-1';
+import {exercises} from '../../course.js?v=realm-1';
+import {boardPlan} from './board-plan.js?v=tracks-1';
 import {flatArt as pieceArt} from './flat-pieces.js?v=realm-4';
 import {Position, checkExample} from './position.js?v=realm-5.1';
 import {icon} from './icons.js?v=realm-7';
-import {startTour} from './tour.js?v=realm-6';
-import {boardSteps} from './board-tour.js?v=realm-8';
+import {startTour} from './tour.js?v=tracks-1';
+import {boardSteps} from './board-tour.js?v=tracks-1';
 import {lookouts} from './lookouts.js?v=realm-5.4';
 
 import {coverage,heatmap,heatLegend,pawnReach} from './coverage.js?v=realm-8';
@@ -19,6 +20,8 @@ let sessions = new Map();
 let tourHash, endTour;
 const buttons = all('[data-mode]');
 const params=new URLSearchParams(location.search);
+const plan=boardPlan(location.search);
+$('.brand').href=plan.entry;
 const startView=['flat','walk'].includes(params.get('view'))?params.get('view'):'orbit';
 let demoKey=Object.hasOwn(demonstrations,params.get('piece'))?params.get('piece'):'n';
 let demoExercise=demonstrations[demoKey];
@@ -38,7 +41,7 @@ function go(id) {
 }
 function route() {
   const hash=tourHash || location.hash;
-  if (!hash) return location.replace('../');
+  if (!hash) return location.replace(plan.entry);
   lens=false;inspected=null;
   const leavingDemo=demo && hash!=='#demo';
   if (!demo && model && hash==='#demo') returnState={mode,magic};
@@ -49,7 +52,7 @@ function route() {
   index=checkingExample?checkSession:demo?-2:exercises.findIndex(p=>p.id===hash.slice(1));
   exercise=exercises[index];
   if (practice) index=practice.id;
-  lesson=lessons.find(l=>l.exercises.includes(exercise?.id));
+  lesson=plan.lessonFor(exercise?.id);
   if (demo) {
     model=new Position(demoExercise);
     magic=!fallback;
@@ -81,11 +84,11 @@ function routeControls() {
   for (const b of all('[data-drill]')) b.setAttribute('aria-pressed',String(b.dataset.drill===practice?.id));
   $('#home').classList.toggle('active',!lesson && !demo);
   $('#courses').classList.toggle('active',!!lesson);
-  $('#classic').href=lesson?'../#lesson-'+lesson.number:'../#overview';
+  $('#classic').href=plan.prep(lesson);
   $('#lessonNav').hidden=!lesson;
   if (lesson) {
-    $('#prev').disabled=index===0;
-    $('#forward').disabled=index===exercises.length-1;
+    $('#prev').disabled=!plan.adjacent(exercise.id,-1);
+    $('#forward').disabled=!plan.adjacent(exercise.id,1);
     $('#pick').textContent='選題 '+(lesson.exercises.indexOf(exercise.id)+1)+' / '+lesson.exercises.length;
   }
 }
@@ -123,7 +126,7 @@ function headings(danger=model.visibleDanger) {
   $('#magic').hidden=fallback;
   $('#magic').setAttribute('aria-pressed',String(magic && !flat));
   document.body.classList.toggle('enchanted',magic && !flat);
-  $('.chapter span').textContent=lesson?'第 '+lesson.number+' 堂　·　'+exercise.id:
+  $('.chapter span').textContent=lesson?(lesson.number?'第 '+lesson.number+' 堂':lesson.title)+'　·　'+exercise.id:
     demo?(demoKey==='n'?'吃子示範　·　6B':'魔法示範'):checkingExample?'將軍示範':practice?'小兵練習':flat?'2D 互動教室':magic?'3D 魔法對戰':'3D 互動教室';
   const color=model.chess.turn(), turn=side(color)+'方走棋';
   document.body.dataset.turn=color;
@@ -319,7 +322,7 @@ function refresh(animate=false) {
   $('#hint').hidden=demo || !model.hint || model.complete;
   $('#hint').setAttribute('aria-pressed',String(hint));
   $('#hint').innerHTML=icon('hint')+(hint?'回題目':'提示');
-  $('#next').hidden=!(lesson && model.complete && index<exercises.length-1);
+  $('#next').hidden=!(lesson && model.complete && plan.adjacent(exercise.id,1));
   $('#forward').hidden=!$('#next').hidden;
   headings(danger);
   const observe=lens==='heat'?heatmap:coverage;
@@ -450,8 +453,8 @@ function openMap(chapter) {
   $('#chapters').hidden=!!chapter;
   $('#exercises').hidden=!chapter;
   $('#all').hidden=!chapter;
-  $('#chapterTitle').textContent=chapter?chapter.title:'課程地圖';
-  $('#prepare').href=chapter?'../#lesson-'+chapter.number:'../#overview';
+  $('#chapterTitle').textContent=chapter?chapter.title:plan.title;
+  $('#prepare').href=plan.prep(chapter);
   if (chapter) {
     $('#exercises').replaceChildren();
     for (const id of chapter.exercises) {
@@ -465,7 +468,7 @@ function openMap(chapter) {
   if (!$('#library').open) $('#library').showModal();
   $(chapter?'#exercises a':'#chapters button').focus();
 }
-for (const l of lessons) {
+for (const l of plan.lessons) {
   const b=document.createElement('button');
   b.innerHTML='<b>0'+l.number+'</b><span>'+l.title+'<small>'+l.topic+'</small></span>'+icon('right');
   b.onclick=()=>openMap(l);
@@ -570,7 +573,7 @@ function guideBoard() {
     route();
     change(mode,true);
   }
-  endTour=startTour(boardSteps({prepare,first:mode,ready:()=>loading,fallback,full}),{
+  endTour=startTour(boardSteps({prepare,first:mode,ready:()=>loading,fallback,full,lessons:plan.lessons}),{
     onNavigate:hash=>go(hash.slice(1)),
     onExit() {
       cleanUp();
@@ -592,8 +595,8 @@ function guideBoard() {
 $('#help').onclick=guideBoard;
 $('#all').onclick=()=>openMap();
 $('#pick').onclick=()=>openMap(lesson);
-$('#prev').onclick=()=>go(exercises[index-1].id);
-$('#forward').onclick=$('#next').onclick=()=>go(exercises[index+1].id);
+$('#prev').onclick=()=>go(plan.adjacent(exercise.id,-1));
+$('#forward').onclick=$('#next').onclick=()=>go(plan.adjacent(exercise.id,1));
 $('#hint').onclick=()=>{hint=!hint;refresh()};
 $('#undo').onclick=()=>{hint=false;inspected=null;model.undo();refresh()};
 $('#redo').onclick=()=>{hint=false;inspected=null;model.redo();refresh(!lens)};

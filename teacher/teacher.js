@@ -1,20 +1,26 @@
 import { course } from './course-data.js';
-import { plans, prepLabels } from './plans.js?v=interactive-opening-1';
-import { gradeBands, lessonTiming, timingNotes } from './timing.js?v=interactive-opening-1';
+import { programFor } from './program.js?v=tracks-1';
+import { parsePlan, planId, planLabel, planURL, boardURL, storyLessons } from './track.js?v=tracks-1';
+import { prepLabels } from './plans.js?v=interactive-opening-1';
+import { gradeBands, timingNotes } from './timing.js?v=interactive-opening-1';
 import { buildTimeline, classSizes, defaultOptions } from './planner.js?v=2';
-import { activityGuides, teachingResearch } from './activity-guide.js?v=interactive-opening-1';
+import { teachingResearch } from './activity-guide.js?v=interactive-opening-1';
 import { stories } from './stories.js?v=2';
 import { demoMotion } from './demo-motion.js?v=interactive-opening-1';
-import { renderGuide, startGuide } from './guide.js?v=welcome-1';
-import { renderHistoryLibrary, startHistoryLibrary } from './history-library.js?v=spell-1';
+import { renderGuide, startGuide } from './guide.js?v=tracks-1';
+import { renderHistoryLibrary, startHistoryLibrary } from './history-library.js?v=tracks-1';
 import { renderStoryVisual, activateStoryVisual } from '../story-visuals.js?v=pieces-4';
 import { renderOpening, activateOpening } from './opening.js?v=live-1';
 import { pieceArt } from '../piece-art.js?v=pieces-4';
-import { showPortal } from './portal.js?v=welcome-1';
-import { practice } from './practice.js?v=welcome-1';
+import { showPortal } from './portal.js?v=tracks-1';
+import { practice } from './practice.js?v=tracks-1';
 
 const publicSite = new URL('../', import.meta.url).href;
-const prepKey = 'chess-explorers:teacher-prep:v1';
+const selection = parsePlan(location.search);
+const program = programFor(selection?.count);
+const { lessons, plans, activityGuides, lessonTiming, count } = program;
+const currentPlan = () => ({ count, duration: timingOptions.duration });
+const prepKey = () => 'chess-explorers:teacher-prep:v1:' + planId(currentPlan());
 const exercises = new Map(course.exercises.map((exercise) => [exercise.id, exercise]));
 const files = 'abcdefgh';
 const app = document.getElementById('app');
@@ -28,12 +34,26 @@ try {
 } catch {
   // Timing can still be adjusted on this page.
 }
+// Existing checklists belonged to the original eight-lesson course.
 try {
-  const stored = JSON.parse(localStorage.getItem(prepKey));
-  if (stored && typeof stored === 'object') prep = stored;
-} catch {
-  // A new checklist still works when there is no readable progress.
+  const legacy = localStorage.getItem('chess-explorers:teacher-prep:v1');
+  const key = 'chess-explorers:teacher-prep:v1:8x'+timingOptions.duration;
+  if (legacy && !localStorage.getItem('chess-explorers:teacher-prep:migrated')) {
+    if (!localStorage.getItem(key)) localStorage.setItem(key,legacy);
+    localStorage.setItem('chess-explorers:teacher-prep:migrated','1');
+  }
+} catch { /* Storage can be disabled on a shared classroom device. */ }
+const initialDuration = timingOptions.duration;
+if (selection) timingOptions.duration = selection.duration;
+function loadPrep() {
+  prep = {};
+  try {
+    const stored = JSON.parse(localStorage.getItem(prepKey()));
+    if (stored && typeof stored === 'object') prep = stored;
+  } catch { /* The checklist is usable without storage. */ }
 }
+loadPrep();
+const planSwitch = () => `<a class="plan-switch" href="#welcome"><span data-plan-label>${planLabel(currentPlan())}</span> · 更換班型</a>`;
 
 function text(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -65,7 +85,7 @@ function openPublic(id, label, outlined = false) {
 }
 
 function openRealm(id = '') {
-  return `<a class="button realm-link" href="${id ? './3d/#' + id : '#boards'}">
+  return `<a class="button realm-link" href="${id ? boardURL('./3d/#' + id,currentPlan()) : '#boards'}">
     <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
       <path d="M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10"/>
     </svg>${id ? '3D 示範 ' + id : '選擇示範棋盤'}</a>`;
@@ -94,26 +114,27 @@ function lessonCard(lesson) {
 }
 
 function overview() {
-  const ready = course.lessons.filter(({ number }) => prepCount(number) === prepLabels.length).length;
-  const next = course.lessons.find(({ number }) => prepCount(number) < prepLabels.length) ?? course.lessons[0];
+  const ready = lessons.filter(({ number }) => prepCount(number) === prepLabels.length).length;
+  const next = lessons.find(({ number }) => prepCount(number) < prepLabels.length) ?? lessons[0];
   return `
     <section class="hero">
       <div>
-        <h1>八堂西洋棋備課包</h1>
-        <p>選一堂，再依課長、對象和人數安排時間。每堂都有桌上活動、帶課提示與故事。</p>
+        ${planSwitch()}
+        <h1>${count===5?'五':'八'}堂西洋棋備課包</h1>
+        <p>${count===5 ? '前四堂學走法、救王和開局，第五堂自己下棋。' : '從基本走法練到馬叉和殘局，第八堂自己下棋。'}點一堂課，依年級和人數調整時間。</p>
         <div class="button-row guide-entry"><a class="button" href="#live">一鍵上課</a>${openRealm()}<a class="button button-outline" href="#guide">看導覽動畫</a></div>
-        <div class="hero-total"><span>已備好 ${ready} / ${course.lessons.length} 堂</span>
-          <progress aria-label="整學期備課進度" value="${ready}" max="${course.lessons.length}"></progress></div>
+        <div class="hero-total"><span>已備好 ${ready} / ${lessons.length} 堂</span>
+          <progress aria-label="整學期備課進度" value="${ready}" max="${lessons.length}"></progress></div>
       </div>
       <section class="continue">
         <div><span class="meta">第 ${next.number} 堂</span><h2>${text(next.title)}</h2>
-          <a class="button" href="#lesson-${next.number}">${ready === course.lessons.length ? '重看備課包' : '開始備課'}</a></div>
+          <a class="button" href="#lesson-${next.number}">${ready === lessons.length ? '重看備課包' : '開始備課'}</a></div>
         ${diagram(exercises.get(plans[next.number].demo))}
       </section>
     </section>
     <section aria-labelledby="schedule">
       <h2 class="section-heading" id="schedule">本學期課表</h2>
-      <div class="lesson-grid">${course.lessons.map(lessonCard).join('')}</div>
+      <div class="lesson-grid">${lessons.map(lessonCard).join('')}</div>
     </section>`;
 }
 
@@ -139,7 +160,7 @@ function timingResult(number) {
     if (index === 0) phase = 'warmup';
     else if (index === rows.length - 1) phase = 'finish';
     else if (number !== 1 && row.title.startsWith('休息')) phase = 'break';
-    else if (number !== 1 && index <= (demoRounds[number] ?? 1)) phase = 'teach';
+    else if (number !== 1 && index <= (demoRounds[program.sources[number][0]] ?? 1)) phase = 'teach';
     return { ...row, phase };
   });
   return `
@@ -203,7 +224,7 @@ function planner(number) {
 function storyCard(story) {
   return `<details class="story-card">
     <summary>${text(story.title)}</summary>
-    <p class="story-lessons">適用 ${story.lessons.map((number) => `<a href="#lesson-${number}">第 ${number} 堂</a>`).join('、')}${story.id === 20 ? '延伸' : ''}</p>
+    <p class="story-lessons">適用 ${storyLessons(story,program).map((number) => `<a href="#lesson-${number}">第 ${number} 堂</a>`).join('、')}${story.id === 20 ? '延伸' : ''}</p>
     <p>${text(story.talk)}</p>
     <p><strong>接成活動</strong>　${text(story.activity)}</p>
     <p class="sources">${story.sources.map(({ label, url }) => `<a href="${text(url)}" target="_blank" rel="noopener">${text(label)}</a>`).join(' ')}</p>
@@ -211,7 +232,7 @@ function storyCard(story) {
 }
 
 function lessonActivities(number, guide) {
-  const related = stories.filter((story) => story.lessons.includes(number));
+  const related = stories.filter((story) => storyLessons(story,program).includes(number));
   return `
     <details class="panel page-section prep-disclosure" id="activities" tabindex="-1">
       <summary>桌上活動與提示</summary>
@@ -262,12 +283,13 @@ function demoView(number) {
     </div>`;
 }
 
-let demoTimer = 0;
+let demoTimer = 0, playingDemo;
 
-function pauseDemo(view) {
+function pauseDemo() {
   window.clearInterval(demoTimer);
   demoTimer = 0;
-  if (view) view.querySelector('[data-demo-action="play"]').textContent = '播放';
+  if (playingDemo) playingDemo.querySelector('[data-demo-action="play"]').textContent = '播放';
+  playingDemo = null;
 }
 
 function selectDemoFrame(view, index, animate = true) {
@@ -301,20 +323,20 @@ function controlDemo(control) {
   const index = Number(view.dataset.frame);
   const count = demoMotion[Number(view.dataset.demo)].frames.length;
   if (control.dataset.demoAction !== 'play') {
-    pauseDemo(view);
+    pauseDemo();
     selectDemoFrame(view, index + (control.dataset.demoAction === 'next' ? 1 : -1));
     return;
   }
-  if (demoTimer) {
-    pauseDemo(view);
-    return;
-  }
+  const wasPlaying = playingDemo === view;
+  pauseDemo();
+  if (wasPlaying) return;
+  playingDemo = view;
   if (index === count - 1) selectDemoFrame(view, 0, false);
   control.textContent = '暫停';
   demoTimer = window.setInterval(() => {
     const next = Number(view.dataset.frame) + 1;
     selectDemoFrame(view, next);
-    if (next >= count - 1) pauseDemo(view);
+    if (next >= count - 1) pauseDemo();
   }, 2600);
 }
 
@@ -325,7 +347,7 @@ function renderLesson(lesson) {
   const entries = ids.map((id) => exercises.get(id));
   return `
     <article class="lesson-page" data-lesson="${number}">
-      <a class="breadcrumb" href="#overview">回備課總覽</a>
+      <div class="lesson-return"><a class="breadcrumb" href="#overview">回備課總覽</a>${planSwitch()}</div>
       <header class="lesson-heading">
         <div>
           <div class="meta">第 ${number} 堂</div>
@@ -335,8 +357,8 @@ function renderLesson(lesson) {
             <a class="button" href="#live/${number}/go">一鍵上課</a>
             <button type="button" class="button button-outline" data-section="demo-visual">看棋步示範</button>
             ${openRealm(plan.demo)}
-            ${openPublic(plan.demo, number === 8 ? '開雙人棋盤' : '開學生題目 ' + plan.demo, true)}
-            ${number === 8 ? openPublic('class-records', '登記平時對局', true) : ''}
+            ${openPublic(plan.demo, number === count ? '開雙人棋盤' : '開學生題目 ' + plan.demo, true)}
+            ${number === count ? openPublic('class-records', '登記平時對局', true) : ''}
           </div>
         </div>
         <figure>${diagram(exercises.get(plan.demo))}</figure>
@@ -345,7 +367,7 @@ function renderLesson(lesson) {
       ${planner(number)}
       <details class="panel page-section prep-disclosure" id="demo-visual" tabindex="-1">
         <summary>動畫棋盤</summary>
-        ${demoView(number)}
+        ${program.sources[number].map(demoView).join('')}
         <details class="story-card">
           <summary>更多示範步驟</summary>
           <ol class="steps">
@@ -374,17 +396,18 @@ function renderLesson(lesson) {
       </details>
       <details class="panel page-section prep-disclosure answers">
         <summary>題目與教師答案</summary>
+        ${count===5 ? '<p>題號沿用共用教材。例如 8A 是雙人棋盤，這一班在第五堂用它對弈。</p>' : ''}
         ${entries.map((exercise) => `
           <details>
             <summary>${text(exercise.id + ' ' + exercise.title)}</summary>
             ${exercise.answer ? `<p class="answer-value">${text(exercise.answer)}</p>` : '<p class="answer-value">觀察擺棋、應將與復盤的說明。</p>'}
             ${exercise.explain ? `<p>${text(exercise.explain)}</p>` : ''}
-            <a href="./3d/#${text(exercise.id)}">3D 示範這一題</a>　<a href="${publicSite}#${text(exercise.id)}" target="_blank" rel="noopener">打開學生題目</a>
+            <a href="${boardURL('./3d/#'+text(exercise.id),currentPlan())}">3D 示範這一題</a>　<a href="${publicSite}#${text(exercise.id)}" target="_blank" rel="noopener">打開學生題目</a>
           </details>`).join('')}
       </details>
       <nav class="pager" aria-label="切換備課包">
         ${number > 1 ? `<a class="button button-outline" href="#lesson-${number - 1}">第 ${number - 1} 堂</a>` : '<a class="button button-outline" href="#overview">備課總覽</a>'}
-        ${number < course.lessons.length ? `<a class="button" href="#lesson-${number + 1}">第 ${number + 1} 堂</a>` : ''}
+        ${number < lessons.length ? `<a class="button" href="#lesson-${number + 1}">第 ${number + 1} 堂</a>` : ''}
       </nav>
     </article>`;
 }
@@ -393,7 +416,7 @@ function materials() {
   return `
     <section class="resources">
       <h1>共用教材</h1>
-      <p>講義題號對應公開教學站，可搭配實體棋盤或投影。</p>
+      <p>講義題號對應公開教學站，可搭配實體棋盤或投影。${count===5 ? '五堂班沿用原題號，馬叉 6A、6B 可留作課後挑戰。' : ''}</p>
       <div class="resource-grid">
         <article class="resource-card"><h2>學生闖關講義</h2><p>送貨 1A、1B，救王 3A、3B，馬叉 6A、6B。適合下課帶回練習。</p>
           <a class="button button-outline" href="${publicSite}student-handout.pdf" target="_blank" rel="noopener">開啟學生 PDF</a></article>
@@ -429,7 +452,24 @@ let stopPractice;
 let routeVersion = 0;
 
 function saveTiming(options) {
+  const previousKey = prepKey();
   Object.assign(timingOptions, options);
+  const plan = currentPlan();
+  if (previousKey !== prepKey()) {
+    loadPrep();
+    history.replaceState(history.state,'',planURL(plan,location.hash));
+    for (const label of app.querySelectorAll('[data-plan-label]')) label.textContent = planLabel(plan);
+    for (const link of app.querySelectorAll('a[href^="./3d/"]')) {
+      const url = new URL(link.href);
+      url.searchParams.set('plan',planId(plan));
+      link.setAttribute('href','./3d/'+url.search+url.hash);
+    }
+    const number = app.querySelector('[data-lesson]')?.dataset.lesson;
+    if (number) {
+      for (const box of app.querySelectorAll('[data-prep]')) box.checked = inputDone(number,box.dataset.prep);
+      document.getElementById('prep-count').textContent = '備課 ' + prepCount(number) + '/' + prepLabels.length;
+    }
+  }
   try { localStorage.setItem('chess-explorers:lesson-timing:v1', JSON.stringify(timingOptions)); } catch {}
 }
 
@@ -446,16 +486,16 @@ async function route(focus) {
   stopHistory = undefined;
   const [key, destination] = location.hash.slice(1).split('/');
   document.body.classList.toggle('is-live', key === 'live');
-  if (showPortal(app, key, focus, destination, diagram)) {
+  if (showPortal(app, key, focus, destination, diagram,currentPlan())) {
     if (key === 'home' && destination === 'practice') stopPractice = practice(app, key);
     return;
   }
   if (key === 'live') {
     if (!app.querySelector('.live-room')) app.innerHTML = '<div class="live-room" role="status">正在準備課堂…</div>';
     try {
-      const { startLive } = await import('./live.js?v=live-1');
+      const { startLive } = await import('./live.js?v=tracks-1');
       if (version === routeVersion) {
-        stopLive = startLive(app, timingOptions, saveTiming, diagram);
+        stopLive = startLive(app, timingOptions, saveTiming, diagram,count);
         if (location.hash === '#live/1/practice') stopPractice = practice(app, key);
       }
     } catch (error) {
@@ -467,12 +507,12 @@ async function route(focus) {
     }
     return;
   }
-  const item = course.lessons.find(({ number }) => key === 'lesson-' + number);
+  const item = lessons.find(({ number }) => key === 'lesson-' + number);
   document.querySelector('.prep-live').href = item ? '#live/' + item.number : '#live';
   const page = ['materials', 'classroom', 'stories', 'guide'].includes(key) ? key : 'overview';
-  const historyLesson = /^lesson-[1-8]$/.test(destination ?? '') ? Number(destination.slice(7)) : null;
+  const historyLesson = lessons.find(l => 'lesson-' + l.number === destination)?.number;
   const historyStory = /^[0-9]{1,2}$/.test(destination ?? '') ? Number(destination) : null;
-  const pages = { materials, classroom, stories: () => renderHistoryLibrary({ storyId: historyStory, lesson: historyLesson }), guide: renderGuide, overview };
+  const pages = { materials, classroom, stories: () => renderHistoryLibrary({ storyId: historyStory, lesson: historyLesson, program }), guide: () => renderGuide(currentPlan()), overview };
   app.innerHTML = item ? renderLesson(item) : pages[page]();
   const opening = app.querySelector('#bilingual-opening');
   if (opening) activateOpening(opening, diagram);
@@ -481,8 +521,8 @@ async function route(focus) {
     if (link.dataset.route === page) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  if (page === 'guide') stopGuide = startGuide(app.querySelector('[data-guide]'));
-  if (page === 'stories') stopHistory = startHistoryLibrary(app.querySelector('[data-history-library]'), { renderVisual: renderStoryVisual, activateVisual: activateStoryVisual });
+  if (page === 'guide') stopGuide = startGuide(app.querySelector('[data-guide]'),currentPlan());
+  if (page === 'stories') stopHistory = startHistoryLibrary(app.querySelector('[data-history-library]'), { renderVisual: renderStoryVisual, activateVisual: activateStoryVisual, program });
   if (item && (['flow', 'demo-visual'].includes(destination) || (opening && destination === 'bilingual-opening'))) {
     const section = document.getElementById(destination);
     if (section.tagName === 'DETAILS') section.open = true;
@@ -501,11 +541,10 @@ app.addEventListener('change', (event) => {
   const field = event.target;
   if (field.matches('[data-timing-choice]')) {
     const key = field.dataset.timingChoice;
-    timingOptions[key] = key === 'duration' ? Number(field.value) : field.value;
+    saveTiming({[key]: key === 'duration' ? Number(field.value) : field.value});
     const number = Number(field.closest('[data-lesson]').dataset.lesson);
     document.getElementById('timing-result').innerHTML = timingResult(number);
     document.getElementById('timing-status').textContent = '已更新 ' + timingOptions.duration + ' 分鐘時間安排';
-    saveTiming(timingOptions);
     return;
   }
   if (!field.matches('[data-prep]')) return;
@@ -515,7 +554,7 @@ app.addEventListener('change', (event) => {
   prep[number] = states;
   document.getElementById('prep-count').textContent = '備課 ' + prepCount(number) + '/' + prepLabels.length;
   try {
-    localStorage.setItem(prepKey, JSON.stringify(prep));
+    localStorage.setItem(prepKey(), JSON.stringify(prep));
   } catch {
     document.getElementById('prep-status').textContent = '這個瀏覽器目前無法儲存備課進度。';
   }
@@ -539,11 +578,26 @@ app.addEventListener('click', (event) => {
   section.scrollIntoView({ block: 'start' });
 });
 app.addEventListener('toggle', (event) => {
-  if (event.target.id === 'demo-visual' && !event.target.open) pauseDemo(event.target.querySelector('[data-demo]'));
+  if (event.target.id === 'demo-visual' && !event.target.open) pauseDemo();
 }, true);
 document.querySelector('.skip').addEventListener('click', (event) => {
   event.preventDefault();
   document.getElementById('content').focus();
+});
+// A time change in the planner uses replaceState. Back/Forward may then
+// restore a different query without loading a new document.
+window.addEventListener('popstate', () => {
+  const restored = parsePlan(location.search);
+  if ((restored?.count ?? 8) !== count) {
+    location.reload();
+    return;
+  }
+  const duration = restored?.duration ?? initialDuration;
+  if (duration !== timingOptions.duration) {
+    timingOptions.duration = duration;
+    loadPrep();
+    route(true);
+  }
 });
 window.addEventListener('hashchange', () => route(true));
 route(false);

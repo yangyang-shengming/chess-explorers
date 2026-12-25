@@ -1,7 +1,8 @@
 import { course } from './course-data.js';
 import { Chess, DEFAULT_POSITION } from '../vendor/chess.js';
 import { flatArt } from './3d/flat-pieces.js?v=realm-4';
-import { gradeBands, lessonTiming } from './timing.js?v=interactive-opening-1';
+import { programFor } from './program.js?v=tracks-1';
+import { gradeBands } from './timing.js?v=interactive-opening-1';
 import { classSizes } from './planner.js?v=2';
 
 const exercises = new Map(course.exercises.map(item => [item.id, item]));
@@ -80,8 +81,10 @@ function boardCard(group, compact) {
   </figure>`;
 }
 
-export function printPack({ lesson, rows, options }) {
+export function printPack({ count, lesson, rows, options }) {
   const { number, title } = lesson;
+  const { sources, lessonTiming } = programFor(count);
+  const materials = sources[number].map(source => supplies[source]).join('、');
   const group = classSizes.find(({ id }) => id === options.size);
   const band = gradeBands.find(({ id }) => id === options.audience);
   const ids = [...new Set(rows.flatMap(row => row.cue.ids))];
@@ -93,13 +96,13 @@ export function printPack({ lesson, rows, options }) {
   }
   const columns = groups.size > 4 ? Math.ceil(groups.size / 2) : groups.size === 3 ? 3 : 2;
   const header = (page, label) => `<header>
-    <div>棋盤探險隊　／　${label}<b>教師用　${page} / 2</b></div>
+    <div>棋盤探險隊　／　${count} 堂版　／　${label}<b>教師用　${page} / 2</b></div>
     <h2>第 ${number} 堂　${text(title)}<small>${options.duration} 分鐘　${band.label}　${group.label}</small></h2>
   </header>`;
   return `<div class="live-print${rows.length > 7 ? ' lp-long' : ''}${groups.size > 4 ? ' lp-many' : ''}">
     <section>
       ${header(1, '黑板與實體棋盤')}
-      <p><b>備品</b>　每組一副棋具，另備${supplies[number]}。</p>
+      <p><b>備品</b>　每組一副棋具，另備${materials}。</p>
       <p><b>分組</b>　${text(group.setup)}</p>
       <p><b>帶法</b>　${text(lessonTiming[number].grade[band.id])}</p>
       <table>
@@ -116,7 +119,11 @@ export function printPack({ lesson, rows, options }) {
       <p>白方坐在第 1 排，右下角是淺色的 h1。先讓每人指格，再核對答案。</p>
       <div class="lp-boards${groups.size === 4 ? ' lp-pairs' : ''}" style="--lp-cols:${columns}">
         ${[...groups.values()].map(items => boardCard(items, groups.size > 4)).join('')}
-        ${number === 8 ? '<div class="lp-record"><b>復盤記錄</b><p>輪到哪一方　＿＿＿＿＿＿</p><p>原走法　＿＿＿ 到 ＿＿＿</p><p>當時的威脅　＿＿＿＿＿＿</p><p>另一手　＿＿＿ 到 ＿＿＿</p></div>' : ''}
+        ${number === count ? `<div class="lp-record">
+          <b>結業檢核</b><p>□ 自己擺盤　□ 輪流合法走子<br>□ 遇將救王　□ 分清將死與逼和</p>
+          <b>復盤記錄</b><p>輪到哪一方　＿＿＿＿＿＿</p><p>原走法　＿＿＿ 到 ＿＿＿</p>
+          <p>當時的威脅　＿＿＿＿＿＿</p><p>另一手　＿＿＿ 到 ＿＿＿</p>
+        </div>` : ''}
       </div>
       <h3>逐段核對</h3>
       <ol>${rows.map(({ from, end, title, cue }) =>

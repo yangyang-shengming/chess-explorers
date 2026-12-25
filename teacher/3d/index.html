@@ -13,8 +13,10 @@
     if (parent !== window && new URLSearchParams(location.search).get('live') === '1') {
       document.documentElement.classList.add('live-demo');
     }
-    if (!location.hash) location.replace('../');
-    else import('./classroom.js?v=realm-9');
+    if (!location.hash) {
+      const {boardPlan} = await import('./board-plan.js?v=tracks-1');
+      location.replace(boardPlan(location.search).entry);
+    } else import('./classroom.js?v=tracks-1');
   </script>
   <style>
     .live-demo :is(.brand,#classic,#prepare,#screen,#help) { display:none }

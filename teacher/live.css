@@ -79,7 +79,10 @@
 }
 .lc-pick h1 { font-size:clamp(52px,4.9vw,86px); margin:.09em 0 .15em; letter-spacing:.08em }
 .lc-pick section:first-child > p { font-size:clamp(18px,1.5vw,26px); letter-spacing:.045em }
+.lc-program { display:flex; align-items:center; gap:.7em; flex-wrap:wrap }
+.live-room .lc-program .lc-back { gap:0; font-size:.9em; min-height:38px }
 .lc-lessons { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:clamp(12px,3vh,38px) }
+.lc-lessons button:last-child:nth-child(odd) { grid-column:1/-1 }
 .lc-lessons button {
   display:flex; align-items:center; gap:clamp(10px,1.1vw,20px); text-align:left; padding:8px;
   border-radius:13px; border:1px solid #c3d7ff54; background:linear-gradient(120deg,#192c4bf2,#0a1934e8);

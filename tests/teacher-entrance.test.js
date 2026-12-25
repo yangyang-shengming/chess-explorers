@@ -12,15 +12,15 @@ import {createPieces} from '../teacher/3d/pieces.js';
 import {createRegalia} from '../teacher/3d/regalia.js';
 import {createShatter} from '../teacher/3d/shatter.js';
 
-test('空網址先見楊洋老師，能開始第零章或直接進入原本的教師入口',()=>{
+test('空網址先見羊羊老師，能開始第零章或直接進入原本的教師入口',()=>{
   const app={};
   globalThis.document={body:{classList:{toggle(){}}},querySelector:()=>({})};
   try {
     assert.equal(showPortal(app,''),true);
-    assert.match(app.innerHTML,/楊洋老師/);
+    assert.match(app.innerHTML,/羊羊老師/);
     assert.match(app.innerHTML,/第零章・學習地圖導覽/);
-    assert.match(app.innerHTML,/href="#chapter-0"/);
-    assert.match(app.innerHTML,/href="#home"/);
+    assert.match(app.innerHTML,/href="\?plan=8x60#chapter-0"/);
+    assert.match(app.innerHTML,/href="\?plan=8x60#home"/);
     assert.doesNotMatch(app.innerHTML,/gate-card|lesson-grid|<canvas|href=".\/3d\//);
     assert.equal(showPortal(app,'home'),true);
     for (const dest of ['#overview','#stories','#boards','#materials','#classroom','../','#guide','#tour']) {

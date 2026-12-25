@@ -1,5 +1,5 @@
 // Each chapter has an independent entry point for teachers who jump ahead.
-export function boardSteps({prepare,first,ready,fallback,full}) {
+export function boardSteps({prepare,first,ready,fallback,full,lessons}) {
   const steps=[];
   function group(name,items,initial='flat') {
     for (const [i,[target,title,text,options]] of items.entries()) {
@@ -62,8 +62,8 @@ export function boardSteps({prepare,first,ready,fallback,full}) {
     ]);
   }
   group('課程與練習',[
-    ['#courses','跟著教案選題','點「課程地圖」。老師可以從八堂課挑題，也能在地圖下方找到小兵練習。'],
-    ['#chapters button:nth-child(3)','第三堂，救王小隊','點第三堂，打開這堂課的練習題。'],
+    ['#courses','跟著教案選題',`點「課程地圖」。老師可以從${lessons?.length===5?'五':'八'}堂課挑題，也能在地圖下方找到小兵練習。`],
+    ['#chapters button:nth-child(3)','第三堂，'+(lessons?.[2]?.title??'救王小隊'),'點第三堂，打開這堂課的練習題。'],
     ['#exercises a[href="#3A"]','帶全班解將','點「3A 擋住將軍」，看看能不能用一枚棋子擋住黑車。'],
     ['#hint','給孩子一點線索','點「提示」。棋盤會標出要觀察的位置，再按一次可以回題目。'],
     ['#flat [data-square="c1"]','讓白主教來救王','點 c1 的白主教。觀察黑車和白王之間的攻擊線。'],

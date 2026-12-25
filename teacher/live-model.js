@@ -1,5 +1,5 @@
-import { course } from './course-data.js';
-import { gradeBands, lessonTiming } from './timing.js?v=interactive-opening-1';
+import { programFor } from './program.js?v=tracks-1';
+import { gradeBands } from './timing.js?v=interactive-opening-1';
 import { buildTimeline, classSizes, defaultOptions } from './planner.js?v=2';
 import { liveCue } from './live-content.js?v=live-1';
 
@@ -7,9 +7,10 @@ const find = (list, id, fallback) => list.some(item => item.id === id) ? id : fa
 
 // A shared link can pin the class conditions, so that the same stage is still
 // the same activity on a teacher's phone, laptop or a different classroom PC.
-export function livePlan(hash, defaults = defaultOptions, equipment = 'screen') {
+export function livePlan(hash, defaults = defaultOptions, equipment = 'screen', count = 8) {
   const [, n, mode, step, page, config] = hash.split('/');
-  const lesson = course.lessons.find(item => String(item.number) === n) ?? course.lessons[0];
+  const program = programFor(count);
+  const lesson = program.lessons.find(item => String(item.number) === n) ?? program.lessons[0];
   const [duration, audience, size] = (config ?? '').split('-');
   const options = {
     duration: ['60','90'].includes(duration) ? Number(duration) : defaults.duration,
@@ -17,13 +18,14 @@ export function livePlan(hash, defaults = defaultOptions, equipment = 'screen') 
     size: find(classSizes, size, defaults.size),
   };
   const track = (mode === 'screen' || mode === 'board' ? mode : equipment) === 'board' ? 'board' : 'screen';
-  const rows = buildTimeline(lessonTiming[lesson.number], options).map(row => ({
-    ...row, cue: liveCue(lesson.number, row.title),
+  // One short-course lesson can use activities from different original packs.
+  const rows = buildTimeline(program.lessonTiming[lesson.number], options).map(row => ({
+    ...row, cue: row.cue ?? liveCue(row.source ?? program.sources[lesson.number][0], row.title),
   }));
   const index = rows[Number(step) - 1] ? Number(step) - 1 : 0;
   const pages = activityPages(rows[index],track);
   return {
-    lesson, rows, options, track, index,
+    count: program.count, lesson, rows, options, track, index,
     page: pages.includes(page) ? page : pages[0],
     active: ['go','screen','board'].includes(mode),
   };
