@@ -94,7 +94,8 @@ export function renderChapter(key, brand, diagram, plan={count:8,duration:60}) {
   return `<div class="gate chapter ${back ? 'chapter-inner' : 'chapter-cover'}">
     <header class="gate-head">${brand}
       <nav aria-label="備課導覽">
-        ${back ? `<a href="${back[0]}">${icon('left')}${back[1]}</a>` : ''}
+        ${back ? `<a href="${back[0]}">${icon('left')}${back[1]}</a>` :
+          '<a class="gate-arena" href="../arena/" target="_blank" rel="noopener" aria-label="學生對戰站・棋境遠征（另開分頁）">學生對戰站 ↗</a>'}
         <a data-skip-cover href="${back?'#home':planURL(plan,'#home')}">直接進備課站${icon('arrow')}</a>
       </nav>
     </header>

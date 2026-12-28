@@ -59,6 +59,19 @@
 .gate-links small {display:block;font-size:14px;color:#bdcce4}
 .gate-links svg:first-child {width:27px;height:27px;flex:none}
 .gate-links svg:last-child {margin-left:auto;color:#c7d7ee}
+.gate-head nav .gate-arena {color:var(--gold);white-space:nowrap;background:#08142cce;border:1px solid #ffdc9670}
+.gate-head nav .gate-arena:hover {background:#152849;border-color:var(--gold)}
+.gate-links a[target="_blank"] strong {white-space:nowrap}
+.gate-links a[target="_blank"] svg:last-child {transform:rotate(-45deg);color:var(--gold)}
+@media(min-width:741px) {
+  .gate-destinations + .gate-links {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .gate-destinations + .gate-links a {gap:clamp(8px,1vw,14px);padding-inline:clamp(10px,1.3vw,20px)}
+  .gate-destinations + .gate-links small {text-wrap:balance}
+}
+@media(min-width:741px) and (max-width:1000px) {
+  .gate-destinations + .gate-links small {font-size:13px}
+  .gate-destinations + .gate-links svg:first-child {width:21px}
+}
 .gate-card[aria-describedby] {transform:none}
 @media(min-width:741px) and (max-height:675px) {
   .gate-body {padding:18px 0 24px}
@@ -104,6 +117,13 @@
   .gate-label {padding:12px 10px}
   .gate-label strong {font-size:18px}
   .gate-links span {gap:8px}
+}
+@media(max-width:380px) {
+  .chapter-cover .gate-head nav {gap:3px}
+  .chapter-cover .gate-head nav a.gate-arena:not(:last-child) {padding-inline:5px}
+}
+@media(min-width:381px) and (max-width:740px) {
+  .chapter-cover .gate-head nav a.gate-arena:not(:last-child) {padding-inline:8px}
 }
 @media(max-width:470px) {
   .gate-head:has(.gate-live) .gate-brand small {display:none}

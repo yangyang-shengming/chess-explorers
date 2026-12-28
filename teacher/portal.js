@@ -1,7 +1,7 @@
 import { boardURL, planLabel } from './track.js?v=tracks-1';
 import { icon } from './3d/icons.js?v=realm-4';
 import { startTour } from './3d/tour.js?v=tracks-1';
-import { chapterPages, renderChapter, bindChapter } from './chapter-zero.js?v=welcome-1';
+import { chapterPages, renderChapter, bindChapter } from './chapter-zero.js?v=arena-link-1';
 
 const crest = `<svg viewBox="0 0 48 54" width="43" height="48" fill="currentColor" aria-hidden="true">
   <path d="M24 1 45 9v16Q45 42 24 53 3 42 3 25V9Zm0 2L5 10v15q0 15 19 26 19-11 19-26V10Z" fill-rule="evenodd"/>
@@ -16,7 +16,8 @@ const destinations = [
 const shortcuts = [
   ['#materials', 'print', '列印講義', '學生題本與教師解答'],
   ['#classroom', 'chart', '課堂工具', '雙人對弈、復盤與登記'],
-  ['../', 'flag', '學生闖關', '讓孩子自己挑戰題目'],
+  ['../', 'flag', '學生闖關', '練習課堂指定題目'],
+  ['../arena/', 'magic', '學生對戰站', '棋境遠征・AI 對戰與覆盤', true],
 ];
 export const boardRoutes = {
   flat: './3d/?view=flat#start',
@@ -35,8 +36,8 @@ const links = (items, kind) => `<div class="gate-${kind}">${items.map(([href,tit
   `<a href="${href}" class="gate-card"><span class="gate-art" aria-hidden="true"></span>
     <span class="gate-label"><strong>${title}</strong>${icon('arrow')}<span>${copy}</span></span></a>`
 ).join('')}</div>`;
-const quick = items => `<div class="gate-links">${items.map(([href,symbol,title,description]) =>
-  `<a href="${href}">${icon(symbol)}<span><strong>${title}</strong><small>${description}</small></span>${icon('right')}</a>`
+const quick = items => `<div class="gate-links">${items.map(([href,symbol,title,description,newTab]) =>
+  `<a href="${href}"${newTab ? ` target="_blank" rel="noopener" aria-label="${title}，${description}（另開分頁）"` : ''}>${icon(symbol)}<span><strong>${title}</strong><small>${description}</small></span>${icon(newTab ? 'arrow' : 'right')}</a>`
 ).join('')}</div>`;
 
 const homeTour = [
@@ -46,6 +47,7 @@ const homeTour = [
   ['課堂工具', '#materials', '列印講義', '學生版有六道練習題，教師版附提示與解答。'],
   ['課堂工具', '#classroom', '課堂工具', '兩人可以共用一台裝置對弈。賽後回看棋步，也能登記實體對局的結果。'],
   ['課堂工具', '../', '學生闖關', '讓學生從這裡選題，自己在棋盤上練習。'],
+  ['課堂工具', '../arena/', '學生對戰站', '這是孩子回家玩的「棋境遠征」。另開分頁就能體驗 AI 對戰、覆盤和每日挑戰，原本的備課頁會保留。'],
   ['課堂工具', '#guide', '備課導覽', '想複習備課流程，可以從這裡分段看示範。'],
   ['選棋盤', '#boards', '用棋盤示範', '現在點這張卡，進入選棋盤的畫面。'],
 ];
