@@ -48,6 +48,26 @@ test('空網址先見羊羊老師，能開始第零章或直接進入原本的�
   }
 });
 
+test('備課封面和教師入口另開學生對戰站，課堂闖關仍有獨立連結',()=>{
+  const app={};
+  globalThis.document={body:{classList:{toggle(){}}},querySelector:()=>({})};
+  try {
+    for (const key of ['','home']) {
+      showPortal(app,key);
+      const arena=app.innerHTML.match(/<a\b[^>]*\shref=["']\.\.\/arena\/["'][^>]*>[\s\S]*?<\/a>/);
+      assert.ok(arena,'找不到棋境遠征入口');
+      const tag=arena[0].split('>')[0];
+      assert.match(tag,/\starget=["']_blank["']/);
+      assert.match(tag,/\srel=["'][^"']*\bnoopener\b/);
+      const label=tag.match(/\saria-label=["']([^"']*)["']/)?.[1] ?? arena[0].replace(/<[^>]*>/g,'');
+      assert.match(label,/學生|棋境遠征/);
+    }
+    assert.match(app.innerHTML,/<a\b[^>]*\shref=["']\.\.\/["']/);
+  } finally {
+    delete globalThis.document;
+  }
+});
+
 test('第零章以第八堂的一步為例，八站皆對應實際備課包',()=>{
   globalThis.document={};
   try {

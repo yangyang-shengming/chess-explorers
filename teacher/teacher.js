@@ -13,7 +13,7 @@ import { renderStoryVisual, activateStoryVisual } from '../story-visuals.js?v=pi
 import { openingSchedule } from './welcome-slide.js?v=welcome-1';
 import { renderOpening, activateOpening } from './opening.js?v=welcome-1';
 import { pieceArt } from '../piece-art.js?v=pieces-4';
-import { showPortal } from './portal.js?v=welcome-1';
+import { showPortal } from './portal.js?v=arena-link-1';
 import { practice } from './practice.js?v=tracks-1';
 
 const publicSite = new URL('../', import.meta.url).href;

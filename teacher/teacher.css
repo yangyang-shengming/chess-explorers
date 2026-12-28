@@ -50,7 +50,18 @@ h1, h2 { text-wrap: balance; }
 .realm-link { gap: 8px; color: #fff1cb; border-color: #273866; background: linear-gradient(110deg, #0d1832, #364579); }
 .realm-link svg { color: #ffda93; }
 .realm-link:hover { background: #314a81; }
-.site-link { flex-shrink: 0; }
+.student-links { display: flex; gap: 8px; flex-shrink: 0; }
+.student-links a { white-space: nowrap; }
+@media (min-width: 721px) and (max-width: 1150px) {
+  .top-inner { flex-wrap: wrap; padding-block: 10px; gap: 8px; }
+  .top nav { flex-basis: 100%; order: 1; }
+}
+@media (max-width: 410px) {
+  .top .wordmark { gap: 4px; }
+  .top .wordmark strong { font-size: 1rem; }
+  .top .brand-icon { display: none; }
+  .student-links { gap: 4px; }
+}
 
 .hero {
   display: grid; grid-template-columns: minmax(0, 1.26fr) minmax(250px, .74fr); gap: 26px; align-items: center;
