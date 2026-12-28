@@ -15,6 +15,11 @@
 body { margin: 0; }
 body:has(.prep-wait) { background:#0b1631 }
 body:has(.prep-wait) > :is(.top,.footer) { display:none }
+/* Let the browser lay out the shared navigation during the first network
+   wait. Keep it out of view and the tab order until the lesson is ready. */
+.prep-entry body:has(.prep-wait) > :is(.top,.footer) {
+  display:block; position:fixed; visibility:hidden; inset-inline:0; top:0;
+}
 .prep-wait { display:grid; place-items:center; min-height:92svh; color:#fff3c7; }
 #app[aria-busy=true]::after {
   content:"載入中…"; position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
