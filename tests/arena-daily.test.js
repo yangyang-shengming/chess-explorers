@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as module from 'node:module';
+import { Worker as NodeWorker } from 'node:worker_threads';
+import { fileURLToPath } from 'node:url';
 import { Chess } from '../vendor/chess.js';
-import { dailyPuzzle } from '../arena/daily.js';
+import { dailyPuzzle, primer } from '../arena/daily.js';
+import { chance } from '../review-engine.js';
 
 const date = n => new Date(Date.UTC(2026, 11, 22 + n)).toISOString().slice(0, 10);
 
@@ -62,5 +66,66 @@ test('each task accepts exactly its solutions, including both mating captures an
   for (const [i, expected] of keys.entries()) {
     const {answers, title} = dailyPuzzle(date(i));
     assert.deepEqual(answers.sort(), expected.split(' ').sort(), title);
+  }
+});
+
+test('the warm-up before a first game is three plain mates in one', () => {
+  const tasks = primer();
+  assert.deepEqual(tasks.map(task => task.primer), [0, 1, 2]);
+  assert.deepEqual(tasks.map(task => task.title), ['城牆上的缺口', '秘塔的角落', '雙塔天梯']);
+  for (const task of tasks) {
+    const game = new Chess(task.fen);
+    assert.equal(game.turn(), 'w');
+    assert.ok(task.answers.length >= 1);
+    for (const answer of task.answers) {
+      const board = new Chess(task.fen);
+      board.move({from: answer.slice(0, 2), to: answer.slice(2, 4)});
+      assert.equal(board.isCheckmate(), true, task.title);
+    }
+  }
+});
+
+test('no accepted answer throws the game away, judged by the bundled engine', {
+  skip: !module.registerHooks && 'requires Node 22.15+ with module.registerHooks',
+}, async t => {
+  const thread = new NodeWorker(`
+    const { parentPort, workerData } = require('node:worker_threads');
+    require('node:module').registerHooks({
+      load(url, context, next) {
+        return next(url, url.endsWith('.js') ? { ...context, format:'commonjs' } : context);
+      }
+    });
+    const instance = require(workerData)();
+    instance.listener = line => parentPort.postMessage(line);
+    parentPort.on('message', cmd => instance.processCommand(cmd));
+  `, { eval: true, workerData: fileURLToPath(new URL('../vendor/stockfish/stockfish-19-lite-single.js', import.meta.url)) });
+  t.after(() => thread.terminate());
+  let listener;
+  thread.on('message', data => { for (const line of String(data).split('\n')) listener?.(line.trim()); });
+  const until = read => new Promise(resolve => { listener = line => { const value = read(line); if (value !== undefined) { listener = null; resolve(value); } }; });
+  thread.postMessage('uci');
+  await until(line => line === 'uciok' ? true : undefined);
+  // Winning chances for the side to move, as in the review.
+  async function chances(fen) {
+    let score = 0;
+    thread.postMessage('position fen ' + fen);
+    thread.postMessage('go depth 12');
+    await until(line => {
+      const found = /score (cp|mate) (-?\d+)(?! (?:upper|lower)bound)/.exec(line);
+      if (found) score = found[1] === 'mate' ? Math.sign(+found[2]) * 5000 : +found[2];
+      return line.startsWith('bestmove') ? true : undefined;
+    });
+    return chance(score);
+  }
+  for (let day = 0; day < 32; day++) {
+    const date = new Date(Date.UTC(2026, 11, 22) + day * 864e5).toISOString().slice(0, 10);
+    const puzzle = dailyPuzzle(date);
+    const best = await chances(puzzle.fen);
+    for (const answer of puzzle.answers) {
+      const board = new Chess(puzzle.fen);
+      board.move({from: answer.slice(0, 2), to: answer.slice(2, 4), promotion: answer[4]});
+      const kept = board.isCheckmate() ? 100 : board.isGameOver() ? 50 : 100 - await chances(board.fen());
+      assert.ok(best - kept <= 20, puzzle.title + ' ' + answer + ': ' + Math.round(best) + ' → ' + Math.round(kept));
+    }
   }
 });

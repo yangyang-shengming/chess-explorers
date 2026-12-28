@@ -1,6 +1,7 @@
-import {levels,levelOf,num} from './levels.js?v=5';
-import {companionName} from './companions.js?v=5';
-import {icon} from './art.js?v=5';
+import {levels,levelOf,num} from './levels.js?v=7';
+import {companionName} from './companions.js?v=7';
+import {icon} from './art.js?v=6';
+import {dayLimit} from './passport.js?v=2';
 
 export function today(date=new Date()){
   return [date.getFullYear(),num(date.getMonth()+1),num(date.getDate())].join('-');
@@ -11,13 +12,15 @@ const face=l=>`<img class="portrait" alt="" src="art/face-${l.art}.webp">`;
 export function partyPage(party,rival){
   return `${party.count===10?'<div class="hint"><strong>終章　·　黎明再臨</strong><p>十位夥伴把棋子放回鐘下。第十聲響起，第一束陽光越過村莊，橘貓把披風甩上肩。「明天，換我們來守這座鐘樓吧！」</p></div>':''}
     <p>打贏一場正式對戰就能招募對手。選一位同行，輪到你走棋時，他會給你觀察局面的提示。</p>
+    <p>在獲勝的對局裡真的用出他的棋招，就能敲響他的鐘聲印記。目前 ${party.seals} / 10。</p>
     <div class="team-list">${levels.slice().sort((a,b)=>Number(party.has(b.id))-Number(party.has(a.id))).map(l=>{
       const active=party.active===l.id;
       const unlocked=party.has(l.id);
       const waiting=rival===l.id;
       return `<div class="teammate ${unlocked?'unlocked':''}">
         ${face(l)}
-        <div><strong>${companionName(l.id)}</strong><small>${l.skill}</small></div>
+        <div><strong>${companionName(l.id)}</strong><small>${l.skill}</small>
+          ${unlocked?`<small class="bell-line ${party.sealed(l.id)?'rung':''}">${icon('bell')}${party.sealed(l.id)?'鐘聲印記已敲響':'印記：'+l.seal}</small>`:''}</div>
         ${unlocked?`<button class="btn ${active?'gold':''}" data-ally="${active?0:l.id}" aria-label="${active?'休息':'帶上'}${companionName(l.id)}" ${waiting&&!active?'disabled':''}>${waiting&&!active?'對戰中':active?'休息':'同行'}</button>`:
           `<small>打贏第 ${l.id} 關</small>`}
       </div>`;
@@ -50,7 +53,7 @@ export function journal(s,party,shelf){
       ${metric('對戰勝率',pct(s.wins,s.games),s.wins+' 勝 · '+s.draws+' 和 · '+s.losses+' 負')}
       ${metric('覆盤好棋率',pct(s.good,s.moves),s.moves?s.good+' 手好棋 / '+s.moves+' 手':'等待第一次覆盤')}
       ${metric('每日連續過關',s.streak+' 天','共完成 '+s.days+' 天')}
-      ${metric('招募夥伴',party.count+' / 10',party.active?companionName(party.active)+' 同行':'打贏就能邀請')}
+      ${metric('招募夥伴',party.count+' / 10',party.count?'鐘聲印記 '+party.seals+' / 10':'打贏就能邀請')}
     </div>
     <div class="panels">
       <div class="log-column">
@@ -77,6 +80,31 @@ export function journal(s,party,shelf){
         ${party.has(10)?`<p class="achieved"><strong>${party.defeatedAwakened?'已擊敗覺醒魔王':'覺醒魔王已解鎖'}</strong><br>覺醒戰不計入主線統計。到「對局紀錄」就能覆盤。</p>`:''}
       </section>
     </div>
+    <section class="passport">
+      <div><h2>換裝置繼續</h2>
+      <p>用遠征密碼帶走夥伴、鐘聲印記和各關戰績。每日挑戰可帶走最近 ${dayLimit} 次的過關日期。棋譜和錯題留在原裝置。</p></div>
+      <div class="row"><button class="btn" data-do="passport">${icon('save')}取得遠征密碼</button>
+      <button class="btn" data-do="passportEnter">${icon('right')}輸入遠征密碼</button></div>
+    </section>
     <p class="fine">資料只保存在這台裝置的瀏覽器。戰績依對戰難度統計，含認輸，不含重試或練習。好棋率和錯題採最近 ${s.analyzed} 局覆盤中你走的棋（上限 100 局，含未完局），「最佳一手」「漂亮好棋」「穩穩走」都算好棋。這是練習紀錄，不代表正式棋力積分。</p>
   </section>`;
+}
+
+const carryRules='每關的勝、和、負場數分別取較大的數字。例如同一關在平板上有 2 勝，電腦上有 3 勝，搬家後保留 3 勝，不會加成 5 勝。';
+
+export function passportPage(code){
+  return `<p>複製密碼或拍照。在另一台裝置打開棋境遠征，到「成長紀錄」輸入，就能接著玩。</p>
+    <output class="code" aria-label="遠征密碼">${code}</output>
+    <div class="end-buttons"><button class="btn gold" data-do="passportCopy">${icon('save')}複製密碼</button>
+    <button class="btn" data-do="dismiss">完成</button></div>
+    <p class="fine">${carryRules}</p>
+    <p class="fine">密碼只記到現在為止。換裝置前，記得再取得一次最新的密碼。</p>`;
+}
+export function passportEntry(){
+  return `<p>輸入另一台裝置的遠征密碼。夥伴和印記會合併。每日挑戰可帶走最近 ${dayLimit} 次的過關日期。棋譜和錯題留在原裝置。</p>
+    <p>${carryRules}</p>
+    <input class="code-field" aria-label="遠征密碼" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如 04G2H-…">
+    <p class="code-error" role="alert"></p>
+    <div class="end-buttons"><button class="btn gold" data-do="passportApply">${icon('right')}接續遠征</button>
+    <button class="btn" data-do="dismiss">取消</button></div>`;
 }

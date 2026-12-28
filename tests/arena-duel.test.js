@@ -14,7 +14,7 @@ test('student entry point has its own ten worlds with no teacher routes',()=>{
   const root=new URL('../arena/',import.meta.url);
   assert.equal(levels.length,10);
   assert.equal(levelOf(10).title,'終極魔王');
-  assert.equal(levelOf(0).title,'新手入門');
+  assert.equal(levelOf(0).title,'橘貓騎士');
   assert.equal(new Set(levels.map(l=>l.realm)).size,10);
   for(const {id} of levels)for(const prefix of ['','face-']){
     assert.equal(readFileSync(new URL('art/'+prefix+id+'.webp',root)).toString('ascii',8,12),'WEBP');

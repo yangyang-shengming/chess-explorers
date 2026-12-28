@@ -73,6 +73,11 @@ export function bindMoveAnalysis(onChange) {
     const mark = markAt(ply);
     current.hidden = !mark;
     current.textContent = mark ? mark.symbol + ' ' + mark.label + '（' + (mark.manual ? '手動標記' : '引擎建議') + '）' : '';
+    if (!mark?.manual && notes[ply]?.mateReply) {
+      current.textContent += notes[ply].forcedMate
+        ? '這時已無法避免下一步被將死，試著回到前一回合。'
+        : '對方下一步能將死（' + notes[ply].mateReply + '）！試試另一個走法，先保護王。';
+    }
     const best = notes[ply]?.bestMove;
     const move = records[ply]?.move;
     const canCompare = /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(best ?? '') &&
@@ -163,7 +168,7 @@ export function bindMoveAnalysis(onChange) {
     target.message = '準備分析…';
     render();
     try {
-      const { reviewGame } = await import('./review-engine.js?v=review-1');
+      const { reviewGame } = await import('./review-engine.js?v=review-2');
       if (run.signal.aborted) return;
       target.complete = false;
       target.notes = [];

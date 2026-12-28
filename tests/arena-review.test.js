@@ -77,6 +77,24 @@ test('replay recognizes repeated positions and the player’s own key moments as
   results[7] = { moveLoss: 200 };
   assert.deepEqual(keyMoments(records, results, 'w'), [7, 3, 5]);
   assert.deepEqual(keyMoments(records, [], 'w'), []);
+  // A move that keeps the game won is not a key moment, however many
+  // centipawns the engine counts. Winning chances decide the order.
+  const graded = [null,
+    { moveLoss: 2300, chanceLoss: 0.1, kind: 'excellent' }, null,
+    { moveLoss: 90, chanceLoss: 8, kind: 'inaccuracy' }, null,
+    { moveLoss: 400, chanceLoss: 31, kind: 'blunder' }];
+  assert.deepEqual(keyMoments(records, graded, 'w'), [5, 3]);
+  graded[7] = { moveLoss: 3000, chanceLoss: 0.9, kind: 'blunder', mateReply: 'Qh4#', forcedMate: false };
+  assert.deepEqual(keyMoments(records, graded, 'w'), [7, 5, 3]);
+});
+
+test('a forced mate suggests looking back without asking for an impossible defense', () => {
+  const records = play('h3', '8/8/8/8/8/3q4/2k4P/K7 w - - 0 1');
+  const note = lesson(records, 1, { ...suggestion('h2h3'), forcedMate: true });
+  assert.equal(note.label, '無法避免');
+  assert.equal(note.best, '');
+  assert.equal(note.from, null);
+  assert.match(note.comment, /怎麼走.*將死.*前一回合/);
 });
 
 test('analysis respects cancellation and rejects damaged histories', async () => {

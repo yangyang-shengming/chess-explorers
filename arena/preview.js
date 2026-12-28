@@ -1,5 +1,5 @@
 import {newDuel,playMove} from './duel.js?v=5';
-import {icon} from './art.js?v=5';
+import {icon} from './art.js?v=6';
 
 // A rehearsal never reads or writes the student's browser storage, including
 // the ordinary board, music, party and review preferences.

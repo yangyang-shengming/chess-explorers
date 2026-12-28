@@ -204,3 +204,29 @@ test('bundled Stockfish WASM plays an opening and finds mate at full skill', {
   const mate = gameAfter('f3', 'e5', 'g4');
   assert.equal(mate.move(await chooseMove(mate, 10, awakened)).san, 'Qh4#');
 });
+
+test('on an inattentive turn the wolf and the dragon leave their own lesson on the board', async t => {
+  const { feat } = await import('../arena/companions.js');
+  const { loot } = await import('../arena/tactics.js');
+  let roll = .1;
+  t.mock.method(Math, 'random', () => roll);
+  const lessons = [
+    [5, 'rnqk3r/pp1b1pp1/2p5/3pP3/P7/R1PQ4/1P2PPPP/1NB1KBNR b K - 0 12'],
+    [7, '1rb1kbnr/pp1qppp1/n2p4/2p4P/P6P/1P2PP1N/R1PP4/1NBQKB1R b Kk - 0 10'],
+  ];
+  for (const [level, fen] of lessons) {
+    const invites = async () => {
+      const game = new Chess(fen);
+      game.move(await chooseMove(game, level));
+      return loot(new Chess(game.fen())) === 0 && game.moves({ verbose: true }).some(reply => feat(level, reply));
+    };
+    roll = .1;
+    assert.equal(await invites(), true, 'level ' + level + ' offers its idea and nothing for free');
+    roll = .95;
+    assert.equal(await invites(), false, 'an attentive level ' + level + ' offers nothing');
+  }
+  // Other guardians keep their usual lapse.
+  roll = .1;
+  const game = new Chess(lessons[0][1]);
+  assert.ok(game.move(await chooseMove(game, 6)));
+});

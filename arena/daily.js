@@ -43,7 +43,7 @@ const puzzles = [
     '從對方的王往回看，哪種走法能繞個彎攻擊它？', '小兵升變成馬，跳躍的攻擊同時盯住王和皇后。'],
   ['mate', 'Kg1 Ra6 Rb7 kg8', '雙塔天梯',
     '一輛車已經封住王的退路，試試另一輛車。', '一輛車封路，另一輛車將軍。兩輛車就像一架梯子。'],
-  ['block', 'Ka1 Nd3 Pf4 kg8 bh8 ph5', '林間護衛',
+  ['block', 'Ka1 Pa2 Bb1 Nd3 Pf4 kg8 bh8', '林間護衛',
     '馬能跳進攻擊線上嗎？找找有同伴保護的格子。', '馬跳到斜線上。就算對方主教吃了馬，也有同伴可以吃回去。'],
   ['queen', 'Kg1 Rc1 Nd5 ka8 qc7 pd7', '皇后的兩道影子',
     '試著找兩種不同的吃法。一枚棋走直線，另一枚會跳。', '車和馬都能安全地吃掉皇后。多看一眼，常能找到另一條路。'],
@@ -141,4 +141,15 @@ export function dailyPuzzle(day) {
   const fen = position(pieces, variant);
   const answers = solutions(new Chess(fen), topic);
   return {id: 'day-' + day, topic, title, fen, goal: goals[topic], hint, answers, explanation};
+}
+
+// Three mates in one for a first game: the back rank, a queen beside her king
+// and two rooks. Each is the plainest form of a mate the student will need.
+export function primer() {
+  return ['城牆上的缺口', '秘塔的角落', '雙塔天梯'].map((name, i) => {
+    const [topic, pieces, title, hint, explanation] = puzzles.find(puzzle => puzzle[2] === name);
+    const fen = position(pieces, 0);
+    return {id: 'primer-' + i, primer: i, topic, title, fen, goal: goals[topic], hint,
+      answers: solutions(new Chess(fen), topic), explanation};
+  });
 }

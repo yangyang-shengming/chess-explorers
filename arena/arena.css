@@ -301,3 +301,21 @@ details summary{cursor:pointer;color:var(--gold)}
 @media(prefers-reduced-motion: reduce){
  *,*::before,*::after{animation:none!important;transition:none!important}
 }
+/* A phone held sideways: size the board by the height that is left, so the
+   player's own back rank never falls below the screen. */
+@media(max-height:480px) and (min-aspect-ratio:13/10){
+ :root{--top:46px}
+ .brand{font-size:17px}
+ nav .btn,nav .tool{min-height:34px;padding:.2em .7em;font-size:13px}
+ .table{--size:min(46vw,calc(100svh - var(--top) - 92px));display:grid;grid-template-columns:var(--size) minmax(230px,1fr);gap:2.5vw;align-items:start;justify-content:center;max-width:none;min-height:0;margin:0 3vw;padding:0}
+ .player,.rival,.scrubber{height:40px;margin:2px 0;font-size:12px;gap:5px;white-space:nowrap}
+ [data-mode=play] .player,[data-mode=play] .rival{margin:2px 0;padding:0 5px}
+ .rival .portrait{width:28px;height:28px}
+ .player .tool,.rival .tool{width:24px}
+ .hud,.review .hud{width:auto;align-self:start;margin:44px 0 0}
+ .fight-title,.review-title{display:none}
+ .dashboard{font-size:14px;gap:7px;padding:10px;max-height:calc(100svh - var(--top) - 52px);overflow:auto}
+ .dashboard #message h2,.dashboard #moves{display:none}
+ #message p{min-height:0;margin:0;font-size:14px}
+ .actions .btn{font-size:13px;min-height:36px;padding:.4em .3em}
+}

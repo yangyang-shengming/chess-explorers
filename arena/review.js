@@ -2,7 +2,7 @@ import { Chess } from '../vendor/chess.js';
 
 // The worker checks the whole move history and streams one grade per half-move.
 // A review and a game never share a worker or change each other's board.
-export { reviewGame as analyze } from '../review-engine.js';
+export { reviewGame as analyze, mateRisk } from '../review-engine.js?v=review-2';
 
 const labels = {
   top: '最佳一手', excellent: '漂亮好棋', good: '穩穩走',
@@ -99,7 +99,11 @@ function explain(actual, best, kind, wasChecked) {
   if (board.isInsufficientMaterial()) return '剩下的棋子無法將死對方，雙方和棋。';
   if (board.isDrawByFiftyMoves()) return '雙方各走了至少 50 手，期間沒有人吃子或移動兵。';
   if (!best || best.move.lan === move.lan) return describe(actual, wasChecked);
-  if (best.board.isCheckmate()) return '差一步！' + mover(best.move) + '走到 ' + best.move.to + ' 就能將死' + opponent(move) + '王。';
+  if (best.board.isCheckmate()) {
+    const reply = board.moves({ verbose: true }).find(m => m.san.endsWith('#'));
+    const warning = reply ? mover(reply) + '走到 ' + reply.to + ' 就能將死' + opponent(reply) + '王。' : '';
+    return warning + '差一步！' + mover(best.move) + '走到 ' + best.move.to + ' 就能將死' + opponent(move) + '王。';
+  }
   if (['mistake', 'blunder', 'inaccuracy'].includes(kind)) {
     const risk = danger(actual, best);
     if (risk) return risk;
@@ -127,11 +131,12 @@ export function lesson(records, index, result) {
   const board = new Chess(before);
   const wasChecked = board.isCheck();
   const move = board.move(records[index].move);
-  const best = alternative(before, result?.bestMove);
+  const best = result?.forcedMate ? null : alternative(before, result?.bestMove);
   const kind = best && Object.hasOwn(labels, result.kind) ? result.kind : 'pending';
   return {
-    label: labels[kind], kind, actual: notation(move), best: best ? notation(best.move) : '',
+    label: result?.forcedMate ? '無法避免' : labels[kind], kind, actual: notation(move), best: best ? notation(best.move) : '',
     comment: repeated(records, index) ? '同一個局面已經出現三次。回頭找找，可以在哪一手換個走法？'
+      : result?.forcedMate ? '這時怎麼走，對手都能在下一步將死。回到前一回合，看看哪裡能先保護王。'
       : explain({ board, move }, best, kind, wasChecked),
     from: best?.move.from ?? null, to: best?.move.to ?? null,
   };
@@ -142,5 +147,9 @@ export function keyMoments(records, results, color) {
   for (let i = 1; i < records.length; i++) {
     if (records[i]?.move?.color === color && Number.isFinite(results?.[i]?.moveLoss)) plies.push(i);
   }
-  return plies.sort((a, b) => results[b].moveLoss - results[a].moveLoss || a - b).slice(0, 3);
+  // Show preventable mates first, even if the engine already saw a lost game.
+  const mate = i => results[i].mateReply && !results[i].forcedMate ? 1 : 0;
+  const cost = i => results[i].chanceLoss ?? results[i].moveLoss;
+  return plies.filter(i => !['top', 'excellent', 'good'].includes(results[i].kind))
+    .sort((a, b) => mate(b) - mate(a) || cost(b) - cost(a) || a - b).slice(0, 3);
 }

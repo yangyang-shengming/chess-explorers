@@ -4,7 +4,7 @@ import { bindElo } from './elo-ui.js?v=data-safety-1';
 import { playerKey, playerName } from './elo.js?v=data-safety-1';
 import { readGameLog, specialMove } from './game-log.js?v=data-safety-1';
 import { newestMatchDraft, readMatchDrafts, removeMatchDraft, saveMatchDraft } from './match-draft.js?v=data-safety-1';
-import { bindMoveAnalysis } from './review-ui.js?v=review-1';
+import { bindMoveAnalysis } from './review-ui.js?v=review-2';
 import { pieceArt } from './piece-art.js?v=pieces-4';
 import { markTargets, matchOutcome, movesTo, startPuzzle, tryMove } from './rules.js?v=data-safety-1';
 
