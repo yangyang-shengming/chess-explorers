@@ -4,7 +4,7 @@ import { icon } from './3d/icons.js?v=realm-7';
 import { storyTitles } from './story-titles.js?v=library-1';
 import { volumes, illustration, findStories, turnPage, drawStory } from './volumes.js?v=spell-1';
 import { quizFor, letters, guessIndex } from './story-quiz.js?v=spell-1';
-import { bookMotion } from './book-motion.js?v=spell-1';
+import { bookMotion } from './book-motion.js?v=perf-1';
 import { bookAudio } from './book-audio.js?v=spell-1';
 
 const mediaLabels = { video: '影片', image: '圖片', replay: '棋譜' };
@@ -165,12 +165,35 @@ export function startHistoryLibrary(root, { renderVisual, activateVisual, progra
   let matches;
   let disposeVisual;
   let returnTo;
+  let prepared, nextImage;
+  const canWarm = !navigator.connection?.saveData;
+  // The four opening pages share a single illustration sheet. Let the browser
+  // lay out one real page while the class is looking at the book covers.
+  function primeOpening() {
+    if (!canWarm || current || !root.isConnected || catalog.open || prepared) return;
+    prepared = volumes[0].stories[0];
+    display.innerHTML = spread(prepared);
+    reader.inert = true;
+    reader.classList.add('primed');
+  }
+
+  function warmNext() {
+    if (!canWarm || !current || chapters.length < 2) return;
+    const {sheet} = illustration.get(turnPage(chapters,current,1).id);
+    if (sheet === illustration.get(current.id).sheet || nextImage?.dataset.sheet === sheet) return;
+    nextImage = new Image();
+    nextImage.fetchPriority = 'low';
+    nextImage.dataset.sheet = sheet;
+    nextImage.src = './' + sheet + '.webp';
+    nextImage.decode?.().catch(() => {});
+  }
   document.body.classList.add('in-library');
   document.querySelector('meta[name="theme-color"]').content = '#0b1831';
   document.title = '魔法故事書櫃｜棋盤探險隊';
 
-  function browsing(on) {
-    shelf.hidden = get('[data-home]').hidden = !on;
+  function browsing(on, flying = false) {
+    shelf.hidden = !on && !flying;
+    get('[data-home]').hidden = !on;
     reader.hidden = action('shelf').hidden = action('notes').hidden = action('project').hidden = on;
     root.classList.toggle('reading', !on);
   }
@@ -210,11 +233,14 @@ export function startHistoryLibrary(root, { renderVisual, activateVisual, progra
     const entering = !current;
     const previous = display.firstElementChild;
     const source = entering && !initial && get(`[data-volume="${story.topic}"]`);
-    const origin = source && source.querySelector('.binding').getBoundingClientRect();
+    const origin = motion.depart(source, shelf);
     current = story;
     chapters = collection;
-    browsing(false);
-    display.innerHTML = spread(story);
+    if (prepared !== story) display.innerHTML = spread(story);
+    prepared = undefined;
+    reader.inert = false;
+    reader.classList.remove('primed');
+    browsing(false, !!origin);
     const question = get('[data-history-question]');
     get('h1').removeAttribute('data-route-title');
     question.setAttribute('data-route-title', '');
@@ -234,6 +260,7 @@ export function startHistoryLibrary(root, { renderVisual, activateVisual, progra
       if (entering) motion.open(source, origin, shelf);
       else motion.turn(previous, backward);
     }
+    warmNext();
   }
 
   function scrollToTop() {
@@ -403,7 +430,10 @@ export function startHistoryLibrary(root, { renderVisual, activateVisual, progra
     topic.value = requested.topic;
     read(requested, volumeFor(requested).stories, { initial:true });
   } else if (lesson.value) openCatalog();
+  else if ('requestIdleCallback' in window) requestIdleCallback(primeOpening);
+  else setTimeout(primeOpening, 350);
   return () => {
+    nextImage = undefined;
     motion.finish();
     audio.close();
     root.removeEventListener('click', onClick);

@@ -1,4 +1,4 @@
-import {board,animateMove} from './board.js?v=3';
+import {board,animateMove,highlightSelection} from './board.js?v=4';
 
 // Keep one live renderer for the current view. A late import must never
 // overwrite another game or a switch back to the flat board.
@@ -21,7 +21,9 @@ export function createView({tap,toast,storage,flatOnly=false}){
   function flat(grid,game,orientation,opts){
     grid.classList.remove('in-3d');
     const active=document.activeElement?.dataset.square;
-    grid.innerHTML=board(game,orientation,{...opts,focus:opts.focus||active});
+    const options={...opts,focus:opts.focus||active};
+    if(opts.selectionOnly)highlightSelection(grid,game,orientation,options);
+    else grid.innerHTML=board(game,orientation,options);
     if(opts.focus||active)grid.querySelector('[tabindex="0"]')?.focus({preventScroll:true});
     animateMove(grid,opts.motion,orientation);
   }
@@ -37,7 +39,7 @@ export function createView({tap,toast,storage,flatOnly=false}){
   }
   function draw(game,orientation,opts={}){
     const grid=document.querySelector('#grid');
-    last=[game,orientation,{...opts,motion:null}];
+    last=[game,orientation,{...opts,motion:null,selectionOnly:false,targets:null}];
     if(!three){flat(grid,game,orientation,opts);return}
     if(stage)return stage.render(game,orientation,opts);
     if(request)return request.pending;
@@ -49,7 +51,7 @@ export function createView({tap,toast,storage,flatOnly=false}){
     };
     grid.classList.add('in-3d');
     grid.innerHTML='<div class="summon" role="status">正在召喚棋子…</div>';
-    ticket.pending=import('./three-board.js').then(async mod=>{
+    ticket.pending=import('./three-board.js?v=2').then(async mod=>{
       if(request!==ticket)return;
       const host=document.createElement('div');
       host.className='scene3d';

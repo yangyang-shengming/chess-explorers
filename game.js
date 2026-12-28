@@ -191,9 +191,12 @@ function renderBoard() {
     if (checked) description.push('被將軍');
     if (marked) description.push('已找到');
     if (legal.has(square)) description.push(legal.get(square) ? '可以吃子' : '合法落點');
-    choice.setAttribute('aria-label', description.join('，'));
-    choice.setAttribute('aria-pressed', String(square === state.selected || marked));
-    choice.tabIndex = square === state.cursor ? 0 : -1;
+    const label = description.join('，');
+    const pressed = String(square === state.selected || marked);
+    const tabIndex = square === state.cursor ? 0 : -1;
+    if (choice.getAttribute('aria-label') !== label) choice.setAttribute('aria-label', label);
+    if (choice.getAttribute('aria-pressed') !== pressed) choice.setAttribute('aria-pressed', pressed);
+    if (choice.tabIndex !== tabIndex) choice.tabIndex = tabIndex;
     choice.classList.toggle('is-selected', square === state.selected);
     choice.classList.toggle('is-checked', checked);
     choice.classList.toggle('is-hinted', hints.includes(square));
@@ -202,15 +205,15 @@ function renderBoard() {
     choice.classList.toggle('is-marked', marked);
     choice.classList.toggle('is-legal', legal.has(square));
     choice.classList.toggle('is-legal-capture', legal.get(square) === true);
-    pieceNode.hidden = !piece;
+    if (pieceNode.hidden !== !piece) pieceNode.hidden = !piece;
     if (piece) {
       const source = pieceArt(piece.color, piece.type);
       if (pieceNode.src !== source) pieceNode.src = source;
     } else {
       pieceNode.removeAttribute('src');
     }
-    targetNode.hidden = !target;
-    markNode.hidden = !marked;
+    if (targetNode.hidden !== !target) targetNode.hidden = !target;
+    if (markNode.hidden !== !marked) markNode.hidden = !marked;
   }
 }
 

@@ -121,3 +121,32 @@ test('雙人對弈可從課堂切到復盤，再回上一手試別的走法', ()
   assert.doesNotMatch(review.html, /e5 黑兵/);
   assert.doesNotMatch(stage('8A').html, /c5 黑兵/);
 });
+
+test('對弈只替換變動格，走棋、復盤及重來仍和完整重畫相同', () => {
+  const full = stage('8A');
+  const squares = html => html.match(/<button class="lb-cell[^>]*>.*?<\/button>/g);
+  const children = squares(full.html).map(outerHTML => ({outerHTML}));
+  assert.equal(children.length, 64);
+  let lines = '';
+  const grid = {
+    children,
+    querySelector: () => lines ? {remove() { lines = ''; }} : null,
+    insertAdjacentHTML: (_, html) => { lines += html; },
+  };
+  const caption = {};
+  const container = { querySelector: selector => selector === '.lb-grid' ? grid : caption };
+  mountLiveBoard(container,'8A',false);
+  const initial = container.innerHTML;
+  // Fail if even the untouched a8 rook is rewritten.
+  Object.freeze(children[0]);
+  for (const value of ['e2','e4','e7','e5','undo','redo','reset']) {
+    const key = value.length === 2 ? 'Square' : 'Action';
+    const dataset = {['lb' + key]: value};
+    container.onclick({target: {closest: () => ({dataset})}, detail: 1});
+    full.click(key,value);
+    assert.equal(container.innerHTML,initial);
+    assert.deepEqual(children.map(cell => cell.outerHTML),squares(full.html));
+    assert.equal(lines,full.html.match(/<svg class="lb-lines".*?<\/svg>/s)?.[0] ?? '');
+    assert.ok(full.html.includes(caption.outerHTML));
+  }
+});

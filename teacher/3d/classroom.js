@@ -265,7 +265,15 @@ function showCoverage(map) {
   }
 }
 
+const cells = [];
+function setAttributeIfChanged(element, name, value) {
+  if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+}
+const heatStyles = new WeakMap();
 function paintHeat(tile,dot,cell) {
+  const key = cell && [cell.fill,cell.w,cell.b].join('/');
+  if (heatStyles.get(tile) === key) return;
+  heatStyles.set(tile,key);
   tile.style.backgroundColor=dot.style.backgroundColor=cell?.fill || '';
   tile.querySelector('.heatCount')?.remove();
   if (!cell) return;
@@ -339,13 +347,11 @@ function refresh(animate=false) {
   $('#turn').classList.toggle('done',model.complete);
   const highlights=lens?new Map():lights();
   const passed=!lens && !lesson && model.passedSquare;
-  for (const tile of all('#flat button')) {
-    const s=tile.dataset.square;
-    tile.className=tile.dataset.base+' '+(highlights.get(s) || '');
+  for (const {tile,dot,s} of cells) {
     const checked=s===danger?.king;
-    tile.classList.toggle('in-check',checked);
-    tile.classList.toggle('inspected',lens && s===inspected);
-    tile.classList.toggle('passed',s===passed);
+    const classes=[tile.dataset.base,highlights.get(s),checked && 'in-check',
+      lens && s===inspected && 'inspected',s===passed && 'passed'].filter(Boolean).join(' ');
+    if (tile.className!==classes) tile.className=classes;
     const p=model.chess.get(s);
     const cell=map?.heat?.get(s);
     let label=s+(p?' '+side(p.color)+names[p.type]:' 空格')+(checked?(danger.mate?'，將死':'，被將軍'):'');
@@ -354,9 +360,9 @@ function refresh(animate=false) {
       if (filter!=='w') label+='，黑方 '+(cell?.b || 0)+' 枚';
     }
     const seen=map?.controls.get(s);
-    tile.setAttribute('aria-label',label+(s===passed?'，過路兵攔截格':'')+(highlights.get(s)==='illegal'?'，這步走不了':
+    setAttributeIfChanged(tile,'aria-label',label+(s===passed?'，過路兵攔截格':'')+(highlights.get(s)==='illegal'?'，這步走不了':
       seen?'，受 '+seen.map(p=>p.from).join('、')+' 控制':highlights.get(s)==='legal'?'，可以走':''));
-    tile.setAttribute('aria-pressed',String(lens?s===inspected:model.selected===s||model.marks.includes(s)));
+    setAttributeIfChanged(tile,'aria-pressed',String(lens?s===inspected:model.selected===s||model.marks.includes(s)));
     const art = tile.querySelector('img');
     if (!p) art?.remove();
     else if (art?.src!==pieceArt(p.color,p.type)) {
@@ -365,14 +371,14 @@ function refresh(animate=false) {
       img.alt='';
       if (art) art.replaceWith(img); else tile.append(img);
     }
-    const dot=$('#map [data-square="'+s+'"]');
-    if (cell || tile.style.backgroundColor) paintHeat(tile,dot,cell);
+    paintHeat(tile,dot,cell);
     dot.classList.toggle('in-check',checked);
     dot.classList.toggle('focused',lens && s===inspected);
-    if (lens) dot.setAttribute('aria-pressed',String(s===inspected));
+    if (lens) setAttributeIfChanged(dot,'aria-pressed',String(s===inspected));
     else dot.removeAttribute('aria-pressed');
-    dot.setAttribute('aria-label',(lens?'查看 ':'站到 ')+label);
-    if (p) dot.dataset.color=p.color; else delete dot.dataset.color;
+    setAttributeIfChanged(dot,'aria-label',(lens?'查看 ':'站到 ')+label);
+    if (p) setAttributeIfChanged(dot,'data-color',p.color);
+    else dot.removeAttribute('data-color');
   }
   if (map?.heat && inspected) placeHeatCounts(map);
   world?.update(model,highlights,animate,viewpoint(),magic,demo && demoKey,{map,lens,passed});
@@ -405,6 +411,7 @@ function setupSquares() {
     tile.innerHTML=(file==='a'||file==='h'?'<small class="rank '+file+'">'+rank+'</small>':'')+
       (rank===1||rank===8?'<small class="file r'+rank+'">'+file+'</small>':'');
     const dot=tile.cloneNode();
+    cells.push({tile,dot,s});
     tile.onclick=()=>tap(s);
     dot.onclick=()=>lens?tap(s):world?.relocate(s);
     $('#flat').append(tile);
@@ -659,7 +666,7 @@ if (params.get('tour')==='1' && !demo) {
 }
 async function ensureWorld() {
   try {
-    const {createWorld}=await import('./world.js?v=realm-9');
+    const {createWorld}=await import('./world.js?v=perf-1');
     // During the camera lesson a drag may end as a tap. Keep the demo position intact.
     const pick=square=>{if (!tourHash) tap(square)};
     world=await createWorld($('#world'),$('#stage'),pick,onWalk,problem,onFilm);

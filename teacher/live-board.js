@@ -101,10 +101,10 @@ function arrows(task, model) {
 const labels = (sequence, edge) => `<span class="lb-${edge}" aria-hidden="true">${[...sequence].map(c => `<span>${c}</span>`).join('')}</span>`;
 const axes = labels(files, 'top') + labels(files, 'bottom') + labels('87654321', 'left') + labels('87654321', 'right');
 
-function board(task, model, { locked, entry, safe = [], plain = false }) {
+function boardCells(task, model, { locked, entry, safe = [], plain = false }) {
   const danger = !plain && model.visibleDanger?.king;
   const tag = locked ? 'span' : 'button';
-  const cells = model.chess.board().map((rank, y) => rank.map((piece, x) => {
+  return model.chess.board().flatMap((rank, y) => rank.map((piece, x) => {
     const s = squareAt(x,y);
     const marked = safe.includes(s) || model.marks.includes(s);
     const extra = s === danger ? '，被將軍' : s === model.selected ? '，已選取' : marked ? '，正確落點' : '';
@@ -120,13 +120,16 @@ function board(task, model, { locked, entry, safe = [], plain = false }) {
     const image = piece ? `<img src="${flatArt(piece.color, piece.type)}" alt="" draggable="false">` : '';
     const mode = locked ? 'role="img"' : `type="button" tabindex="${entry === s ? 0 : -1}"`;
     return `<${tag} class="${classes}" ${mode} data-lb-square="${s}" aria-label="${label}">${image}</${tag}>`;
-  }).join('')).join('');
-  return `<div class="lb-frame">${axes}<div class="lb-grid" role="group" aria-label="${task.id} 棋盤">${cells}${plain ? '' : arrows(task,model)}</div></div>`;
+  }));
+}
+
+function board(task, cells, lines = '') {
+  return `<div class="lb-frame">${axes}<div class="lb-grid" role="group" aria-label="${task.id} 棋盤">${cells.join('')}${lines}</div></div>`;
 }
 
 export function staticBoard(id) {
   const task = tasks.get(id);
-  return `<div class="lb-root">${board(task, start(task), {locked:true,plain:true})}</div>`;
+  return `<div class="lb-root">${board(task, boardCells(task, start(task), {locked:true,plain:true}))}</div>`;
 }
 
 function status(task, model, safe) {
@@ -158,7 +161,7 @@ export function mountLiveBoard(container, id, revealed, session = {}) {
   let model = task.match ? (session.match8A ??= start(task)) : start(task);
   const showing = revealed && !task.match;
   const safe = showing ? reveal(task,model) : [];
-  let promotion, entry = 'd4';
+  let promotion, previous, entry = 'd4';
   function paint() {
     const locked = model.complete || showing || !!task.choice || !!promotion;
     let options = '';
@@ -172,14 +175,32 @@ export function mountLiveBoard(container, id, revealed, session = {}) {
     }
     const step = task.match ? control('undo','left','上一手',!model.canUndo) + control('redo','right','下一手',!model.canRedo)
       : id === '6B' && model.complete ? control('defend','play','換黑方') : '';
-    container.innerHTML = `<div class="lb-root lb-active${options ? ' lb-with-options' : ''}${task.match ? ' lb-playing' : ''}">
-      ${board(task, model, {locked, entry, safe})}
-      ${options ? `<div class="lb-options">${options}</div>` : ''}
-      <div class="lb-caption">
+    const cells = boardCells(task, model, {locked, entry, safe});
+    const lines = arrows(task,model);
+    const caption = `<div class="lb-caption">
         <span role="status">${promotion ? '選擇升變棋子' : status(task, model, safe)}</span>
         ${showing ? '' : step + control('reset','restart','重來')}
-      </div>
-    </div>`;
+      </div>`;
+    // During play, retain unchanged squares and their decoded piece images.
+    // Choice, promotion and completed tasks use a different (locked) layout.
+    const grid = !locked && previous?.task === task && container.querySelector?.('.lb-grid');
+    if (grid) {
+      cells.forEach((html,i) => {
+        if (html !== previous.cells[i]) grid.children[i].outerHTML = html;
+      });
+      if (lines !== previous.lines) {
+        grid.querySelector('.lb-lines')?.remove();
+        if (lines) grid.insertAdjacentHTML('beforeend',lines);
+      }
+      if (caption !== previous.caption) container.querySelector('.lb-caption').outerHTML = caption;
+    } else {
+      container.innerHTML = `<div class="lb-root lb-active${options ? ' lb-with-options' : ''}${task.match ? ' lb-playing' : ''}">
+        ${board(task, cells, lines)}
+        ${options ? `<div class="lb-options">${options}</div>` : ''}
+        ${caption}
+      </div>`;
+    }
+    previous = locked ? null : {task,cells,lines,caption};
   }
 
   container.onclick = event => {
@@ -226,6 +247,7 @@ export function mountLiveBoard(container, id, revealed, session = {}) {
     const [x,y] = point(s), [dx,dy] = compass[event.key];
     if (x+dx < 0 || x+dx > 7 || y+dy < 0 || y+dy > 7) return;
     entry = squareAt(x+dx,y+dy);
+    previous = null; // Arrow navigation changes tabindex outside paint().
     event.target.tabIndex = -1;
     const next = container.querySelector(`[data-lb-square="${entry}"]`);
     next.tabIndex = 0;

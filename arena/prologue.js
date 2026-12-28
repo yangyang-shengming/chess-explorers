@@ -3,24 +3,11 @@ import {levels,levelOf,num} from './levels.js?v=5';
 import {icon} from './art.js?v=5';
 import {companionName} from './companions.js?v=5';
 import {examples} from './examples.js';
-import {board,animateMove} from './board.js?v=3';
+import {board,animateMove} from './board.js?v=4';
 import {playChimes} from './chimes.js';
 
-export const dawn={id:0,art:'dawn',gold:'#ffdb92',light:'#ffd781'};
-const seenKey='chess-odyssey:prologue:2';
-
-// Keep bookmarked chapters, specific opponents and practice links independent
-// of the first visit. A reload before leaving the opening does not dismiss it.
-export function entrance(params,storage){
-  const page=params.get('page');
-  if(['story','prologue','guide','daily','growth','lobby'].includes(page))return page;
-  if(params.has('level'))return 'lobby';
-  try{if(storage?.getItem(seenKey)==='1')return 'lobby'}catch{}
-  return 'prologue';
-}
-export function acknowledge(storage){
-  try{storage?.setItem(seenKey,'1')}catch{}
-}
+import {dawn} from './entrance.js';
+export {dawn,entrance,acknowledge} from './entrance.js';
 
 export const acts=[
   {name:'鐘樓之夜',action:'敲響大鐘',lines:['清晨，太陽聽滿十聲鐘響才肯起床。','這天，一道黑影沿著鐘繩，偷偷爬上了鐘樓……']},

@@ -22,7 +22,7 @@ test('student entry point has its own ten worlds with no teacher routes',()=>{
   for(const name of readdirSync(root).filter(s=>/\.(html|css|js)$/.test(s))){
     const code=readFileSync(new URL(name,root),'utf8');
     // Only the isolated renderer shares models and animation code.
-    const exposed=name==='three-board.js'?code.replace(/^import \{[\w,]+\} from '\.\.\/teacher\/3d\/(board|pieces|regalia|shatter|spells|motion|cinema|camera|idle)\.js';/gm,''):code;
+    const exposed=name==='three-board.js'?code.replace(/^import \{[\w,]+\} from '\.\.\/teacher\/3d\/(board|pieces|regalia|shatter|spells|motion|cinema|camera|idle)\.js(?:\?v=realm-[\d.]+)?';/gm,''):code;
     assert.doesNotMatch(exposed,/teacher\/|備課|lesson-\d|class-records/);
   }
 });

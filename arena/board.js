@@ -1,8 +1,35 @@
 import {flatArt} from './figures.js';
-import {coordinates} from './duel.js';
-import {names} from './levels.js';
+import {coordinates} from './duel.js?v=5';
+import {names} from './levels.js?v=5';
 
 const name=(p)=>p?(p.color==='w'?'白':'黑')+names[p.type]:'空格';
+const moveClass=move=>move.captured?'capture':'target';
+const labelFor=(sq,p,threat,move)=>sq+' '+name(p)+(threat?'，被將軍':'')+(move?(move.captured?'，可吃子':'，可走'):'');
+
+// Only selection changed. Preserve the pieces, keyboard focus and any running
+// slide animation. Actual moves, rotations and hints still redraw the board.
+export function highlightSelection(grid,game,orientation,{selected,focus,targets}){
+  const cell=sq=>grid.querySelector('[data-square="'+sq+'"]');
+  for(const el of grid.querySelectorAll('.chosen,.target,.capture')){
+    const sq=el.dataset.square;
+    el.classList.remove('chosen','target','capture');
+    el.setAttribute('aria-label',labelFor(sq,game.get(sq),el.classList.contains('check')));
+  }
+  if(selected){
+    cell(selected).classList.add('chosen');
+    for(const move of targets||game.moves({square:selected,verbose:true})){
+      const el=cell(move.to);
+      el.classList.add(moveClass(move));
+      el.setAttribute('aria-label',labelFor(move.to,game.get(move.to),false,move));
+    }
+  }
+  const previous=grid.querySelector('[tabindex="0"]');
+  const next=cell(focus||selected||(orientation==='b'?'e7':'e2'));
+  if(previous!==next){
+    if(previous)previous.tabIndex=-1;
+    next.tabIndex=0;
+  }
+}
 export function board(game,orientation,{last,selected,arrow,interactive=false,focus}={}) {
   const check=game.isCheck();
   const squares=coordinates(orientation);
@@ -14,9 +41,9 @@ export function board(game,orientation,{last,selected,arrow,interactive=false,fo
     const classes=['square',(i+Math.floor(i/8))%2?'dark':'pale'];
     if (selected===sq) classes.push('chosen');
     if (last && [last.from,last.to].includes(sq)) classes.push('last');
-    if (move) classes.push(move.captured?'capture':'target');
+    if (move) classes.push(moveClass(move));
     if (threat) classes.push('check');
-    const label=sq+' '+name(p)+(threat?'，被將軍':'')+(move?(move.captured?'，可吃子':'，可走'):'');
+    const label=labelFor(sq,p,threat,move);
     const pos=sq===(focus||selected|| (orientation==='b'?'e7':'e2'));
     const control=interactive ? `button type="button" tabindex="${pos?0:-1}"`:'span role="img"';
     return `<${control} class="${classes.join(' ')}" data-square="${sq}" aria-label="${label}">

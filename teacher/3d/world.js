@@ -1,6 +1,6 @@
-import {createPieces} from './pieces.js?v=realm-1';
+import {createPieces,fitDetail} from './pieces.js?v=realm-2';
 import {createBoard} from './board.js?v=realm-1';
-import {createRegalia} from './regalia.js?v=realm-5.4';
+import {createRegalia} from './regalia.js?v=realm-5.5';
 import {breath,restPose} from './idle.js?v=realm-5';
 import {createAttackOverlay} from './lines3d.js?v=realm-8';
 import {createShatter} from './shatter.js?v=realm-4';
@@ -29,7 +29,7 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost, onFilm) 
   renderer.shadowMap.autoUpdate = false;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(32,1,.035,300);
   const pieces = new T.Group(), marks = new T.Group();
-  const make = createPieces(T);
+  const make = createPieces(T, true);
   const decorate = createRegalia(T);
   let models = new Map(), shatter, spells, action, demo=false, overlay, inspecting=false;
   const portraitLight=new T.PointLight(0xffebcf,0,5);
@@ -132,6 +132,7 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost, onFilm) 
   }
   reduce.addEventListener('change',()=>{ if (!action) resetPoses(); draw(); });
   document.addEventListener('visibilitychange',draw);
+  const target = new T.PerspectiveCamera();
   function cameraPose() {
     const vertical = width<height && layout.height>layout.width*.8;
     const view = vertical ? {...orbit,angle:orbit.angle+.22,elevation:clamp(orbit.elevation+.28,.15,1.48)} : orbit;
@@ -144,10 +145,9 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost, onFilm) 
       p.offsetX=width/2-layout.left-layout.width/2;
       p.offsetY=height/2-layout.top-layout.height/2;
     }
-    const target = new T.PerspectiveCamera();
     target.position.set(...p.position);
     target.lookAt(...p.look);
-    return {...p, rotation:target.quaternion};
+    return {...p, rotation:target.quaternion.clone()};
   }
   function fly(duration=0, crossing=false) {
     if (mode==='flat') return;
@@ -259,6 +259,7 @@ export async function createWorld(canvas, area, onPick, onWalk, onLost, onFilm) 
         if (piece.visible && piece!==jump?.piece) restPose(piece,breath(square,now/1000));
       }
     }
+    fitDetail(models,camera,canvas.height,action?.frame);
     renderer.render(scene,camera);
     if (travel || jump || (action && !action.paused)) draw();
     // Idle poses only need a modest refresh rate and no shadow map rebuild.

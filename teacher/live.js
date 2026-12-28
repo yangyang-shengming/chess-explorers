@@ -3,8 +3,8 @@ import { icon } from './3d/icons.js?v=realm-4';
 import { guessIndex } from './story-quiz.js?v=spell-1';
 import { planId } from './track.js?v=tracks-1';
 import { activityPages, countdown, destination, liveLink, livePlan } from './live-model.js?v=welcome-1';
-import { lobby, panel, shell, stage, navigation } from './live-view.js?v=welcome-1';
-import { mountLiveBoard } from './live-board.js?v=live-1';
+import { lobby, panel, shell, stage, navigation } from './live-view.js?v=perf-1';
+import { mountLiveBoard } from './live-board.js?v=perf-1';
 import { printPack } from './live-print.js?v=welcome-1';
 
 const recent = 'chess-explorers:live-resume:v1';
@@ -48,10 +48,18 @@ export function startLive(app, timing, saveTiming, diagram, count = 8) {
   document.body.classList.add('is-live');
   document.querySelector('meta[name="theme-color"]').content = '#0b1631';
 
-  function renderPaper() {
-    $('.live-print')?.remove();
-    app.insertAdjacentHTML('beforeend',printPack(state));
+  // The handout can contain hundreds of diagram elements. Only build them
+  // for the print button, browser print (Ctrl+P), or print-media preview.
+  const printMedia = window.matchMedia('print');
+  function ensurePaper() {
+    if (!$('.live-print')) app.insertAdjacentHTML('beforeend',printPack(state));
   }
+  function invalidatePaper() {
+    $('.live-print')?.remove();
+    if (printMedia.matches) ensurePaper();
+  }
+  on(window,'beforeprint',ensurePaper);
+  on(printMedia,'change',() => { if (printMedia.matches) ensurePaper(); });
 
   function remember() {
     const url = liveLink(state);
@@ -196,6 +204,7 @@ export function startLive(app, timing, saveTiming, diagram, count = 8) {
     reveal:()=>reveal(),
     print:()=>{
       $('.lc-modal')?.close();
+      ensurePaper();
       window.print();
     },
     full:fullScreen,
@@ -223,7 +232,7 @@ export function startLive(app, timing, saveTiming, diagram, count = 8) {
       saved=resumePlan(count,options);
       setup('[data-class-setting="duration"]');
     } else $('.lc-start').href=liveLink(state);
-    renderPaper();
+    invalidatePaper();
   });
 
   on(root,'click',event=>{
@@ -234,7 +243,7 @@ export function startLive(app, timing, saveTiming, diagram, count = 8) {
       state=livePlan('#live/'+classNo,state.options,state.track,count);
       history.replaceState(null,'','#live/'+classNo);
       setup(`[data-class-no="${classNo}"]`);
-      renderPaper();
+      invalidatePaper();
     } else if (track) switchTrack(track);
     else if (step!==undefined) {
       $('.lc-modal').close();
@@ -269,7 +278,7 @@ export function startLive(app, timing, saveTiming, diagram, count = 8) {
       btn.innerHTML=icon(full?'shrink':'expand');
     });
   } else setup();
-  renderPaper();
+  if (printMedia.matches) ensurePaper();
 
   document.title=(state.active ? `第 ${state.lesson.number} 堂 ${state.lesson.title}｜` : '')+'一鍵上課｜棋盤探險隊';
   return ()=>{
