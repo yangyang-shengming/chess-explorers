@@ -9,7 +9,7 @@ import { prompts, comparePositions } from './opening.js?v=welcome-1';
 import { quizFor, letters } from './story-quiz.js?v=spell-1';
 import { chessStories } from '../chess-stories.js?v=history-1';
 import { activityPages, liveLink, destination } from './live-model.js?v=welcome-1';
-import { staticBoard } from './live-board.js?v=live-1';
+import { staticBoard } from './live-board.js?v=perf-1';
 import { setupText } from './live-print.js?v=welcome-1';
 
 const panels = [null, 1, 8, 2, 5, 6, 12, 4, 10];

@@ -1,6 +1,6 @@
 import {createBoard} from '../teacher/3d/board.js';
-import {createPieces} from '../teacher/3d/pieces.js';
-import {createRegalia} from '../teacher/3d/regalia.js';
+import {createPieces,fitDetail} from '../teacher/3d/pieces.js?v=realm-2';
+import {createRegalia} from '../teacher/3d/regalia.js?v=realm-5.5';
 import {createShatter} from '../teacher/3d/shatter.js';
 import {createSpells} from '../teacher/3d/spells.js';
 import {actionFor,enact} from '../teacher/3d/motion.js';
@@ -97,7 +97,7 @@ function markers(T,group){
     }
     group.add(marker);
   }
-  return (game,{selected,last,arrow:suggestion})=>{
+  return (game,{selected,last,arrow:suggestion,targets})=>{
     group.clear();
     if(last)for(const sq of [last.from,last.to])stamp(tile,past,sq);
     if(game.isCheck()){
@@ -110,7 +110,7 @@ function markers(T,group){
     if(selected){
       stamp(ring,focus,selected);
       const seen=new Set();
-      for(const move of game.moves({square:selected,verbose:true})){
+      for(const move of targets??game.moves({square:selected,verbose:true})){
         if(seen.has(move.to))continue;
         seen.add(move.to);
         const shape=move.captured?ring:dot;
@@ -139,7 +139,7 @@ export async function createBoard3D(host,{tap,fail}){
   const camera=new T.PerspectiveCamera(17,1,.035,180);
   const stage=new T.Scene(),army=new T.Group(),marks=new T.Group();
   const updateMarks=markers(T,marks);
-  const create=createPieces(T),decorate=createRegalia(T);
+  const create=createPieces(T,true),decorate=createRegalia(T);
   const shade=contactShade(T),base=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);
   const sun=new T.DirectionalLight(0xffecd3,2.25),rim=new T.DirectionalLight(0xffd99a,1.76);
   const fill=new T.DirectionalLight(0xaddaff,.96),portrait=new T.PointLight(0xffe1c4,0,7);
@@ -222,6 +222,7 @@ export async function createBoard3D(host,{tap,fail}){
       if(!action){
         for(const [sq,piece] of models)restPose(piece,reduce.matches?0:breath(sq,now/1000));
       }
+      fitDetail(models,camera,canvas.height,action?.frame);
       renderer.render(stage,camera);
       if(action)request();
       else if(!reduce.matches)idleTimer=setTimeout(request,72);

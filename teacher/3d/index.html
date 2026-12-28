@@ -9,6 +9,22 @@
   <link rel="stylesheet" href="./controls.css?v=realm-6">
   <link rel="stylesheet" href="./heat.css?v=realm-8">
   <link rel="stylesheet" href="./tour.css?v=realm-6.1">
+  <script>
+    if (location.hash) {
+      const preload = (rel,href,as = '') => {
+        const link = document.createElement('link');
+        link.rel = rel;
+        link.href = href;
+        if (as) link.as = as;
+        document.head.append(link);
+      };
+      preload('modulepreload','./classroom.js?v=perf-1');
+      if (new URLSearchParams(location.search).get('view') !== 'flat' || location.hash === '#demo') {
+        preload('modulepreload','./world.js?v=perf-1');
+        preload('preload','../../vendor/three-r160.min.js?v=160','script');
+      }
+    }
+  </script>
   <script type="module">
     if (parent !== window && new URLSearchParams(location.search).get('live') === '1') {
       document.documentElement.classList.add('live-demo');
@@ -16,7 +32,7 @@
     if (!location.hash) {
       const {boardPlan} = await import('./board-plan.js?v=tracks-1');
       location.replace(boardPlan(location.search).entry);
-    } else import('./classroom.js?v=tracks-1');
+    } else import('./classroom.js?v=perf-1');
   </script>
   <style>
     .live-demo :is(.brand,#classic,#prepare,#screen,#help) { display:none }

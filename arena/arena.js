@@ -6,13 +6,13 @@ import {icon,scenery} from './art.js?v=5';
 import {newDuel,playMove,undoTurn,canUndo,remember,validEntry,unpack,outcome,mistake,retryFrom} from './duel.js?v=5';
 import {chooseMove,stopEngine} from './engine.js?v=5';
 import {analyze,keyMoments,lesson} from './review.js';
-import {boardInput} from './board.js?v=3';
-import {createView} from './view.js?v=4';
+import {boardInput} from './board.js?v=4';
+import {createView} from './view.js?v=5';
 import {dailyPuzzle} from './daily.js?v=3';
 import {createGrowth} from './growth.js?v=5';
 import {createParty,adviceFrom,feat,companionName,pinMessage} from './companions.js?v=5';
 import {today,journal,partyPage} from './journal.js?v=5';
-import {dawn,entrance,acknowledge,legend,epilogue,runOpening,examplePage,demonstrate} from './prologue.js?v=5';
+import {dawn,entrance,acknowledge,legend,epilogue,runOpening,examplePage,demonstrate} from './prologue.js?v=6';
 import {flatArt} from './figures.js';
 import {awakenedKing,bossWin,bossBar,updateBossBar,phasePicker,reveal} from './boss.js?v=3';
 import {previewStorage,previewPage,finalMove} from './preview.js?v=1';
@@ -287,11 +287,11 @@ function moves(records,index,clickable){
   const tag=clickable?'button':'span';
   return records.slice(1).map(({move},i)=>`${i%2?'':'<small>'+(i/2+1)+'.</small>'}<${tag} class="ply ${i+1===index?'active':''}" ${clickable?'data-ply="'+(i+1)+'"':''}>${move.san}</${tag}>`).join('');
 }
-function render(motion,focus){
+function render(motion,focus,selection){
   const {game,player,end,records}=duel;
   const last=records.at(-1).move;
-  if(level===10)updateBossBar($('.boss-bar'),duel);
-  const done=view.draw(game,orientation(),{last,selected,interactive:!end,focus,motion});
+  if(level===10&&!selection)updateBossBar($('.boss-bar'),duel);
+  const done=view.draw(game,orientation(),{last,selected,interactive:!end,focus,motion,...selection});
   const checked=game.isCheck() && !end;
   $('#turn').textContent=turnText();
   $('#turn').className=checked?'alarm':'';
@@ -306,6 +306,7 @@ function render(motion,focus){
     last ? side(last.color)+' · '+names[last.piece]+' '+last.from+' → '+last.to :
     trial?'我們來搶棋盤中央的格子。':level===10?'一枚敵棋一格血，將死就歸零！':player==='w'?'點棋再點落點。3D 拖曳轉視角，2D 可拖棋。':'白棋先走，準備接招！');
   $('#message').innerHTML=`<h2 class="${checked?'alarm':''}">${turnText()}</h2><p>${detail}</p>`;
+  if(selection)return done;
   const log=$('#moves');
   log.innerHTML=moves(records,records.length-1,false);
   log.scrollTop=log.scrollHeight;
@@ -364,15 +365,18 @@ function tap(sq,keyboard){
     return;
   }
   const game=duel.game;
+  let targets;
   notice='';
   if(selected===sq)selected=null;
   else if(owns(sq)){
     selected=sq;
-    if(!game.moves({square:sq}).length)notice=game.isCheck()?'這枚棋無法解將，換別的試試。':pinMessage(game,sq)||'這枚棋暫時沒有路，試試別的棋子。';
+    targets=game.moves({square:sq,verbose:true});
+    if(!targets.length)notice=game.isCheck()?'這枚棋無法解將，換別的試試。':pinMessage(game,sq)||'這枚棋暫時沒有路，試試別的棋子。';
   }else if(!selected)notice='先選一枚自己的'+side(duel.player)[0]+'棋。';
   else {
     const from=selected;
-    const move=game.moves({square:from,verbose:true}).find(m=>m.to===sq);
+    targets=game.moves({square:from,verbose:true});
+    const move=targets.find(m=>m.to===sq);
     if(move?.promotion){
       promote(from,sq,duel.player);
       return;
@@ -380,7 +384,7 @@ function tap(sq,keyboard){
     if(move){commit(move);return}
     notice=pinMessage(game,from,sq)||mistake(game,from,sq);
   }
-  render(null,keyboard?sq:null);
+  render(null,keyboard?sq:null,trial||developer?null:{selectionOnly:true,targets});
 }
 boardInput(main,{tap,canDrag:s=>!trial&&owns(s),drag:(from,to)=>{if(owns(from)){selected=from;tap(to)}},position:orientation});
 function commit(input){

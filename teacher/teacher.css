@@ -13,6 +13,14 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; }
+body:has(.prep-wait) { background:#0b1631 }
+body:has(.prep-wait) > :is(.top,.footer) { display:none }
+.prep-wait { display:grid; place-items:center; min-height:92svh; color:#fff3c7; }
+#app[aria-busy=true]::after {
+  content:"載入中…"; position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+  padding:8px 20px; background:#0b1631; border:1px solid #e4c781; color:white; border-radius:20px;
+  pointer-events:none; z-index:2000;
+}
 button, input { font: inherit; }
 button, summary { cursor: pointer; }
 a { color: var(--green); text-underline-offset: .24em; }
@@ -105,6 +113,10 @@ progress { height: 8px; accent-color: var(--green); }
   display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr));
   width: 100%; aspect-ratio: 1; overflow: hidden; border: 1px solid #7b9889; border-radius: 5px;
   container-type: inline-size;
+}
+.diagram:not(.demo-board) {
+  background: conic-gradient(#95b6a7 25%, #f3f5e9 0 50%, #95b6a7 0 75%, #f3f5e9 0) 0 0 / 25% 25%;
+  print-color-adjust: exact;
 }
 .diagram > span { display: grid; place-items: center; background: #f3f5e9; }
 .diagram-piece { display: block; width: 88%; height: 88%; object-fit: contain; pointer-events: none; }

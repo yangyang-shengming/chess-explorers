@@ -79,8 +79,20 @@ export function bookMotion(display) {
     }
   }
 
+  // Move the shelf out of the layout before measuring the spread. Toggling
+  // display:none and showing it again would recreate every animated cover.
+  function depart(source, shelf) {
+    if (!source || !enabled()) return;
+    const origin = source.querySelector('.binding').getBoundingClientRect();
+    if (!origin.width) return;
+    shelf.classList.add('departing');
+    shelf.inert = true;
+    source.style.visibility = 'hidden';
+    return origin;
+  }
+
   function open(source, origin, shelf) {
-    if (!enabled() || !origin?.width) return;
+    if (!origin) return;
     const book = display.firstElementChild;
     const left = book.firstElementChild;
     const {x,y,width,height} = book.getBoundingClientRect();
@@ -98,10 +110,6 @@ export function bookMotion(display) {
       `translate3d(${dx}px,${dy}px,0) rotateZ(${roll}deg) rotateX(${pitch}deg) rotateY(${yaw}deg) scale(${w/pageWidth},${h/height})`;
 
     display.classList.add('book-in-motion');
-    shelf.classList.add('departing');
-    shelf.hidden = false;
-    shelf.inert = true;
-    source.style.visibility = 'hidden';
     book.classList.add('unbinding');
     book.classList.toggle('single-leaf', single);
     cleanup = () => {
@@ -157,7 +165,9 @@ export function bookMotion(display) {
     const single = next.firstElementChild.offsetWidth > width * .8;
     const sign = backward ? -1 : 1;
     const w = single ? width : width/2;
-    const count = single ? 8 : 12;
+    // Each strip needs its own print on both faces. Scale the number of
+    // hinges to the projected width instead of printing 24 pages on a laptop.
+    const count = Math.max(5, Math.min(single ? 8 : 12, Math.ceil(w / 106)));
     const step = w/count;
     const thickness = 1.35; // overlap prevents subpixel gaps on a projector
     const duration = 645;
@@ -210,5 +220,5 @@ export function bookMotion(display) {
     sparks(target, 16, 10, 550, target.offsetWidth*.54);
     until(animate(target, [{transform:'scale(.87)'},{transform:'scale(1.04)',offset:.32},{transform:'scale(1)'}], 670, 0, 'ease-out'));
   }
-  return { open, turn, reveal, finish };
+  return { depart, open, turn, reveal, finish };
 }

@@ -6,19 +6,69 @@
   <meta name="description" content="棋盤探險隊西洋棋教師備課站，五堂或八堂課，每堂 60／90 分鐘的時間安排、分齡活動、西洋棋故事與教師答案。">
   <meta name="theme-color" content="#f4f7f4">
   <title>棋盤探險隊｜教師備課站</title>
-  <link rel="stylesheet" href="./teacher.css?v=arena-link-1">
-  <link rel="stylesheet" href="./guide.css?v=pieces-1">
-  <link rel="stylesheet" href="../story-visuals.css?v=pieces-1">
-  <link rel="stylesheet" href="./history.css?v=spell-1">
-  <link rel="stylesheet" href="./book-motion.css?v=spell-1">
+  <script>
+    // Start the matching artwork in parallel with the page code.
+    const initialPage = location.hash.slice(1).split('/')[0];
+    const coverPage = !initialPage || initialPage === 'welcome';
+    const art = coverPage ? ['welcome.webp'] :
+      ['home','tour','boards'].includes(initialPage) ? ['3d/realm.webp?v=realm-1', initialPage === 'boards' ? 'modes.webp?v=realm-2' : 'destinations.webp?v=realm-2'] :
+      ['map','chapter-0'].includes(initialPage) ? ['3d/realm.webp','chapters.webp','welcome.webp'] :
+      location.hash === '#stories' ? ['library.webp','volumes.webp'] : [];
+    for (const path of art) {
+      const link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'image';
+      link.fetchPriority = 'low';
+      link.href = path;
+      document.head.append(link);
+    }
+    if (!coverPage) {
+      const core = ['teacher.js?v=perf-1','portal.js?v=perf-1','program.js?v=welcome-1','chapter-zero.js?v=perf-1','course-data.js'];
+      if (initialPage === 'stories') core.push('history-library.js?v=perf-1','../story-visuals.js?v=pieces-4');
+      if (initialPage === 'live') core.push('live.js?v=perf-1');
+      for (const src of core) {
+        const link = document.createElement('link');
+        link.rel = 'modulepreload';
+        link.href = src;
+        document.head.append(link);
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="./teacher.css?v=perf-1">
+  <link rel="stylesheet" data-for="guide" data-src="./guide.css?v=pieces-1">
+  <link rel="stylesheet" data-for="stories" data-src="../story-visuals.css?v=pieces-1">
+  <link rel="stylesheet" data-for="stories" data-src="./history.css?v=spell-1">
+  <link rel="stylesheet" data-for="stories" data-src="./book-motion.css?v=perf-1">
   <link rel="stylesheet" href="./portal.css?v=arena-link-1">
-  <link rel="stylesheet" href="./3d/tour.css?v=realm-6.1">
-  <link rel="stylesheet" href="./live.css?v=tracks-1">
-  <link rel="stylesheet" href="./live-board.css?v=live-1">
-  <link rel="stylesheet" href="./live-print.css?v=welcome-1">
+  <link rel="stylesheet" data-for="main" data-src="./3d/tour.css?v=realm-6.1">
+  <link rel="stylesheet" data-for="main" data-src="./live.css?v=tracks-1">
+  <link rel="stylesheet" data-for="live" data-src="./live-board.css?v=live-1">
+  <link rel="stylesheet" data-for="live" data-src="./live-print.css?v=welcome-1">
   <link rel="stylesheet" href="./chapter-zero.css?v=tracks-1">
-  <link rel="stylesheet" href="./first-lesson.css?v=welcome-1">
-  <script type="module" src="./teacher.js?v=arena-link-1"></script>
+  <link rel="stylesheet" data-for="lesson-1 live" data-src="./first-lesson.css?v=welcome-1">
+  <link rel="modulepreload" href="./track.js?v=tracks-1">
+  <link rel="modulepreload" href="./3d/icons.js?v=realm-4">
+  <link rel="modulepreload" href="./welcome.js?v=perf-1">
+  <link rel="modulepreload" href="./sections.js?v=perf-1">
+  <script type="module">
+    import { prepare } from './sections.js?v=perf-1';
+    import { startWelcome } from './welcome.js?v=perf-1';
+    const app = document.getElementById('app');
+    document.querySelector('.skip').onclick = event => {
+      event.preventDefault();
+      document.getElementById('content').focus();
+    };
+    function startPrep() {
+      prepare(location.hash.slice(1).split('/')[0]).catch(() => {}); // route handles failures
+      import('./teacher.js?v=perf-1').catch(() => {
+        app.innerHTML = '<p role="alert">載入失敗，請重新整理或<a href="./">回封面</a>。</p>';
+      });
+    }
+    if (!location.hash || location.hash === '#welcome') {
+      const stop = startWelcome(app);
+      window.addEventListener('hashchange', () => { stop(); startPrep(); }, {once:true});
+    } else startPrep();
+  </script>
 </head>
 <body>
   <a class="skip" href="#content">跳至內容</a>
@@ -45,8 +95,8 @@
     </div>
   </header>
   <main class="frame" id="content" tabindex="-1">
-    <div id="app"></div>
-    <noscript>請開啟 JavaScript，以瀏覽每堂的備課包。</noscript>
+    <div id="app"><div class="prep-wait" role="status">正在準備課堂…</div></div>
+    <noscript><style>.prep-wait{display:none}</style>請開啟 JavaScript，以瀏覽每堂的備課包。</noscript>
   </main>
   <footer class="frame footer">
     <span>棋盤探險隊　教師備課站</span>

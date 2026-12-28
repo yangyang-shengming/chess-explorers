@@ -1,6 +1,9 @@
 /* The flight starts on the shelf, with the spine anchored at the left edge
    of the closed book. Keep all surfaces at their final, readable resolution. */
 .library-shelf.departing {position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.reading-room.primed[hidden] {
+  display:flex!important;position:fixed;inset:0;visibility:hidden;pointer-events:none;contain:strict
+}
 .history-library:has(.book-in-motion),.history-projector:has(.book-in-motion) {overflow-x:clip}
 .book-trail {position:absolute;width:0;height:0;pointer-events:none;z-index:-1}
 .book-space.book-in-motion {z-index:2;perspective:max(1850px,190vw);pointer-events:none}
@@ -64,7 +67,7 @@
 }
 .backward .paper-strip {inset:0 0 0 auto;transform-origin:right center}
 .recto,.verso {
-  position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;
+  position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;contain:layout paint;
   background:linear-gradient(180deg,#edd3a1,#fff8e0 12% 88%,#e9c690);color:#392317
 }
 .verso {transform:rotateY(180deg)}

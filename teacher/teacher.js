@@ -1,3 +1,4 @@
+import { prepare, anticipate } from './sections.js?v=perf-1';
 import { course } from './course-data.js';
 import { programFor } from './program.js?v=welcome-1';
 import { parsePlan, planId, planLabel, planURL, boardURL, storyLessons } from './track.js?v=tracks-1';
@@ -7,13 +8,10 @@ import { buildTimeline, classSizes, defaultOptions } from './planner.js?v=2';
 import { teachingResearch } from './activity-guide.js?v=interactive-opening-1';
 import { stories } from './stories.js?v=2';
 import { demoMotion } from './demo-motion.js?v=interactive-opening-1';
-import { renderGuide, startGuide } from './guide.js?v=welcome-1';
-import { renderHistoryLibrary, startHistoryLibrary } from './history-library.js?v=tracks-1';
-import { renderStoryVisual, activateStoryVisual } from '../story-visuals.js?v=pieces-4';
 import { openingSchedule } from './welcome-slide.js?v=welcome-1';
 import { renderOpening, activateOpening } from './opening.js?v=welcome-1';
 import { pieceArt } from '../piece-art.js?v=pieces-4';
-import { showPortal } from './portal.js?v=arena-link-1';
+import { showPortal } from './portal.js?v=perf-1';
 import { practice } from './practice.js?v=tracks-1';
 
 const publicSite = new URL('../', import.meta.url).href;
@@ -68,6 +66,8 @@ function diagram({ fen, focus, from, to, marks = [] }, isDemo = false) {
     const row = Math.floor(index / 8);
     const column = index % 8;
     const square = files[column] + (8 - row);
+    // Static thumbnails share a CSS checkerboard. Only demo boards need 64 named tiles.
+    if (!isDemo && piece === '.' && square !== focus && square !== from && square !== to && !marks.includes(square)) return '';
     const type = piece.toLowerCase();
     const image = piece === '.' ? '' : `<img class="diagram-piece${isDemo ? ' demo-glyph' : ''}" src="${pieceArt(piece === type ? 'b' : 'w', type)}" alt="" aria-hidden="true">`;
     const classes = [
@@ -77,7 +77,7 @@ function diagram({ fen, focus, from, to, marks = [] }, isDemo = false) {
       (row + column) % 2 ? 'dark' : '',
       focus === square ? 'focus' : '',
     ].join(' ');
-    return `<span class="${classes}"${isDemo ? ` data-square="${square}"` : ''}>${image}</span>`;
+    return `<span class="${classes}"${isDemo ? ` data-square="${square}"` : ` style="grid-area:${row+1}/${column+1}"`}>${image}</span>`;
   }).join('')}</div>`;
 }
 
@@ -267,6 +267,13 @@ function researchNotes() {
 }
 
 
+function loadDemos(section) {
+  const slot = section.querySelector('[data-demo-list]');
+  if (!slot || slot.hasChildNodes()) return;
+  const number = section.closest('[data-lesson]').dataset.lesson;
+  slot.innerHTML = program.sources[number].map(demoView).join('');
+}
+
 function demoView(number) {
   const demonstration = demoMotion[number];
   return `
@@ -369,7 +376,7 @@ function renderLesson(lesson) {
       ${planner(number)}
       <details class="panel page-section prep-disclosure" id="demo-visual" tabindex="-1">
         <summary>動畫棋盤</summary>
-        ${program.sources[number].map(demoView).join('')}
+        <div data-demo-list></div>
         <details class="story-card">
           <summary>更多示範步驟</summary>
           <ol class="steps">
@@ -477,6 +484,23 @@ function saveTiming(options) {
 
 async function route(focus) {
   const version = ++routeVersion;
+  const [key, destination] = location.hash.slice(1).split('/');
+  // Keep the last screen visible if a route needs another network round-trip.
+  const waiting = setTimeout(() => {
+    if (version === routeVersion) app.setAttribute('aria-busy','true');
+  }, 180);
+  let section;
+  try {
+    section = await prepare(key);
+  } catch (error) {
+    if (version !== routeVersion) return;
+    console.error(error);
+    section = null;
+  } finally {
+    clearTimeout(waiting);
+    if (version === routeVersion) app.removeAttribute('aria-busy');
+  }
+  if (version !== routeVersion) return;
   stopPractice?.();
   stopPractice = undefined;
   pauseDemo();
@@ -486,8 +510,21 @@ async function route(focus) {
   stopGuide = undefined;
   stopHistory?.();
   stopHistory = undefined;
-  const [key, destination] = location.hash.slice(1).split('/');
-  document.body.classList.toggle('is-live', key === 'live');
+  document.body.classList.toggle('is-live', !!section && key === 'live');
+  if (!section) {
+    document.body.classList.remove('at-gate');
+    app.innerHTML = '<p role="alert">載入失敗，請重新整理頁面，或<a href="#overview">回備課總覽</a>。</p>';
+    return;
+  }
+  const { renderGuide, startGuide, renderHistoryLibrary, startHistoryLibrary, renderStoryVisual, activateStoryVisual } = section;
+  // Warm the next likely step only after the current view has painted.
+  if (!navigator.connection?.saveData && ['home','overview'].includes(key)) {
+    const warm = () => {
+      if (version === routeVersion) prepare(key === 'home' ? 'stories' : 'lesson-1').catch(() => {});
+    };
+    if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout:1200 });
+    else setTimeout(warm, 300);
+  }
   if (showPortal(app, key, focus, destination, diagram,currentPlan())) {
     if (key === 'home' && destination === 'practice') stopPractice = practice(app, key);
     return;
@@ -495,7 +532,7 @@ async function route(focus) {
   if (key === 'live') {
     if (!app.querySelector('.live-room')) app.innerHTML = '<div class="live-room" role="status">正在準備課堂…</div>';
     try {
-      const { startLive } = await import('./live.js?v=welcome-1');
+      const { startLive } = section;
       if (version === routeVersion) {
         stopLive = startLive(app, timingOptions, saveTiming, diagram,count);
         if (location.hash === '#live/1/practice') stopPractice = practice(app, key);
@@ -527,6 +564,7 @@ async function route(focus) {
   if (page === 'stories') stopHistory = startHistoryLibrary(app.querySelector('[data-history-library]'), { renderVisual: renderStoryVisual, activateVisual: activateStoryVisual, program });
   if (item && (['flow', 'demo-visual'].includes(destination) || (opening && destination === 'bilingual-opening'))) {
     const section = document.getElementById(destination);
+    if (section.id === 'demo-visual') loadDemos(section);
     if (section.tagName === 'DETAILS') section.open = true;
     section.scrollIntoView({ block: 'start' });
     section.focus({ preventScroll: true });
@@ -578,17 +616,20 @@ app.addEventListener('click', (event) => {
   const link = event.target.closest('[data-section]');
   if (!link) return;
   const section = document.getElementById(link.dataset.section);
+  if (section.id === 'demo-visual') loadDemos(section);
   if (section.tagName === 'DETAILS') section.open = true;
   section.focus({ preventScroll: true });
   section.scrollIntoView({ block: 'start' });
 });
 app.addEventListener('toggle', (event) => {
-  if (event.target.id === 'demo-visual' && !event.target.open) pauseDemo();
+  if (event.target.id === 'demo-visual') {
+    if (event.target.open) loadDemos(event.target);
+    else pauseDemo();
+  }
 }, true);
-document.querySelector('.skip').addEventListener('click', (event) => {
-  event.preventDefault();
-  document.getElementById('content').focus();
-});
+for (const name of ['pointerover','pointerdown','focusin']) {
+  document.addEventListener(name, anticipate, { passive:true });
+}
 // A time change in the planner uses replaceState. Back/Forward may then
 // restore a different query without loading a new document.
 window.addEventListener('popstate', () => {

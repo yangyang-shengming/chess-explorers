@@ -96,7 +96,7 @@ export function createRegalia(T) {
     return g;
   }
 
-  function forge(type) {
+  function forge(type, distant) {
     const parts = { plate: [], gold: [], silk: [], gem: [] };
     let motion, joint = 0;
     function add(finish, geometry, shade = 1) {
@@ -104,19 +104,20 @@ export function createRegalia(T) {
     }
     function pipe(points, r = 7, finish = 'gold', steps = 10) {
       const path = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)));
-      add(finish, new T.TubeGeometry(path, steps, r, 5));
+      add(finish, new T.TubeGeometry(path, distant ? Math.ceil(steps*.6) : steps, r, distant ? 4 : 5));
     }
     function ring(r, y, width = 9, finish = 'gold') {
-      add(finish, new T.TorusGeometry(r, width, 6, 32).rotateX(PI / 2).translate(0, y, 0));
+      add(finish, new T.TorusGeometry(r, width, distant ? 4 : 6, distant ? 20 : 32).rotateX(PI / 2).translate(0, y, 0));
     }
     function band(profile, finish = 'gold', shade = 1) {
-      add(finish, new T.LatheGeometry(profile.map(p => new T.Vector2(...p)), 32), shade);
+      add(finish, new T.LatheGeometry(profile.map(p => new T.Vector2(...p)), distant ? 20 : 32), shade);
     }
     function stone(finish, center, radii, angle = 0, shade = 1) {
       add(finish, new T.OctahedronGeometry(1).scale(...radii).rotateY(angle).translate(...center), shade);
     }
     function stud(finish, center, radii, angle = 0, shade = 1) {
-      add(finish, new T.SphereGeometry(1, 12, 8).scale(...radii).rotateY(angle).translate(...center), shade);
+      const small = distant && Math.max(...radii) < 120;
+      add(finish, new T.SphereGeometry(1, small ? 8 : 12, small ? 4 : 8).scale(...radii).rotateY(angle).translate(...center), shade);
     }
     // Raised star with alternating long and short points and a cut jewel.
     function star([x, y, z], size, angle = 0) {
@@ -137,7 +138,7 @@ export function createRegalia(T) {
     // A swept, ridged blade. The end points and the bend follow the anatomy
     // of the horse or the opposing curves of the bishop's wings.
     function blade(finish, root, tip, bend, width, face, shade = 1) {
-      add(finish, surface(8, 8, (u, t) => {
+      add(finish, surface(distant ? 6 : 8, distant ? 5 : 8, (u, t) => {
         const f = Math.pow(sin(PI * t), .69) * (1.32 - .78 * t);
         return root.map((v, i) => v + (tip[i] - v) * t + bend[i] * 4 * t * (1 - t)
           + f * (width[i] * cos(tau * u) + face[i] * sin(tau * u)));
@@ -161,13 +162,13 @@ export function createRegalia(T) {
         const lid = x => Math.max(0, 1 - (x / aperture) ** 2) ** .58;
         const turn = -side * yaw;
         stud('plate', pt(0, 0, -19), [width * 1.32, size * 1.63, 33], turn, .022);
-        add('plate', surface(16, 4, (u, v) => {
+        add('plate', surface(distant ? 8 : 16, distant ? 2 : 4, (u, v) => {
           const f = 2 * u - 1, t = 2 * v - 1;
           return pt(1.21 * f, 1.31 * t * (1 - f * f) ** .58, 16 + 6 * (1 - f * f) * (1 - t * t));
         }), .01);
         const aim = horse ? -.04 : -.13;
         const lens = (finish, shade, offset, radius) => {
-          add(finish, surface(24, 5, (u, v) => {
+          add(finish, surface(distant ? 10 : 24, distant ? 2 : 5, (u, v) => {
             const f = 2 * u - 1;
             const x = radius ? aim + 1.14 * radius * size / width * f : aperture * f;
             const edge = lid(x);
@@ -253,10 +254,10 @@ export function createRegalia(T) {
         return [side * w, 666 + r * cos(a) + 18 * v * u, r * sin(a) + 46 * v];
       };
       for (const side of [-1, 1]) {
-        add('silk', surface(48, 3, (u, v) => crest(u, v, side)));
+        add('silk', surface(distant ? 24 : 48, distant ? 2 : 3, (u, v) => crest(u, v, side)));
         add('silk', surface(3, 2, (u, v) => crest((side + 1) / 2, u, v * 2 - 1)), .8);
       }
-      add('silk', surface(48, 2, (u, v) => crest(u, 1, v * 2 - 1)), 1.33);
+      add('silk', surface(distant ? 24 : 48, 2, (u, v) => crest(u, 1, v * 2 - 1)), 1.33);
       motion = null;
       pipe([[0, 756, -188], [0, 835, -124], [0, 864, 0], [0, 837, 114], [0, 770, 181]], 21);
       infantry();
@@ -424,8 +425,9 @@ export function createRegalia(T) {
         const weight = Math.max(0, (height - y) / (height - 175)) ** 2;
         return [x * .145 * weight, (89 + .095 * z) * weight, 53 * weight];
       };
-      add('silk', surface(pleats * 8, 12, drape));
-      add('gold', surface(pleats * 8, 1, (u, v) => drape(u, .958 + .042 * v, 3)));
+      const folds = pleats * (distant ? 4 : 8);
+      add('silk', surface(folds, distant ? 6 : 12, drape));
+      add('gold', surface(folds, 1, (u, v) => drape(u, .958 + .042 * v, 3)));
       for (const u of [0, 1]) pipe(Array.from({ length: 9 }, (_, i) => drape(u, i / 8, 2)), 10, 'gold', 15);
       for (let i = 1; i < pleats; i++) {
         const a = .92 + i / pleats * (tau - 1.84);
@@ -638,11 +640,15 @@ export function createRegalia(T) {
   }
 
   return function decorate(piece, type, color) {
-    if (!catalog.has(type)) catalog.set(type, forge(type));
+    function shapes(distant) {
+      const key = distant ? type + '-far' : type;
+      if (!catalog.has(key)) catalog.set(key, forge(type, distant));
+      return catalog.get(key);
+    }
     piece.userData.eyeHeight = gaze[type][0] / 1000;
     piece.userData.eyeDepth = gaze[type][1] / 1000;
     const moving = [], rigged = [];
-    for (const [finish, form] of catalog.get(type)) {
+    for (const [finish, form] of shapes(piece.userData.distant)) {
       if (finish === 'body' || finish === 'belt') {
         piece.children[finish === 'body' ? 0 : 1].geometry = form;
         continue;
@@ -655,6 +661,17 @@ export function createRegalia(T) {
       if (mesh.morphTargetInfluences) moving.push(mesh);
       piece.add(mesh);
     }
+    // Only the tessellation changes. Keep the same meshes, skeleton, morph
+    // weights and materials when the camera moves in for a close-up.
+    const setBody = piece.userData.setDetail;
+    const layers = new Map(piece.children.slice(2).map(mesh => [mesh.name,mesh]));
+    layers.set('body', piece.children[0]);
+    layers.set('belt', piece.children[1]);
+    piece.userData.setDetail = distant => {
+      if (type !== 'p') setBody(distant);
+      for (const [finish, form] of shapes(distant)) layers.get(finish).geometry = form;
+      piece.userData.distant = distant;
+    };
     const articulate = rigged.length ? infantryRig(rigged,piece) : null;
     if (articulate) piece.userData.breathe = amount => articulate(0,0,null,amount);
     let phase = 0, action = 0, gait;

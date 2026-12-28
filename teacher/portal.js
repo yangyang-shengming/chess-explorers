@@ -1,12 +1,9 @@
 import { boardURL, planLabel } from './track.js?v=tracks-1';
 import { icon } from './3d/icons.js?v=realm-4';
 import { startTour } from './3d/tour.js?v=tracks-1';
-import { chapterPages, renderChapter, bindChapter } from './chapter-zero.js?v=arena-link-1';
+import { chapterPages, renderChapter, bindChapter } from './chapter-zero.js?v=perf-1';
 
-const crest = `<svg viewBox="0 0 48 54" width="43" height="48" fill="currentColor" aria-hidden="true">
-  <path d="M24 1 45 9v16Q45 42 24 53 3 42 3 25V9Zm0 2L5 10v15q0 15 19 26 19-11 19-26V10Z" fill-rule="evenodd"/>
-  <path d="M19 8l5 4C37 12 40 25 36 36H14c0-7 10-10 11-16-2 4-6 3-10 7l-4-3 9-11Zm0 10 4-1-1-1-3 1Zm10-2c6 5 2 12 5 17 1-7 1-13-5-17Z" fill-rule="evenodd"/>
-  <path d="M14 38h22l-3 3H17Z"/></svg>`;
+import { portalBrand } from './welcome.js?v=perf-1';
 
 const destinations = [
   ['#overview', '準備一堂課', '依年級和人數安排上課時間'],
@@ -96,7 +93,7 @@ export function showPortal(app, key, focus, destination, diagram, plan) {
   if (!active) return false;
   const picker = key === 'boards';
   const title = picker ? '選擇示範棋盤' : '今天想做什麼？';
-  const brand = `<a href="${picker ? '#home' : '#welcome'}" class="gate-brand">${crest}<span>棋盤探險隊<small>CHESS EXPLORERS</small></span></a>`;
+  const brand = portalBrand(picker);
   if (chapter) {
     app.innerHTML = renderChapter(key, brand, diagram,plan);
     if (app.querySelector) stopTour = bindChapter(app,plan);

@@ -1,5 +1,5 @@
 // Profiles are drawn in thousandths of a square. Y is the turning axis.
-export function createPieces(THREE) {
+export function createPieces(THREE, overview = false) {
   const {
     BufferGeometry, Float32BufferAttribute, ExtrudeGeometry, Group, LatheGeometry,
     CatmullRomCurve3, Mesh, MeshStandardMaterial, Shape, SphereGeometry, TubeGeometry, Vector2, Vector3,
@@ -68,21 +68,22 @@ export function createPieces(THREE) {
     return geometry;
   }
 
-  function carve(type) {
+  function carve(type, distant) {
     const body = [], metal = [];
     const wood = (geometry, shade = 1) => body.push([geometry, shade]);
     const gold = geometry => metal.push([geometry, 1]);
-    const turn = (profile, add = wood, segments = 40) =>
+    const turn = (profile, add = wood, segments = distant ? 20 : 40) =>
       add(new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), segments));
     const oval = (x, y, z, w, h = w, d = w, angle = 0) =>
-      new SphereGeometry(1, w > 100 ? 32 : 16, w > 100 ? 20 : 10)
+      new SphereGeometry(1, w > 100 ? (distant ? 16 : 32) : (distant ? 8 : 16),
+        w > 100 ? (distant ? 10 : 20) : (distant ? 5 : 10))
         .scale(w, h, d).rotateX(angle).translate(x, y, z);
     const band = (r, y, h = 15) => turn([
       [r - 8, y - h / 2], [r - 2, y - h / 2], [r, y - h / 2 + 3],
       [r, y + h / 2 - 3], [r - 2, y + h / 2], [r - 8, y + h / 2],
     ], gold);
     const bevel = (shape, depth, size) => new ExtrudeGeometry(shape, {
-      depth, bevelSegments: 3, bevelThickness: size, bevelSize: size, curveSegments: 5,
+      depth, bevelSegments: distant ? 1 : 3, bevelThickness: size, bevelSize: size, curveSegments: distant ? 3 : 5,
     });
 
     const radius = { p: 282, r: 345, n: 345, b: 332, q: 362, k: 383 }[type];
@@ -221,7 +222,7 @@ export function createPieces(THREE) {
         [181, 0, 993, 0], [195, 0, 1025, 0], [215, 19, 1081, 88],
         [220, 56, 1117, 199], [216, 58, 1125, 215], [192, 52, 1125, 215],
         [187, 50, 1118, 198], [171, 15, 1062, 77], [157, 0, 995, 0],
-      ], 128, ([r, spread, y, rise], t) => {
+      ], distant ? 64 : 128, ([r, spread, y, rise], t) => {
         const angle = tau * t;
         const peak = (1 - Math.abs(sin(angle * points / 2))) ** 1.6;
         const radius = r + spread * peak;
@@ -246,7 +247,7 @@ export function createPieces(THREE) {
         [178, 1017, 0], [194, 1036, 4], [228, 1064, 11], [255, 1097, 17],
         [269, 1127, 19], [271, 1157, 20], [263, 1183, 19], [241, 1205, 16],
         [207, 1221, 12], [148, 1234, 6], [92, 1237, 0], [0, 1237, 0],
-      ], 80, ([r, y, relief], t) => {
+      ], distant ? 48 : 80, ([r, y, relief], t) => {
         const a = tau * t;
         const radius = r + relief * cos(8 * a);
         return [radius * cos(a), y, radius * sin(a)];
@@ -267,7 +268,7 @@ export function createPieces(THREE) {
       // Horizontal sections of the neck, with the breast curving back into
       // the throat. Each row is [height, rear, front, half-width].
       function sections(rows, center = 0, segments = 24) {
-        return loft(rows, segments, ([y, rear, front, width, lean = 0], t) =>
+        return loft(rows, distant ? Math.max(8,segments/2) : segments, ([y, rear, front, width, lean = 0], t) =>
           [center + lean + width * cos(tau * t), y, ((front - rear) * sin(tau * t) - front - rear) / 2]);
       }
       wood(sections([
@@ -285,7 +286,7 @@ export function createPieces(THREE) {
         [193, 853, 92, 99], [234, 825, 85, 89], [270, 800, 90, 92],
         [303, 777, 104, 102], [332, 756, 100, 104], [356, 739, 89, 95],
         [373, 727, 72, 76], [387, 717, 44, 49], [393, 713, 0, 0],
-      ], 24, ([forward, y, width, height], t) => {
+      ], distant ? 12 : 24, ([forward, y, width, height], t) => {
         const reach = height * sin(tau * t);
         return [width * cos(tau * t), y + .819 * reach, -forward - .574 * reach];
       }));
@@ -322,7 +323,7 @@ export function createPieces(THREE) {
       const mouth = new CatmullRomCurve3([
         ...lip, [0, 713, -393], ...lip.reverse().map(([x, y, z]) => [-x, y, z]),
       ].map(p => new Vector3(...p)));
-      wood(new TubeGeometry(mouth, 24, 5, 6), .29);
+      wood(new TubeGeometry(mouth, distant ? 12 : 24, 5, distant ? 4 : 6), .29);
     }
 
     ({ p: pawn, r: rook, n: knight, b: bishop, q: queen, k: king })[type]();
@@ -330,8 +331,12 @@ export function createPieces(THREE) {
   }
 
   return function piece(type, color) {
-    if (!forms.has(type)) forms.set(type, carve(type));
-    const [form, inlay] = forms.get(type);
+    function shapes(distant) {
+      const key = distant ? type + '-far' : type;
+      if (!forms.has(key)) forms.set(key, carve(type, distant));
+      return forms.get(key);
+    }
+    const [form, inlay] = shapes(overview);
     const group = new Group();
     group.name = color + type;
     const sculpture = new Mesh(form, finish[color]);
@@ -339,7 +344,31 @@ export function createPieces(THREE) {
     sculpture.castShadow = sculpture.receiveShadow = true;
     trim.castShadow = trim.receiveShadow = true;
     group.add(sculpture, trim);
+    group.userData.distant = overview;
+    group.userData.setDetail = distant => {
+      [sculpture.geometry, trim.geometry] = shapes(distant);
+      group.userData.distant = distant;
+    };
     if (color === 'b') group.rotation.y = PI;
     return group;
   };
+}
+
+// Use the projected size of one square in *rendered* pixels. At 128 px
+// a 20-sided base differs from the full profile by less than 0.7 px.
+// Leave a small dead band so breathing and camera drift don't toggle detail.
+export function fitDetail(models, camera, height, frame) {
+  const focal = height * camera.projectionMatrix.elements[5] / 2;
+  for (const piece of models.values()) {
+    if (!piece.visible) continue;
+    const data = piece.userData;
+    const size = focal / camera.position.distanceTo(piece.position);
+    const distant = piece !== frame?.player && size < (data.distant ? 128 : 110);
+    if (data.distant !== distant) data.setDetail(distant);
+  }
+  // A captured piece and a promoting pawn are temporarily outside models.
+  if (frame) {
+    if (frame.victim?.userData.distant) frame.victim.userData.setDetail(false);
+    if (frame.player.userData.distant) frame.player.userData.setDetail(false);
+  }
 }
